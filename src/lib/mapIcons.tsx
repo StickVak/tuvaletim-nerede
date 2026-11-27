@@ -12,7 +12,7 @@ export function toiletIcon(category: ToiletCategory, fee: FeeType, state: PinSta
   const key = `${category}-${fee}-${state}-${closed}-${onRoute}`;
   const cached = iconCache.get(key);
   if (cached) return cached;
-  const Icon = CATEGORIES[category].icon;
+  const { icon: Icon, pin, pinInk } = CATEGORIES[category];
   const svg = renderToStaticMarkup(<Icon strokeWidth={2.6} />);
   // Kapalı bildirimi "Ücretsiz" rozetinden önceliklidir
   const badge =
@@ -25,7 +25,8 @@ export function toiletIcon(category: ToiletCategory, fee: FeeType, state: PinSta
         : fee === 'free'
           ? '<span class="tn-pin-free">Ücretsiz</span>'
           : '';
-  const html = `<div class="tn-pin ${state !== 'normal' ? `is-${state}` : ''} ${closed ? 'is-closed' : ''} ${onRoute ? 'is-on-route' : ''}">
+  // Pin rengi mekan türüne göre (CSS değişkeni; seçili/acil/yeni durumları kendi rengini kullanır)
+  const html = `<div class="tn-pin tn-cat-${category} ${state !== 'normal' ? `is-${state}` : ''} ${closed ? 'is-closed' : ''} ${onRoute ? 'is-on-route' : ''}" style="--pin:${pin};--pin-ink:${pinInk}">
     <span class="tn-pin-shadow"></span>
     <div class="tn-pin-body"><div class="tn-pin-inner">${svg}</div></div>
     ${badge}

@@ -5,20 +5,30 @@ import list from '../data/categories.json' with { type: 'json' };
 /** Türlerin listesi, sırası ve etiketi tek kaynaktan (src/data/categories.json; sunucu da aynı dosyayı okur) */
 export const CATEGORY_ORDER = list.map((c) => c.id) as ToiletCategory[];
 
-/** Yalnızca istemcide: simge ve temsili görsel renkleri (her tür için zorunlu — tip denetimi eksiği yakalar) */
-const STYLE: Record<ToiletCategory, { icon: LucideIcon; from: string; to: string }> = {
-  avm: { icon: ShoppingBag, from: '#FFE566', to: '#FFC300' },
-  kafe: { icon: Coffee, from: '#F7DDBF', to: '#D4A373' },
-  restoran: { icon: UtensilsCrossed, from: '#FFD9C7', to: '#F08A5D' },
-  belediye: { icon: Landmark, from: '#CFE3FF', to: '#6FA8F7' },
-  cami: { icon: MoonStar, from: '#CDEFE6', to: '#3FAE93' },
-  park: { icon: Trees, from: '#C9F5D6', to: '#5AD27F' },
-  diger: { icon: MapPin, from: '#ECEDEF', to: '#A9AEB6' },
+/**
+ * Yalnızca istemcide (her tür için zorunlu — tip denetimi eksiği yakalar):
+ * icon · from/to: temsili görsel renkleri · pin: haritadaki pin rengi · pinInk: pinin beyaz dairesindeki simge rengi
+ */
+interface CategoryStyle {
+  icon: LucideIcon;
+  from: string;
+  to: string;
+  pin: string;
+  pinInk: string;
+}
+const STYLE: Record<ToiletCategory, CategoryStyle> = {
+  avm: { icon: ShoppingBag, from: '#FFE566', to: '#FFC300', pin: '#FFD60A', pinInk: '#1A1A1A' },
+  kafe: { icon: Coffee, from: '#F7DDBF', to: '#D4A373', pin: '#A0673A', pinInk: '#7A4B26' },
+  restoran: { icon: UtensilsCrossed, from: '#FFD9C7', to: '#F08A5D', pin: '#F97316', pinInk: '#C2410C' },
+  belediye: { icon: Landmark, from: '#CFE3FF', to: '#6FA8F7', pin: '#3B82F6', pinInk: '#1D4ED8' },
+  cami: { icon: MoonStar, from: '#CDEFE6', to: '#3FAE93', pin: '#0D9488', pinInk: '#0F766E' },
+  park: { icon: Trees, from: '#C9F5D6', to: '#5AD27F', pin: '#22C55E', pinInk: '#15803D' },
+  diger: { icon: MapPin, from: '#ECEDEF', to: '#A9AEB6', pin: '#64748B', pinInk: '#475569' },
 };
 
 export const CATEGORIES = Object.fromEntries(list.map((c) => [c.id, { label: c.label, ...STYLE[c.id as ToiletCategory] }])) as Record<
   ToiletCategory,
-  { label: string; icon: LucideIcon; from: string; to: string }
+  { label: string } & CategoryStyle
 >;
 
 export const isCategory = (v: unknown): v is ToiletCategory => typeof v === 'string' && (CATEGORY_ORDER as string[]).includes(v);

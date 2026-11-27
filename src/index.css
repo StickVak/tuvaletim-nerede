@@ -85,7 +85,7 @@ body {
   opacity: 0.35;
 }
 
-/* ---------- Tuvalet pini (Sarı-Beyaz) ---------- */
+/* ---------- Tuvalet pini: renk mekan türüne göre (--pin, src/lib/categories.ts); varsayılan sarı ---------- */
 .tn-pin {
   position: relative;
   width: 44px;
@@ -99,7 +99,7 @@ body {
   top: 2px;
   width: 36px;
   height: 36px;
-  background: #ffd60a;
+  background: var(--pin, #ffd60a);
   border: 3px solid #fff;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
@@ -117,7 +117,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1a1a1a;
+  color: var(--pin-ink, #1a1a1a);
 }
 .tn-pin-inner svg {
   width: 14px;
@@ -157,6 +157,7 @@ body {
 }
 .tn-pin.is-selected .tn-pin-inner {
   background: #ffd60a;
+  color: #1a1a1a;
 }
 .tn-pin.is-emergency .tn-pin-body {
   background: #ef4444;
@@ -171,6 +172,7 @@ body {
 }
 .tn-pin.is-new .tn-pin-inner {
   background: #ffd60a;
+  color: #1a1a1a;
 }
 @keyframes tn-bounce {
   0%,
