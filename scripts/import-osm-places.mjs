@@ -41,11 +41,17 @@ async function cached(name, load) {
   return data;
 }
 
-async function overpass(query) {
+/** valid: sonucu kabul et; değilse sıradaki sunucu (alan veritabanı eski bir sunucu hata vermeden boş döner) */
+async function overpass(query, valid = (d) => d.elements.length > 0) {
   for (const url of OVERPASS) {
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(1_700_000) });
-      if (r.ok) return await r.json();
+      if (r.ok) {
+        const data = await r.json();
+        if (valid(data)) return data;
+        console.warn(`[overpass] ${url} → boş sonuç (alan veritabanı: ${data.osm3s?.timestamp_areas_base ?? '?'})`);
+        continue;
+      }
       console.warn(`[overpass] ${url} → ${r.status}`);
     } catch (e) {
       console.warn(`[overpass] ${url} → ${e.message}`);
