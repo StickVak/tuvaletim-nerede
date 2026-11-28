@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { asyncRouter } from '../async.js';
 import { requireUser } from '../auth.js';
 import { optionalText, placeIdParam } from '../validate.js';
@@ -162,13 +163,25 @@ export async function listPlaces(db, userId, { includeClosed = false, compact = 
     defaults: { stats: Object.fromEntries(CATEGORIES.map((c) => [c, computeStats(c, [])])), status: computeStatus([]) },
     places,
     rowsJson: plain.json,
+    rowsVersion: plain.version,
   };
 }
 
-/** Kompakt listeyi yazar: büyük satır metni tek parça olarak (yeniden birleştirmeden) gönderilir */
-export function sendCompact(res, { rowsJson, ...rest }) {
+// Sunucu her açıldığında places sürüm sayacı sıfırlanır: ETag'ler açılışlar arasında karışmasın
+const BOOT_ID = randomBytes(4).toString('hex');
+
+/**
+ * Kompakt listeyi yazar: büyük satır metni tek parça olarak (yeniden birleştirmeden) gönderilir.
+ * ETag = açılış + satır sürümü + geri kalan (kullanıcıya özel, küçük) kısmın özeti; tarayıcı her açılışta yeniden
+ * doğrular, değişiklik yoksa 304 ile ~1 MB yeniden indirilmez.
+ */
+export function sendCompact(req, res, { rowsJson, rowsVersion, ...rest }) {
+  const head = JSON.stringify(rest);
+  const etag = `W/"${BOOT_ID}-${rowsVersion}-${createHash('sha1').update(head).digest('base64url').slice(0, 16)}"`;
+  res.set({ ETag: etag, 'Cache-Control': 'private, no-cache' });
+  if (rowsVersion !== undefined && req.get('If-None-Match') === etag) return res.status(304).end();
   res.type('json');
-  res.write(`${JSON.stringify(rest).slice(0, -1)},"rows":`);
+  res.write(`${head.slice(0, -1)},"rows":`);
   res.write(rowsJson);
   res.end('}');
 }
@@ -228,7 +241,7 @@ export function placeRoutes(db, writeLimit, photos) {
 
   // ?compact=1: on binlerce OSM mekanı dahil küçük biçim (istemci bunu kullanır); parametresiz: düz OSM kayıtları hariç tam dizi
   r.get('/', async (req, res) => {
-    if (req.query.compact === '1') return sendCompact(res, await listPlaces(db, req.user?.id, { compact: true }));
+    if (req.query.compact === '1') return sendCompact(req, res, await listPlaces(db, req.user?.id, { compact: true }));
     res.json(await listPlaces(db, req.user?.id));
   });
 

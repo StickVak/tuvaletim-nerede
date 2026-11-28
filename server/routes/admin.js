@@ -215,7 +215,7 @@ export function adminRoutes(db, { photos, avatars }) {
 
   // ---------------------------------------------------------------- mekanlar
   r.get('/places', async (req, res) => {
-    if (req.query.compact === '1') return sendCompact(res, await listPlaces(db, null, { includeClosed: true, compact: true }));
+    if (req.query.compact === '1') return sendCompact(req, res, await listPlaces(db, null, { includeClosed: true, compact: true }));
     res.json(await listPlaces(db, null, { includeClosed: true }));
   });
 

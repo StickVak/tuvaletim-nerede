@@ -150,7 +150,7 @@ Yerel veritabanınızı Turso'ya taşımak isterseniz: `turso db create tuvaleti
 - **Filtreler ve sıralama:** Birlikte seçilebilen çipler — Ücretsiz, Engelli Erişimi, Bebek Bakımı, Şu An Açık, Şifresiz / Herkese Açık, Alafranga, Alaturka, Favorilerim — ve En Yakın / En Temiz / En Ucuz-Ücretsiz / En Çok Oylanan sıralaması.
 - **Canlı durum:** Mekan detayından tek tıkla “Temizlik / Tadilat Nedeniyle Kapalı”, “Kağıt / Sabun Yok”, “Çok Kalabalık” bildirimi. Son 3 saatte en az 2 farklı kullanıcı kapalı bildirirse kartta, detayda ve pinde **Geçici Olarak Kapalı Bildirildi** rozeti çıkar ve Acil o mekanı atlar.
 - **Favoriler:** Kart ve detaydaki kalp ikonu.
-- **Harita kümeleme:** `leaflet.markercluster`; uzaklaşınca yakın pinler sarı-siyah sayı baloncuklarında toplanır (koyu temada ters renkler). Seçili mekan ve rota hedefi kümeye girmez.
+- **Harita kümeleme:** Supercluster (yalnızca görünen kümeler/pinler çizilir); uzaklaşınca yakın pinler sarı-siyah sayı baloncuklarında toplanır (koyu temada ters renkler). Seçili mekan ve rota hedefi kümeye girmez.
 - **Örnek veri yok:** Kurgusal kullanıcı veya yorum eklenmez; tüm puanlar gerçek kullanıcılardan gelir. Önceki sürümlerin eklediği örnek profiller (`is_demo = 1`) oyları ve avatarlarıyla birlikte açılışta silinir.
 - **Kitle kaynaklı puan ve ücret:**
   - Başlangıç verisinde hiç puan yoktur (`Henüz puanlanmadı · 0 oy`).
@@ -225,7 +225,11 @@ NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache   # yeniden �
 - Elenenler: harabe/terk edilmiş/özel erişimli kayıtlar, adı olmayan AVM'ler, seed'de zaten olanlar, aynı caminin nokta + alan kopyaları.
 - Fotoğraf yalnızca Wikidata öğesi gerçekten cami/AVM olan bağlantılardan ya da OSM'deki `wikimedia_commons=File:` etiketinden.
 - Liste ölçeklenmesi: istemci `GET /api/places?compact=1` kullanır (düz OSM kayıtları dizi satırı, ~4,5 MB → sıkıştırılmış ~1 MB);
-  satırlar `places` tablosu değişene kadar bellekte serileştirilmiş tutulur. Listeler ilk 50 öğeyi çizer ("Daha fazla göster").
+  satırlar `places` tablosu değişene kadar bellekte serileştirilmiş tutulur; ETag ile değişmeyen liste 304 döner (yeniden inmez).
+  Listeler ilk 50 öğeyi çizer ("Daha fazla göster").
+- Harita kümelemesi: Supercluster (KD-ağacı, `src/lib/clusters.ts`); haritaya yalnızca görünen alandaki kümeler/pinler eklenir.
+  (Önceki leaflet.markercluster 48 bin pini her seviyede tek tek yerleştirdiği için telefonda ~6 sn ana iş parçacığını kilitliyordu.)
+- Arama metinleri ilk aramada bir kez normalleştirilir (her tuş vuruşunda 48 bin metin yeniden işlenmez).
 
 Veri © OpenStreetMap katkıcıları (ODbL); fotoğraflar Wikimedia Commons'taki kendi lisanslarıyla.
 

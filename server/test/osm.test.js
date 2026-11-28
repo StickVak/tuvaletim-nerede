@@ -117,3 +117,25 @@ test('silinen OSM mekanı yeniden eşitlemede geri gelmez; eşitleme tekrarlanab
   assert.equal(await db.get("SELECT 1 AS x FROM places WHERE id = 'osm-w1'"), undefined);
   assert.equal((await db.get('SELECT COUNT(*) AS n FROM places')).n, 4);
 });
+
+test('kompakt liste ETag: değişmediyse 304 (1 MB yeniden inmez); düzenleme ya da oy sonrası yeni sürüm', async () => {
+  const get = (etag, token) =>
+    fetch(`${srv.url}/api/places?compact=1`, { headers: { ...(etag ? { 'If-None-Match': etag } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  const first = await get();
+  const etag = first.headers.get('etag');
+  assert.ok(etag);
+  assert.match(first.headers.get('cache-control'), /no-cache/);
+  assert.equal((await get(etag)).status, 304);
+
+  assert.equal((await srv.admin('PATCH', '/api/admin/places/osm-n2', { name: 'Hacı Bayram Camii' })).status, 200);
+  const edited = await get(etag);
+  assert.equal(edited.status, 200);
+  const etag2 = edited.headers.get('etag');
+  assert.notEqual(etag2, etag);
+
+  const token = await srv.register('etagci');
+  assert.equal((await srv.req('PUT', '/api/places/osm-n2/vote', { cleanliness: 3, comfort: 3, isPaid: true, priceAmount: null, comment: null }, token)).status, 200);
+  const voted = await get(etag2);
+  assert.equal(voted.status, 200);
+  assert.equal((await voted.json()).places.find((p) => p.id === 'osm-n2').stats.voteCount, 1);
+});

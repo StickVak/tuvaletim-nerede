@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import '../lib/leafletGlobal';
-import 'leaflet.markercluster';
-import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { MapContainer, Marker, Polyline, useMap, useMapEvents } from 'react-leaflet';
 import type { LatLng, PlaceView } from '../types';
 import { toiletIcon, userIcon } from '../lib/mapIcons';
+import { buildClusterIndex, CLUSTER_MAX_ZOOM, CLUSTER_MIN_ZOOM, visibleItems } from '../lib/clusters';
 import BaseTiles from './BaseTiles';
 
 export interface FlyCommand {
@@ -55,30 +53,15 @@ function Controller({ fly, onReady }: { fly: FlyCommand | null; onReady?: (map: 
   return null;
 }
 
-/** Pinleri uzaklaştırınca kümeleyen katman (sarı-siyah sayı baloncukları) */
+/**
+ * Pinleri uzaklaştırınca kümeleyen katman (sarı-siyah sayı baloncukları). Kümeleme Supercluster indeksiyle yapılır ve
+ * haritaya yalnızca görünen alandaki kümeler/pinler eklenir (48 bin pinin hepsi için işaretçi oluşturulmaz).
+ */
 function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { places: PlaceView[]; onRouteIds: Set<string>; picking: boolean; onSelect: (id: string) => void; onPick: (p: LatLng) => void }) {
   const map = useMap();
-  const group = useRef<L.MarkerClusterGroup | null>(null);
   // Tıklama işleyicileri her render'da değişir; pinleri yeniden kurmamak için ref ile okunur
   const handlers = useRef({ picking, onSelect, onPick });
   handlers.current = { picking, onSelect, onPick };
-
-  useEffect(() => {
-    const g = L.markerClusterGroup({
-      // On binlerce pin: ekleme parça parça yapılır, sayfa donmaz
-      chunkedLoading: true,
-      showCoverageOnHover: false,
-      maxClusterRadius: 48,
-      disableClusteringAtZoom: 17,
-      iconCreateFunction: (c) =>
-        L.divIcon({ html: `<div class="tn-cluster"><span>${c.getChildCount()}</span></div>`, className: '', iconSize: [44, 44] }),
-    });
-    map.addLayer(g);
-    group.current = g;
-    return () => {
-      map.removeLayer(g);
-    };
-  }, [map]);
 
   // Yalnızca pinin görünümünü etkileyen alanlar değişince yeniden kur (konum güncellemesinde değil)
   const signature = useMemo(
@@ -91,23 +74,52 @@ function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { place
   onRouteIdsRef.current = onRouteIds;
 
   useEffect(() => {
-    const g = group.current;
-    if (!g) return;
-    const places = placesRef.current;
-    g.clearLayers();
-    g.addLayers(
-      places.map((p) => {
-        const m = L.marker([p.lat, p.lng], {
-          icon: toiletIcon(p.category, p.stats.isPaid ? 'paid' : 'free', 'normal', p.status.closed, onRouteIdsRef.current.has(p.id)),
-          title: p.name,
-        });
-        m.on('click', (e: L.LeafletMouseEvent) =>
-          handlers.current.picking ? handlers.current.onPick({ lat: e.latlng.lat, lng: e.latlng.lng }) : handlers.current.onSelect(p.id),
-        );
-        return m;
-      }),
-    );
-  }, [signature]);
+    const list = placesRef.current;
+    const routeIds = onRouteIdsRef.current;
+    const index = buildClusterIndex(list);
+    const layer = L.layerGroup().addTo(map);
+    // Görünümde kalan işaretçiler kaydırmada yeniden oluşturulmaz
+    let shown = new Map<string, L.Marker>();
+
+    const pointMarker = (p: PlaceView) => {
+      const m = L.marker([p.lat, p.lng], {
+        icon: toiletIcon(p.category, p.stats.isPaid ? 'paid' : 'free', 'normal', p.status.closed, routeIds.has(p.id)),
+        title: p.name,
+      });
+      m.on('click', (e: L.LeafletMouseEvent) =>
+        handlers.current.picking ? handlers.current.onPick({ lat: e.latlng.lat, lng: e.latlng.lng }) : handlers.current.onSelect(p.id),
+      );
+      return m;
+    };
+    const clusterMarker = (id: number, count: number, lat: number, lng: number) => {
+      const m = L.marker([lat, lng], {
+        icon: L.divIcon({ html: `<div class="tn-cluster"><span>${count}</span></div>`, className: '', iconSize: [44, 44] }),
+      });
+      // Tıklanınca kümenin ayrıldığı seviyeye yakınlaş
+      m.on('click', () => map.flyTo([lat, lng], Math.min(index.getClusterExpansionZoom(id), CLUSTER_MAX_ZOOM + 1), { duration: 0.5 }));
+      return m;
+    };
+
+    const render = () => {
+      const b = map.getBounds().pad(0.3);
+      const items = visibleItems(index, list, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], map.getZoom());
+      const next = new Map<string, L.Marker>();
+      for (const it of items) {
+        const key = it.kind === 'cluster' ? `c${it.id}` : `p${it.place.id}`;
+        const m = shown.get(key) ?? (it.kind === 'cluster' ? clusterMarker(it.id, it.count, it.lat, it.lng) : pointMarker(it.place));
+        next.set(key, m);
+        if (!shown.has(key)) layer.addLayer(m);
+      }
+      for (const [key, m] of shown) if (!next.has(key)) layer.removeLayer(m);
+      shown = next;
+    };
+    render();
+    map.on('moveend', render);
+    return () => {
+      map.off('moveend', render);
+      map.removeLayer(layer);
+    };
+  }, [signature, map]);
 
   return null;
 }
@@ -178,7 +190,7 @@ export default function MapView({
       <MapContainer
         center={[initialCenter.lat, initialCenter.lng]}
         zoom={initialZoom}
-        minZoom={5}
+        minZoom={CLUSTER_MIN_ZOOM}
         maxBounds={maxBounds}
         maxBoundsViscosity={0.8}
         zoomControl={false}

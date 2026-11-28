@@ -10,22 +10,21 @@
     "preview": "vite preview --host",
     "start": "node --max-old-space-size=256 server/index.js",
     "start:admin": "node admin/server/index.js",
-    "test": "node --test \"server/test/*.test.js\" \"admin/test/*.test.js\" && node --experimental-strip-types --test src/lib/geo.test.ts src/lib/route.test.ts src/lib/filters.test.ts src/lib/corridor.test.ts src/lib/otp.test.ts src/lib/themeColors.test.ts src/lib/authReturn.test.ts src/lib/turkey.test.ts src/lib/tiles.test.ts src/lib/categories.test.ts src/lib/compactPlaces.test.ts"
+    "test": "node --test \"server/test/*.test.js\" \"admin/test/*.test.js\" && node --experimental-strip-types --test src/lib/geo.test.ts src/lib/route.test.ts src/lib/filters.test.ts src/lib/corridor.test.ts src/lib/otp.test.ts src/lib/themeColors.test.ts src/lib/authReturn.test.ts src/lib/turkey.test.ts src/lib/tiles.test.ts src/lib/categories.test.ts src/lib/compactPlaces.test.ts src/lib/clusters.test.ts"
   },
   "dependencies": {
     "@libsql/client": "0.18.0",
     "express": "4.21.2",
     "leaflet": "1.9.4",
-    "leaflet.markercluster": "1.5.3",
     "lucide-react": "0.468.0",
     "nodemailer": "10.3.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "react-leaflet": "4.2.1"
+    "react-leaflet": "4.2.1",
+    "supercluster": "9.1.0"
   },
   "devDependencies": {
     "@types/leaflet": "1.9.14",
-    "@types/leaflet.markercluster": "1.5.5",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "4.3.4",

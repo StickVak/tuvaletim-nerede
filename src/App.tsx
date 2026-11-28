@@ -156,15 +156,25 @@ export default function App() {
   const routeFilter = (items: PlaceView[]) =>
     route && routeOnly ? items.filter((p) => onRouteIds.has(p.id) || p.id === route.placeId) : items;
 
+  // Arama metinleri on binlerce mekan için bir kez normalleştirilir (her tuş vuruşunda değil); ilk aramaya kadar hesaplanmaz
+  const searching = query.trim() !== '';
+  const searchKeys = useMemo(
+    () =>
+      searching
+        ? new Map((places ?? []).map((t) => [t.id, normalize([t.name, CATEGORIES[t.category]?.label, t.district, t.province, t.address].filter(Boolean).join(' '))]))
+        : null,
+    [places, searching],
+  );
+
   const listed = useMemo(() => {
     const q = normalize(query.trim());
     let items = routeFilter(applyFilters(views, filters.chips)).filter(
       (t) => matchesCategory(t, filters.category) && matchesLocation(t, filters.province, filters.district),
     );
     // Arama tür adını da kapsar ("cami", "restoran")
-    if (q) items = items.filter((t) => normalize([t.name, CATEGORIES[t.category]?.label, t.district, t.province, t.address].filter(Boolean).join(' ')).includes(q));
+    if (q && searchKeys) items = items.filter((t) => searchKeys.get(t.id)?.includes(q));
     return sortPlaces(items, filters.sort);
-  }, [views, filters, query, route, routeOnly, onRouteIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [views, filters, query, searchKeys, route, routeOnly, onRouteIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sheetList = useListLimit(listed, `${query}|${JSON.stringify(filters)}`);
 
