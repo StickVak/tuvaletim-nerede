@@ -191,9 +191,12 @@ Puan ve ücret durumu saklanmaz; her istekte oylardan hesaplanır ([`server/stat
 
 ## Başlangıç verisi (İzmir)
 
-[`server/seed-places.json`](server/seed-places.json): **146 İzmir mekanı** — 36 AVM, 12 belediye tuvaleti, 98 diğer kamuya açık
-tuvalet; her kayıtta il (`province`) ve listedeki ilçe (`district`). Zincir mağaza şubeleri (Starbucks vb.) ve İzmir dışı
-başlangıç noktaları kullanıcı isteğiyle kaldırıldı.
+[`server/seed-places.json`](server/seed-places.json): **257 İzmir mekanı** — 36 AVM, 12 belediye tuvaleti, 98 diğer kamuya açık
+tuvalet ve **111 zincir şubesi** (OSM): 40 Starbucks, 4 Kahve Dünyası (kafe); 30 Burger King, 13 McDonald's, 11 Popeyes,
+9 Köfteci Yusuf, 4 KFC (restoran). Her kayıtta il (`province`) ve listedeki ilçe (`district`). Zincir listesi
+`server/cafeChains.js` (`IZMIR_CHAINS`); yenilemek için `NODE_USE_ENV_PROXY=1 node scripts/import-izmir-chains.mjs`.
+Şubelerin erişim bilgisi boştur: kullanıcıların puanlarken verdiği "Tuvalet şifreli miydi?" cevaplarının çoğunluğuyla
+belirlenir (cevap yoksa "Bilinmiyor").
 
 Seed dosyası başlangıç mekanlarının kaynağıdır: açılışta eksik olanlar eklenir, **dosyadan çıkarılanlar veritabanından da
 silinir** (oy/favori/bildirimleriyle; boş dosya hiçbir şey silmez). Kullanıcı ve yönetici eklemelerine dokunulmaz.
@@ -368,7 +371,7 @@ server/
   mailer.js           # e-posta: Brevo / Resend / SMTP / konsol (zaman aşımı, 1 yeniden deneme, hata sınıflama)
   auth.js  stats.js  validate.js
   routes/             # auth, places, pending, admin
-  seed-places.json    # İzmir başlangıç verisi (146 mekan)
+  seed-places.json    # İzmir başlangıç verisi (257 mekan, 111'i zincir şubesi)
   test/               # node:test
 scripts/geocode-seed.mjs
 src/

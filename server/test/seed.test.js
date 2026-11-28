@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { findProvince } from '../turkey.js';
-import { chainOf } from '../cafeChains.js';
+import { izmirChainOf } from '../cafeChains.js';
 
 const seed = JSON.parse(readFileSync(new URL('../seed-places.json', import.meta.url), 'utf8'));
 
@@ -24,9 +24,19 @@ test('named places present with their category', () => {
   }
 });
 
-test('başlangıç verisi yalnızca İzmir ve zincir mağaza şubesi içermez', () => {
+test('başlangıç verisi yalnızca İzmir', () => {
   assert.deepEqual([...new Set(seed.map((p) => p.province))], ['İzmir']);
-  assert.deepEqual(seed.filter((p) => chainOf({ name: p.name })).map((p) => p.name), []);
+});
+
+test('İzmir zincir şubeleri: onaylı 7 zincirin her birinden şube var, tür doğru, erişim bilinmiyor', () => {
+  const chains = seed.map((p) => [p, izmirChainOf({ name: p.name })]).filter(([, c]) => c);
+  for (const name of ['Starbucks', 'Kahve Dünyası', "McDonald's", 'Burger King', 'KFC', 'Popeyes', 'Köfteci Yusuf']) {
+    assert.ok(chains.some(([, c]) => c.name === name), `${name} şubesi yok`);
+  }
+  for (const [p, c] of chains) {
+    assert.equal(p.category, c.category, p.id);
+    assert.equal(p.publicAccess, null, p.id);
+  }
 });
 
 test('province-wide scan adds more than the named 24', () => {
@@ -59,7 +69,7 @@ test('ids and osm ids unique', () => {
 });
 
 test('category is one of the allowed values', () => {
-  for (const p of seed) assert.ok(['avm', 'kafe', 'belediye', 'park', 'diger'].includes(p.category), p.id);
+  for (const p of seed) assert.ok(['avm', 'kafe', 'restoran', 'belediye', 'park', 'diger'].includes(p.category), p.id);
 });
 
 test('approximate places say so in the address and have a district', () => {

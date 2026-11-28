@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chainOf, sameKind } from '../cafeChains.js';
+import { chainOf, izmirChainOf, IZMIR_CHAINS, sameKind } from '../cafeChains.js';
 
 test('zincir alt adları ve marka etiketinin farklı yazımları aynı zincire eşlenir', () => {
   assert.equal(chainOf({ name: 'Starbucks Reserve' }), 'Starbucks');
@@ -35,4 +35,16 @@ test('aynı yer sayılma: cami/AVM yalnızca türe, kafe ayrıca zincire bakar',
 test('zincir yalnızca marka kimliğinden biliniyorsa (ad "Costa") kayıttaki chain alanı kullanılır', () => {
   assert.equal(sameKind({ category: 'kafe', name: 'Costa', chain: 'Costa Coffee' }, { category: 'kafe', name: 'Costa', chain: 'Costa Coffee' }), true);
   assert.equal(chainOf({ name: 'Costa', 'brand:wikidata': 'Q608845' }), 'Costa Coffee');
+});
+
+test('İzmir zincirleri: yalnızca onaylı 7 zincir, doğru türle', () => {
+  assert.deepEqual(IZMIR_CHAINS.map((c) => c.name).sort(), ['Burger King', 'KFC', 'Kahve Dünyası', "Köfteci Yusuf", "McDonald's", 'Popeyes', 'Starbucks']);
+  assert.deepEqual(izmirChainOf({ name: "McDonald's" }), { name: "McDonald's", category: 'restoran' });
+  assert.deepEqual(izmirChainOf({ name: 'Mc Donalds Alsancak' }), { name: "McDonald's", category: 'restoran' });
+  assert.deepEqual(izmirChainOf({ brand: 'Burger King', name: 'BK Bornova' }), { name: 'Burger King', category: 'restoran' });
+  assert.deepEqual(izmirChainOf({ name: 'Starbucks Reserve' }), { name: 'Starbucks', category: 'kafe' });
+  assert.deepEqual(izmirChainOf({ name: 'Köfteci Yusuf' }), { name: 'Köfteci Yusuf', category: 'restoran' });
+  for (const name of ['Subway', 'Mado', 'Komagene', "Domino's Pizza", 'Caffè Nero', 'Kahve Diyarı', 'Özsüt', 'Sbarro', 'Espressolab', "Gloria Jean's"]) {
+    assert.equal(izmirChainOf({ name }), null, name);
+  }
 });

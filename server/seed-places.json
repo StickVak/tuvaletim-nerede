@@ -3056,5 +3056,2225 @@
   },
   "approximate": false,
   "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n10110098518",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Çeşme",
+  "address": null,
+  "lat": 38.3198597,
+  "lng": 26.3023278,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 10110098518
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n10745066881",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Çeşme",
+  "address": "Çeşme Marina 2/2",
+  "lat": 38.3218307,
+  "lng": 26.3028982,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 10745066881
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n10816227226",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Aliağa",
+  "address": null,
+  "lat": 38.802069,
+  "lng": 26.973065,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 10816227226
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n10816227231",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Aliağa",
+  "address": null,
+  "lat": 38.8026514,
+  "lng": 26.9719501,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 10816227231
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n10995859080",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.401598,
+  "lng": 27.1067047,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 10995859080
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11109183076",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4278296,
+  "lng": 27.1406552,
+  "hours": null,
+  "accessible": true,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11109183076
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11195360865",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Bornova",
+  "address": "4174 Sk 84",
+  "lat": 38.4307581,
+  "lng": 27.2096943,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11195360865
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11195438440",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Bornova",
+  "address": "4174 Sk 84",
+  "lat": 38.4307882,
+  "lng": 27.2096964,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11195438440
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11447354269",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Çiğli",
+  "address": "Eski Havaalanı Caddesi 108",
+  "lat": 38.4939206,
+  "lng": 27.0484182,
+  "hours": "Mo-Su 07:00-22:30",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11447354269
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11597778656",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Bornova",
+  "address": null,
+  "lat": 38.4608176,
+  "lng": 27.2015431,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11597778656
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11623985551",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.3364411,
+  "lng": 27.1352427,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11623985551
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11624037248",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.3365257,
+  "lng": 27.1354752,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11624037248
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11624047702",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.3365056,
+  "lng": 27.1354923,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11624047702
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11898576335",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4728033,
+  "lng": 27.0744844,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11898576335
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n11928624674",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4016906,
+  "lng": 27.1080128,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 11928624674
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12353630981",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Çiğli",
+  "address": null,
+  "lat": 38.5114119,
+  "lng": 27.0395841,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12353630981
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12353643622",
+  "name": "KFC",
+  "category": "restoran",
+  "district": "Çiğli",
+  "address": null,
+  "lat": 38.5114025,
+  "lng": 27.0396642,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12353643622
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12353643623",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Çiğli",
+  "address": null,
+  "lat": 38.5114249,
+  "lng": 27.0395107,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12353643623
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12423037735",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Güzelbahçe",
+  "address": "Mithatpaşa Cd.",
+  "lat": 38.3739302,
+  "lng": 26.8674736,
+  "hours": "09:00-24:00",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12423037735
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12593565907",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4233562,
+  "lng": 27.1290889,
+  "hours": "10:00-22:00",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12593565907
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12809974901",
+  "name": "KFC",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4230524,
+  "lng": 27.1291508,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12809974901
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12812065201",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Güzelbahçe",
+  "address": null,
+  "lat": 38.3569076,
+  "lng": 26.8709999,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12812065201
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12966135671",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4197108,
+  "lng": 27.1355812,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12966135671
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n12985833590",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Bayraklı",
+  "address": null,
+  "lat": 38.4605579,
+  "lng": 27.1882545,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 12985833590
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13049760555",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Çiğli",
+  "address": null,
+  "lat": 38.4818449,
+  "lng": 27.0560482,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13049760555
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13050125370",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Seferihisar",
+  "address": "İzmir Seferihisar Yolu 54",
+  "lat": 38.194836,
+  "lng": 26.8346052,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13050125370
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13050141056",
+  "name": "Kahve Dünyası",
+  "category": "kafe",
+  "district": "Konak",
+  "address": "Şehit Nevres Bulvarı 2",
+  "lat": 38.4285234,
+  "lng": 27.1363462,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13050141056
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13052448939",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Konak",
+  "address": "Şevket Özçelik Sokak 59D",
+  "lat": 38.4263464,
+  "lng": 27.1366621,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13052448939
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13100280725",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4731523,
+  "lng": 27.0969509,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13100280725
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13230200821",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.295716,
+  "lng": 27.1481668,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13230200821
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13230200822",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.2949171,
+  "lng": 27.1475841,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13230200822
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13299667101",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Bayraklı",
+  "address": "1593/1. Sokak 2",
+  "lat": 38.4515749,
+  "lng": 27.1805638,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13299667101
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13327610272",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4546591,
+  "lng": 27.1183635,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13327610272
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13342248013",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4334486,
+  "lng": 27.1613208,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13342248013
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13357543484",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4587495,
+  "lng": 27.0944322,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13357543484
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13363702255",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4794004,
+  "lng": 27.074259,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13363702255
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13363702258",
+  "name": "Kahve Dünyası",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4768285,
+  "lng": 27.0745735,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13363702258
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13390048403",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Gaziemir",
+  "address": "Önder Caddesi 50B",
+  "lat": 38.3237632,
+  "lng": 27.1327304,
+  "hours": "10:30-23:00",
+  "accessible": true,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13390048403
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13472854898",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.3247851,
+  "lng": 27.1351511,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13472854898
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13472940863",
+  "name": "KFC",
+  "category": "restoran",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3947262,
+  "lng": 27.0543687,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13472940863
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13529158613",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4473593,
+  "lng": 27.1742191,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13529158613
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13606020384",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4557218,
+  "lng": 27.1192296,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13606020384
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13663064463",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.376822,
+  "lng": 27.0727902,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13663064463
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13663064464",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.377138,
+  "lng": 27.0740146,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13663064464
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13798350351",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Bayraklı",
+  "address": null,
+  "lat": 38.4639245,
+  "lng": 27.1649599,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13798350351
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n13925359499",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.2956566,
+  "lng": 27.14783,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 13925359499
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14015077501",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Güzelbahçe",
+  "address": null,
+  "lat": 38.3507053,
+  "lng": 26.8529094,
+  "hours": "24/7",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14015077501
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14026393120",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Seferihisar",
+  "address": null,
+  "lat": 38.1953646,
+  "lng": 26.837112,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14026393120
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14041830425",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3954056,
+  "lng": 27.0546229,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14041830425
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14041830427",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3949478,
+  "lng": 27.054637,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14041830427
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14041830432",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3952088,
+  "lng": 27.054632,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14041830432
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14045775882",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Seferihisar",
+  "address": null,
+  "lat": 38.1952992,
+  "lng": 26.837065,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14045775882
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14101575625",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Buca",
+  "address": null,
+  "lat": 38.3474657,
+  "lng": 27.2396135,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14101575625
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14122099826",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Menemen",
+  "address": null,
+  "lat": 38.6066081,
+  "lng": 27.0741042,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14122099826
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14209723607",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3764199,
+  "lng": 27.0757968,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14209723607
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14209723608",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3764053,
+  "lng": 27.0754354,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14209723608
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14219211539",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Urla",
+  "address": null,
+  "lat": 38.3141899,
+  "lng": 26.6357467,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14219211539
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14296730261",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Bornova",
+  "address": null,
+  "lat": 38.4610589,
+  "lng": 27.212539,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14296730261
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14380689496",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Menemen",
+  "address": null,
+  "lat": 38.5497169,
+  "lng": 27.0482808,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14380689496
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14380689497",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Menemen",
+  "address": null,
+  "lat": 38.5498425,
+  "lng": 27.0483006,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14380689497
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14380867786",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Menemen",
+  "address": null,
+  "lat": 38.5516688,
+  "lng": 27.0493423,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14380867786
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14380867798",
+  "name": "KFC",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.473256,
+  "lng": 27.0744975,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14380867798
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14380878512",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.473482,
+  "lng": 27.0743326,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14380878512
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n14383160021",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.399486,
+  "lng": 27.078553,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 14383160021
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n1612470555",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.42772,
+  "lng": 27.1407081,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 1612470555
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n2870789531",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Bornova",
+  "address": null,
+  "lat": 38.4568401,
+  "lng": 27.2470672,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 2870789531
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n3798802769",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Çiğli",
+  "address": null,
+  "lat": 38.4775967,
+  "lng": 27.0664563,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 3798802769
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n4358654791",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3953585,
+  "lng": 27.0414434,
+  "hours": null,
+  "accessible": true,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 4358654791
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n4464895893",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karabağlar",
+  "address": "İnönü Caddesi",
+  "lat": 38.4013451,
+  "lng": 27.1023783,
+  "hours": null,
+  "accessible": true,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 4464895893
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n4581182737",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4730195,
+  "lng": 27.0744788,
+  "hours": null,
+  "accessible": true,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 4581182737
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5284001055",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4405639,
+  "lng": 27.1441553,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5284001055
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5287436065",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4378762,
+  "lng": 27.1434775,
+  "hours": null,
+  "accessible": true,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5287436065
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5287436726",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4383037,
+  "lng": 27.1436162,
+  "hours": null,
+  "accessible": true,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5287436726
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5287447537",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4340059,
+  "lng": 27.138481,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5287447537
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5293941622",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4329935,
+  "lng": 27.139339,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5293941622
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5345978724",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Çiğli",
+  "address": null,
+  "lat": 38.4824134,
+  "lng": 27.0562759,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5345978724
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5440936449",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Güzelbahçe",
+  "address": null,
+  "lat": 38.3544724,
+  "lng": 26.8559003,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5440936449
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5576265262",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Çiğli",
+  "address": null,
+  "lat": 38.4779154,
+  "lng": 27.0660499,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5576265262
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5702973720",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.456724,
+  "lng": 27.1176383,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5702973720
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n5702977817",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4557537,
+  "lng": 27.1202541,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 5702977817
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n6672553563",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4525754,
+  "lng": 27.1045604,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 6672553563
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n6720558086",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4273075,
+  "lng": 27.1333225,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 6720558086
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n6792299186",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Bayraklı",
+  "address": null,
+  "lat": 38.4533415,
+  "lng": 27.1776471,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 6792299186
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n6792674887",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Bayraklı",
+  "address": null,
+  "lat": 38.4545759,
+  "lng": 27.1768575,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 6792674887
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n6797009581",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Bornova",
+  "address": null,
+  "lat": 38.4614285,
+  "lng": 27.2131966,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 6797009581
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n6911846317",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Bornova",
+  "address": null,
+  "lat": 38.4530376,
+  "lng": 27.2153744,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 6911846317
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n7020202185",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Gaziemir",
+  "address": null,
+  "lat": 38.2913149,
+  "lng": 27.1489284,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 7020202185
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n7814490112",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4574888,
+  "lng": 27.1148156,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 7814490112
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n7824863337",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Bornova",
+  "address": "251A",
+  "lat": 38.4589824,
+  "lng": 27.2130004,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 7824863337
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n8008907824",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Buca",
+  "address": "203 52. Sokak 6/A",
+  "lat": 38.3727849,
+  "lng": 27.1932932,
+  "hours": "08:00-23:00",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 8008907824
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n8181673608",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Bornova",
+  "address": null,
+  "lat": 38.4499749,
+  "lng": 27.2073943,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 8181673608
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n8635920695",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Buca",
+  "address": null,
+  "lat": 38.3725787,
+  "lng": 27.1937638,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 8635920695
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n8635920696",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Buca",
+  "address": null,
+  "lat": 38.3728586,
+  "lng": 27.1932425,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 8635920696
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n8635920697",
+  "name": "Popeyes",
+  "category": "restoran",
+  "district": "Buca",
+  "address": null,
+  "lat": 38.3729614,
+  "lng": 27.1932436,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 8635920697
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n9215806359",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Narlıdere",
+  "address": "Mithatpaşa Caddesi",
+  "lat": 38.3944261,
+  "lng": 27.0097948,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 9215806359
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n9360117417",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4244747,
+  "lng": 27.1381462,
+  "hours": "Mo-Su 10:00-00:00",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 9360117417
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n9809497619",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.3994202,
+  "lng": 27.0784599,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 9809497619
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n9838466512",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4164149,
+  "lng": 27.1285137,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 9838466512
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-n9896786534",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4336349,
+  "lng": 27.1386552,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "node",
+   "id": 9896786534
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w1066513947",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Menemen",
+  "address": null,
+  "lat": 38.6600728,
+  "lng": 27.0767251,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 1066513947
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w1066516371",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Menemen",
+  "address": null,
+  "lat": 38.664876,
+  "lng": 27.0729636,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 1066516371
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w1483886235",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Güzelbahçe",
+  "address": "İzmir-Çeşme Otoyolu",
+  "lat": 38.3567876,
+  "lng": 26.8584075,
+  "hours": "24/7",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 1483886235
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w1553970628",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Güzelbahçe",
+  "address": null,
+  "lat": 38.349959,
+  "lng": 26.8527204,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 1553970628
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w1553970630",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Güzelbahçe",
+  "address": null,
+  "lat": 38.3550719,
+  "lng": 26.8562713,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 1553970630
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w182778352",
+  "name": "Kahve Dünyası",
+  "category": "kafe",
+  "district": "Konak",
+  "address": null,
+  "lat": 38.4358145,
+  "lng": 27.1478642,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 182778352
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w496777727",
+  "name": "Köfteci Yusuf",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.4880176,
+  "lng": 27.1057523,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 496777727
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w547495051",
+  "name": "Burger King",
+  "category": "restoran",
+  "district": "Torbalı",
+  "address": null,
+  "lat": 38.1503632,
+  "lng": 27.3606957,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 547495051
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w637305655",
+  "name": "Starbucks",
+  "category": "kafe",
+  "district": "Balçova",
+  "address": null,
+  "lat": 38.3889906,
+  "lng": 27.0442929,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 637305655
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w651590640",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": "Girne Bulvarı No:199/A",
+  "lat": 38.4674388,
+  "lng": 27.1094504,
+  "hours": "10:00-02:00",
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 651590640
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w865968469",
+  "name": "Kahve Dünyası",
+  "category": "kafe",
+  "district": "Konak",
+  "address": "Kıbrıs Şehitleri Caddesi 33",
+  "lat": 38.4358543,
+  "lng": 27.1426295,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 865968469
+  },
+  "approximate": false,
+  "province": "İzmir"
+ },
+ {
+  "id": "seed-osm-w878821257",
+  "name": "McDonald's",
+  "category": "restoran",
+  "district": "Karşıyaka",
+  "address": null,
+  "lat": 38.483257,
+  "lng": 27.0855608,
+  "hours": null,
+  "accessible": false,
+  "babyChanging": false,
+  "toiletType": null,
+  "publicAccess": null,
+  "osm": {
+   "type": "way",
+   "id": 878821257
+  },
+  "approximate": false,
+  "province": "İzmir"
  }
 ]

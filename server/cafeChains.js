@@ -52,3 +52,22 @@ export function sameKind(a, b) {
   const ca = a.chain ?? chainOf({ name: a.name });
   return ca !== null && ca === (b.chain ?? chainOf({ name: b.name }));
 }
+
+/** İzmir başlangıç listesine eklenen zincirler (kullanıcı onayı); scripts/import-izmir-chains.mjs */
+export const IZMIR_CHAINS = [
+  { name: 'Starbucks', category: 'kafe', re: /\bstarbucks\b/, wikidata: 'Q37158' },
+  { name: 'Kahve Dünyası', category: 'kafe', re: /\bkahve dunyasi\b/, wikidata: 'Q28008050' },
+  { name: "McDonald's", category: 'restoran', re: /\bmc ?donald/, wikidata: 'Q38076' },
+  { name: 'Burger King', category: 'restoran', re: /\bburger king\b/, wikidata: 'Q177054' },
+  { name: 'KFC', category: 'restoran', re: /\bkfc\b|\bkentucky fried\b/, wikidata: 'Q524757' },
+  { name: 'Popeyes', category: 'restoran', re: /\bpopeyes\b/, wikidata: 'Q1330910' },
+  { name: 'Köfteci Yusuf', category: 'restoran', re: /\bkofteci yusuf\b/ },
+];
+
+/** OSM etiketleri / mekan adı → { name, category } ya da null */
+export function izmirChainOf(tags) {
+  const byId = tags['brand:wikidata'] && IZMIR_CHAINS.find((c) => c.wikidata === tags['brand:wikidata']);
+  const text = norm([tags.brand, tags.name, tags['name:tr']].filter(Boolean).join(' '));
+  const c = byId || IZMIR_CHAINS.find((x) => x.re.test(text));
+  return c ? { name: c.name, category: c.category } : null;
+}
