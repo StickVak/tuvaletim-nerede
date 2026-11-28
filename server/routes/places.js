@@ -11,7 +11,7 @@ export const TOILET_TYPES = ['alafranga', 'alaturka', 'ikisi'];
 
 const voteJson = (v) =>
   v
-    ? { cleanliness: v.cleanliness, comfort: v.comfort, isPaid: !!v.is_paid, priceAmount: v.price_amount, comment: v.comment, toiletType: v.toilet_type ?? null }
+    ? { cleanliness: v.cleanliness, comfort: v.comfort, isPaid: !!v.is_paid, priceAmount: v.price_amount, comment: v.comment, toiletType: v.toilet_type ?? null, publicAccess: v.public_access == null ? null : !!v.public_access }
     : null;
 
 /** Oylarda belirtilen tuvalet tipinin çoğunluğu; oy yoksa OSM/başlangıç değeri */
@@ -28,6 +28,22 @@ function toiletTypeOf(base, votes) {
 function creditJson(raw) {
   const c = photoCredit(raw);
   return c ? { author: c.author ?? null, license: c.license, licenseUrl: c.licenseUrl ?? null, page: c.page } : null;
+}
+
+/**
+ * Erişim (şifresiz / müşteriye şifreli): kullanıcı cevaplarının çoğunluğu; cevap yoksa ya da eşitse mekan kaydındaki
+ * değer (yönetici/başvuran); o da yoksa null = bilinmiyor (türe göre tahmin yok).
+ */
+function publicAccessOf(base, votes) {
+  let open = 0;
+  let locked = 0;
+  for (const v of votes) {
+    if (v.public_access == null) continue;
+    if (v.public_access) open++;
+    else locked++;
+  }
+  if (open !== locked) return open > locked;
+  return base == null ? null : !!base;
 }
 
 function placeJson(row, votes, reports, userId, favorite) {
@@ -47,8 +63,8 @@ function placeJson(row, votes, reports, userId, favorite) {
     accessible: !!row.accessible,
     babyChanging: !!row.baby_changing,
     toiletType: toiletTypeOf(row.toilet_type, votes),
-    /** Şifresiz / herkese açık; bilinmiyorsa kafeler müşteri şifreli kabul edilir */
-    publicAccess: row.public_access == null ? row.category !== 'kafe' : !!row.public_access,
+    /** Şifresiz / herkese açık (true), müşteriye şifreli (false), bilinmiyor (null) — kullanıcı oylarından */
+    publicAccess: publicAccessOf(row.public_access, votes),
     source: row.source,
     createdAt: row.created_at,
     closedAt: row.closed_at ?? null,
@@ -72,11 +88,11 @@ const addReportStmt = (placeId, userId, type) => [
   [placeId, userId, type, new Date().toISOString(), placeId, userId, type, since()],
 ];
 
-const UPSERT_VOTE = `INSERT INTO votes (place_id, user_id, cleanliness, comfort, is_paid, price_amount, comment, toilet_type, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+const UPSERT_VOTE = `INSERT INTO votes (place_id, user_id, cleanliness, comfort, is_paid, price_amount, comment, toilet_type, public_access, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (user_id, place_id) DO UPDATE SET
          cleanliness = excluded.cleanliness, comfort = excluded.comfort, is_paid = excluded.is_paid,
-         price_amount = excluded.price_amount, comment = excluded.comment, toilet_type = excluded.toilet_type,
+         price_amount = excluded.price_amount, comment = excluded.comment, toilet_type = excluded.toilet_type, public_access = excluded.public_access,
          updated_at = excluded.updated_at`;
 
 /** Katkı = verdiği oy sayısı + gönderdiği durum bildirimi sayısı */
@@ -223,6 +239,8 @@ export function parseVote(body) {
   }
   const toiletType = body.toiletType ?? null;
   if (toiletType !== null && !TOILET_TYPES.includes(toiletType)) return 'Geçersiz tuvalet tipi.';
+  const publicAccess = body.publicAccess ?? null;
+  if (publicAccess !== null && typeof publicAccess !== 'boolean') return 'Geçersiz erişim seçimi.';
   return {
     cleanliness: body.cleanliness,
     comfort: body.comfort,
@@ -230,6 +248,7 @@ export function parseVote(body) {
     priceAmount: body.isPaid && priceAmount ? Math.round(priceAmount * 100) / 100 : null,
     comment,
     toiletType,
+    publicAccess,
   };
 }
 
@@ -282,7 +301,7 @@ export function placeRoutes(db, writeLimit, photos) {
     const v = parseVote(req.body);
     if (typeof v === 'string') return res.status(400).json({ error: v });
     const now = new Date().toISOString();
-    await db.run(UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.isPaid, v.priceAmount, v.comment, v.toiletType, now, now]);
+    await db.run(UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.isPaid, v.priceAmount, v.comment, v.toiletType, v.publicAccess, now, now]);
     res.json(await getPlace(db, req.params.id, req.user.id));
   });
 
@@ -309,9 +328,10 @@ export function placeRoutes(db, writeLimit, photos) {
     const now = new Date().toISOString();
     const stmts = [];
     if (v) {
-      // Var olan oydaki yorum ve tuvalet tipi korunur
-      const prev = await db.get('SELECT comment, toilet_type FROM votes WHERE place_id = ? AND user_id = ?', [req.params.id, req.user.id]);
-      stmts.push([UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.isPaid, v.priceAmount, prev?.comment ?? null, prev?.toilet_type ?? null, now, now]]);
+      // Var olan oydaki yorum, tuvalet tipi ve erişim cevabı korunur
+      const prev = await db.get('SELECT comment, toilet_type, public_access FROM votes WHERE place_id = ? AND user_id = ?', [req.params.id, req.user.id]);
+      stmts.push([UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.isPaid, v.priceAmount, prev?.comment ?? null, prev?.toilet_type ?? null,
+        prev?.public_access ?? null, now, now]]);
     }
     stmts.push(addReportStmt(req.params.id, req.user.id, wasOpen ? 'open' : 'closed'));
     if (wasOpen && hadPaper === false) stmts.push(addReportStmt(req.params.id, req.user.id, 'no_supplies'));

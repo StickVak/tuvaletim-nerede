@@ -82,7 +82,7 @@ test('kompakt liste: düz OSM kayıtları satır, oy almış olanlar ayrıca tam
   );
   assert.deepEqual(
     { address: want.address, hours: want.hours, accessible: want.accessible, babyChanging: want.babyChanging, toiletType: want.toiletType, publicAccess: want.publicAccess, isFavorite: want.isFavorite, myVote: want.myVote },
-    { address: null, hours: null, accessible: false, babyChanging: false, toiletType: null, publicAccess: true, isFavorite: false, myVote: null },
+    { address: null, hours: null, accessible: false, babyChanging: false, toiletType: null, publicAccess: null, isFavorite: false, myVote: null },
   );
   // Favoriye eklenen OSM kaydı ayrıca tam nesneyle gelir (isFavorite doğru görünsün)
   assert.equal((await srv.req('PUT', '/api/favorites/osm-n2', null, token)).status < 300, true);

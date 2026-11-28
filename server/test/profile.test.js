@@ -125,7 +125,7 @@ test('status reports: 2 distinct users mark closed → place.status.closed', asy
 test('toilet type: OSM base, then majority of votes', async () => {
   const p = (await srv.req('GET', '/api/places')).body[0];
   assert.equal(p.toiletType, null);
-  assert.equal(p.publicAccess, true); // avm varsayılanı
+  assert.equal(p.publicAccess, null); // tür tahmini yok: kullanıcı oyuyla belirlenir
   await srv.req('PUT', '/api/places/seed-forum/vote', { cleanliness: 4, comfort: 4, isPaid: false, toiletType: 'alaturka' }, other.token);
   assert.equal((await srv.req('GET', '/api/places')).body[0].toiletType, 'alaturka');
   assert.equal((await srv.req('PUT', '/api/places/seed-forum/vote', { cleanliness: 4, comfort: 4, isPaid: false, toiletType: 'uzay' }, other.token)).status, 400);

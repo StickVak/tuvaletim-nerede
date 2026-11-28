@@ -132,7 +132,8 @@ const ADDED_COLUMNS = {
   trusted_devices: ['persistent INTEGER NOT NULL DEFAULT 1'],
   // next_send_at: bu adrese yeni kod istenebilecek en erken zaman (başarılı gönderimde +60 sn, belirsiz teslimde +15 sn)
   email_codes: ['next_send_at TEXT'],
-  votes: ['toilet_type TEXT'],
+  // public_access: oy verenin cevabı — 1 şifresiz / herkese açık, 0 müşteriye şifreli, NULL belirtmedi
+  votes: ['toilet_type TEXT', 'public_access INTEGER'],
   // photo_file: dış mekan fotoğrafı — yerel dosya adı (server/data/photos) ya da Cloudinary secure_url
   // (photo sütunu eski base64 içindir, göçte boşaltılır)
   pending_places: ['province TEXT', 'toilet_type TEXT', 'public_access INTEGER', 'photo_file TEXT'],

@@ -41,7 +41,7 @@ test('vote then re-vote updates same row: voteCount stays 1, myVote reflects sec
   const second = await srv.req('PUT', '/api/places/seed-forum/vote', vote({ cleanliness: 5, isPaid: false, comment: 'Temiz' }), token);
   assert.equal(second.body.stats.voteCount, 1);
   assert.equal(second.body.stats.cleanliness, 5);
-  assert.deepEqual(second.body.myVote, { cleanliness: 5, comfort: 3, isPaid: false, priceAmount: null, comment: 'Temiz', toiletType: null });
+  assert.deepEqual(second.body.myVote, { cleanliness: 5, comfort: 3, isPaid: false, priceAmount: null, comment: 'Temiz', toiletType: null, publicAccess: null });
   const list = await srv.req('GET', '/api/places', null, token);
   assert.equal(list.body.find((p) => p.id === 'seed-forum').myVote.cleanliness, 5);
 });
@@ -108,4 +108,42 @@ test('list omits photo data (hasPhoto flag) and photo is served separately as an
   assert.equal(res.headers.get('content-type'), 'image/png');
   assert.equal(Buffer.from(await res.arrayBuffer()).subarray(1, 4).toString(), 'PNG');
   assert.equal((await fetch(`${srv.url}/api/places/seed-forum/photo`)).status, 404);
+});
+
+test('erişim: oy yokken bilinmiyor (null); kullanıcı cevaplarının çoğunluğu; eşitlikte kayıt değeri yoksa null', async () => {
+  // Yeni mekan (diğer testlerin oylarından bağımsız)
+  await srv.db.run("INSERT INTO places (id, name, category, lat, lng, source, created_at, updated_at) VALUES ('erisim-1', 'Burger King', 'restoran', 38.4, 27.1, 'seed', '', '')");
+  const get = async () => (await srv.req('GET', '/api/places')).body.find((p) => p.id === 'erisim-1');
+  assert.equal((await get()).publicAccess, null);
+  assert.equal((await srv.req('GET', '/api/places')).body.find((p) => p.id === 'seed-sb').publicAccess, null, 'kafe için tahmin yok');
+  const [a, b, c] = [await srv.register('erisim_a'), await srv.register('erisim_b'), await srv.register('erisim_c')];
+  const r1 = await srv.req('PUT', '/api/places/erisim-1/vote', vote({ publicAccess: true }), a);
+  assert.equal(r1.status, 200);
+  assert.equal(r1.body.publicAccess, true);
+  assert.equal(r1.body.myVote.publicAccess, true);
+  await srv.req('PUT', '/api/places/erisim-1/vote', vote({ publicAccess: false }), b);
+  assert.equal((await get()).publicAccess, null, 'eşitlik, kayıt değeri yok');
+  await srv.req('PUT', '/api/places/erisim-1/vote', vote({ publicAccess: false }), c);
+  assert.equal((await get()).publicAccess, false);
+  // Cevabını boşaltan kullanıcı sayılmaz
+  await srv.req('PUT', '/api/places/erisim-1/vote', vote({ publicAccess: null }), c);
+  assert.equal((await get()).publicAccess, null);
+  // Eşitlikte yöneticinin/başvuranın girdiği kayıt değeri
+  await srv.db.run("UPDATE places SET public_access = 1 WHERE id = 'erisim-1'");
+  assert.equal((await get()).publicAccess, true);
+});
+
+test('erişim: geçersiz değer 400', async () => {
+  const t = await srv.register('erisim_gecersiz');
+  const r = await srv.req('PUT', '/api/places/seed-forum/vote', vote({ publicAccess: 'evet' }), t);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.error, 'Geçersiz erişim seçimi.');
+});
+
+test('erişim: varış değerlendirmesi önceki erişim cevabını korur', async () => {
+  const t = await srv.register('erisim_varis');
+  await srv.req('PUT', '/api/places/seed-forum/vote', vote({ publicAccess: true }), t);
+  const r = await srv.req('POST', '/api/places/seed-forum/arrival', { wasOpen: true, cleanliness: 4, comfort: 4, isPaid: false }, t);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.place.myVote.publicAccess, true);
 });
