@@ -52,3 +52,31 @@ test('örnek (demo) kullanıcılar, oyları ve avatarları silinir; gerçek kull
   assert.equal(existsSync(join(avatarDir, '1-0123456789abcdef.png')), false);
   assert.equal(await removeDemoData(db, createPhotoStore({ dir: avatarDir, folder: 'test' })), 0);
 });
+
+test('kaynak dosyadan çıkarılan seed mekanı (oyu/favorisiyle) silinir; kullanıcı mekanına dokunulmaz', async () => {
+  const dir = tmp();
+  const seedFile = join(dir, 'seed.json');
+  writeFileSync(seedFile, JSON.stringify([place('a'), place('b')]));
+  let db = await openDb(join(dir, 'x.db'), { seedFile });
+  const now = new Date().toISOString();
+  await db.run("INSERT INTO users (username, password_hash, created_at) VALUES ('u', 'x', ?)", [now]);
+  await db.run("INSERT INTO votes (place_id, user_id, cleanliness, comfort, is_paid, created_at, updated_at) VALUES ('b', 1, 3, 3, 0, ?, ?)", [now, now]);
+  await db.run("INSERT INTO favorites (user_id, place_id, created_at) VALUES (1, 'b', ?)", [now]);
+  await db.run("INSERT INTO places (id, name, category, lat, lng, source, created_at, updated_at) VALUES ('u1', 'Kullanıcı', 'diger', 39.9, 32.8, 'user', ?, ?)", [now, now]);
+
+  writeFileSync(seedFile, JSON.stringify([place('a')]));
+  db = await openDb(join(dir, 'x.db'), { seedFile });
+  assert.deepEqual((await db.all('SELECT id FROM places ORDER BY id')).map((r) => r.id), ['a', 'u1']);
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM votes')).n, 0);
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM favorites')).n, 0);
+});
+
+test('seed dosyası boşsa ya da okunamıyorsa hiçbir seed mekanı silinmez', async () => {
+  const dir = tmp();
+  const seedFile = join(dir, 'seed.json');
+  writeFileSync(seedFile, JSON.stringify([place('a')]));
+  let db = await openDb(join(dir, 'x.db'), { seedFile });
+  writeFileSync(seedFile, '[]');
+  db = await openDb(join(dir, 'x.db'), { seedFile });
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM places')).n, 1);
+});

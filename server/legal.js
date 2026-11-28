@@ -115,8 +115,6 @@ sağlayıcılara aktarılır:</p>
   <li><b>Brevo</b> (veya yapılandırılmışsa başka bir e-posta sağlayıcısı) — doğrulama kodu e-postalarının gönderilmesi.</li>
   <li><b>Google</b> — “Google ile Giriş Yap” seçeneğini kullanırsanız kimlik doğrulama.</li>
   <li><b>OpenStreetMap</b> harita sunucuları (tile.openstreetmap.org; ulaşılamazsa yedek olarak <b>Esri</b>, server.arcgisonline.com) — harita görüntülerinin yüklenmesi.</li>
-  <li><b>Wikimedia Commons</b> (upload.wikimedia.org, thumb.wikimedia.org) — OpenStreetMap'ten alınan cami ve AVM'lerin
-  fotoğraflarının yüklenmesi (yalnızca fotoğraflı bir mekanı görüntülediğinizde).</li>
   <li><b>routing.openstreetmap.de</b> ve <b>router.project-osrm.org</b> — yalnızca yol tarifi istediğinizde rota
   hesaplanması.</li>
   <li><b>Google Fonts</b> — yazı tipinin yüklenmesi.</li>
@@ -229,10 +227,7 @@ vermeksizin yayınlamayabilir, düzenleyebilir veya kaldırabilir; ihlal halinde
 askıya alabilir ya da silebiliriz. Uygunsuz bir içerik görürseniz ${contact} adresinden bize bildirebilirsiniz.</p>
 
 <h2>6. Üçüncü taraf hizmetler</h2>
-<p>Harita verileri ve görüntüleri © OpenStreetMap katkıcılarına aittir ve Open Database License (ODbL) kapsamındadır.
-Türkiye genelindeki cami ve AVM kayıtları OpenStreetMap'ten alınmıştır; bu kayıtlarda tuvaletin varlığı, ücreti ve açık
-olduğu kullanıcılarca henüz doğrulanmamış olabilir. Bu mekanların fotoğrafları Wikimedia Commons'tan, her fotoğrafın
-üzerinde belirtilen yazar ve özgür lisansla (ör. CC BY-SA) kullanılır. Yol
+<p>Harita verileri ve görüntüleri © OpenStreetMap katkıcılarına aittir ve Open Database License (ODbL) kapsamındadır. Yol
 tarifleri üçüncü taraf açık kaynak rota servislerince hesaplanır. Google ile giriş Google'ın kendi şartlarına tabidir.
 Bu hizmetlerin içeriğinden ve kesintisiz çalışmasından sorumlu değiliz.</p>
 

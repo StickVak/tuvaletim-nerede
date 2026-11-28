@@ -2,20 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { findProvince } from '../turkey.js';
+import { chainOf } from '../cafeChains.js';
 
 const seed = JSON.parse(readFileSync(new URL('../seed-places.json', import.meta.url), 'utf8'));
 
-// Kullanıcının adını verdiği 24 nokta
+// Kullanıcının adını verdiği noktalar (zincir kafe şubeleri kullanıcı isteğiyle kaldırıldı)
 const NAMED = {
   avm: ['seed-optimum-avm', 'seed-forum-bornova', 'seed-istinyepark-izmir', 'seed-agora-avm', 'seed-hilltown-karsiyaka',
     'seed-mavibahce-avm', 'seed-konak-pier', 'seed-point-bornova', 'seed-ege-perla'],
-  kafe: ['seed-starbucks-buca-tinaztepe', 'seed-sirinyer-izban-kafe', 'seed-starbucks-kibris-sehitleri', 'seed-starbucks-konak-pier',
-    'seed-starbucks-bornova-kucukpark', 'seed-starbucks-karsiyaka-carsi', 'seed-starbucks-bostanli'],
   belediye: ['seed-wc-buca-hasanaga', 'seed-wc-sirinyer', 'seed-wc-konak-kemeralti', 'seed-wc-alsancak-gundogdu', 'seed-wc-kulturpark',
     'seed-wc-bornova-meydan', 'seed-wc-karsiyaka-iskele', 'seed-wc-bostanli-sahil'],
 };
 
-test('all 24 named places present with their category', () => {
+test('named places present with their category', () => {
   const byId = new Map(seed.map((p) => [p.id, p]));
   for (const [category, ids] of Object.entries(NAMED)) {
     for (const id of ids) {
@@ -23,6 +22,11 @@ test('all 24 named places present with their category', () => {
       assert.equal(byId.get(id).category, category, id);
     }
   }
+});
+
+test('başlangıç verisi yalnızca İzmir ve zincir mağaza şubesi içermez', () => {
+  assert.deepEqual([...new Set(seed.map((p) => p.province))], ['İzmir']);
+  assert.deepEqual(seed.filter((p) => chainOf({ name: p.name })).map((p) => p.name), []);
 });
 
 test('province-wide scan adds more than the named 24', () => {
@@ -40,15 +44,6 @@ test('her kayıt Türkiye sınırları içinde, il/ilçesi listede ve ilinin yak
     const km = Math.hypot(p.lat - il.lat, (p.lng - il.lng) * Math.cos((p.lat * Math.PI) / 180)) * 111;
     assert.ok(km < 150, `${p.id}: il merkezine ${Math.round(km)} km`);
   }
-});
-
-test('Türkiye geneli: İzmir dışında en az 8 ilde, her birinde birden çok başlangıç noktası; id\'ler benzersiz', () => {
-  const byProvince = {};
-  for (const p of seed) byProvince[p.province] = (byProvince[p.province] ?? 0) + 1;
-  for (const il of ['İstanbul', 'Ankara', 'Antalya', 'Bursa', 'Konya', 'Adana', 'Trabzon', 'Eskişehir']) {
-    assert.ok(byProvince[il] >= 3, `${il}: ${byProvince[il] ?? 0} kayıt`);
-  }
-  assert.equal(new Set(seed.map((p) => p.id)).size, seed.length);
 });
 
 test('no rating fields present', () => {

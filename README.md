@@ -189,12 +189,14 @@ Eski sürümlerin `role = admin` hesabı (admin/admin123) açılışta silinir; 
 
 Puan ve ücret durumu saklanmaz; her istekte oylardan hesaplanır ([`server/stats.js`](server/stats.js)).
 
-## Başlangıç verisi (Türkiye geneli)
+## Başlangıç verisi (İzmir)
 
-[`server/seed-places.json`](server/seed-places.json): **224 mekan**, her kayıtta il (`province`) ve listedeki ilçe (`district`).
+[`server/seed-places.json`](server/seed-places.json): **146 İzmir mekanı** — 36 AVM, 12 belediye tuvaleti, 98 diğer kamuya açık
+tuvalet; her kayıtta il (`province`) ve listedeki ilçe (`district`). Zincir mağaza şubeleri (Starbucks vb.) ve İzmir dışı
+başlangıç noktaları kullanıcı isteğiyle kaldırıldı.
 
-- **İzmir (184):** 36 AVM, 38 Starbucks/kafe, 12 belediye tuvaleti, 98 diğer kamuya açık tuvalet; tüm il.
-- **Diğer 8 il (40):** İstanbul 6, Ankara 6, Antalya 5, Bursa 5, Konya 5, Trabzon 5, Adana 4, Eskişehir 4 — merkezi meydanlar, AVM'ler, gar/otogarlar ve park/sahil alanları. Her konum Nominatim'den alınır ve eklenmeden önce doğrulanır: dönen il beklenen il olmalı, ilçe listede olmalı (doğrulanamayanlar — ör. Adana ve Eskişehir garları — eklenmedi).
+Seed dosyası başlangıç mekanlarının kaynağıdır: açılışta eksik olanlar eklenir, **dosyadan çıkarılanlar veritabanından da
+silinir** (oy/favori/bildirimleriyle; boş dosya hiçbir şey silmez). Kullanıcı ve yönetici eklemelerine dokunulmaz.
 
 - Koordinatlar OpenStreetMap / **Nominatim**'den alınmıştır ve gerçek OSM nesnelerine aittir. Her kaydın `osm` alanında OSM kimliği yer alır.
 - Engelli erişimi, bebek bakım ve çalışma saatleri, varsa OSM etiketlerinden gelir. Puan veya oy sayısı **yoktur**.
@@ -210,21 +212,16 @@ node scripts/geocode-seed.mjs > server/seed-places.json          # İzmir
 NODE_USE_ENV_PROXY=1 node scripts/geocode-turkey-seed.mjs        # diğer iller (id ile birleştirir; tekrar çalıştırılabilir)
 ```
 
-### Tüm Türkiye camileri, AVM'leri ve zincir kafeleri (OpenStreetMap)
+### OpenStreetMap içe aktarması (şu an veri yok)
 
-[`server/osm-places.json`](server/osm-places.json): OpenStreetMap'ten **47.628 cami, 905 AVM ve 1.155 zincir kafe şubesi**
-(Starbucks, Mado, Kahve Dünyası, Espressolab, Gloria Jean's, Caffè Nero… — liste `scripts/cafe-chains.mjs`) (il ve ilçesiyle),
-873'ünde Wikimedia Commons'tan özgür lisanslı fotoğraf (yazar + lisans mekan detayında gösterilir). Sunucu açılışta eksik
-olanları arka planda ekler (`source = 'osm'`); yöneticinin sildikleri geri gelmez, düzenledikleri ezilmez; aynı türden bir
-mekan yakındaysa (AVM 150 m, cami 40 m, kafe 40 m ve aynı zincir) kopya eklenmez. Kafelere fotoğraf eklenmez (Commons'ta şubenin değil markanın görseli var). `OSM_PLACES=0` ile kapatılır.
+Türkiye geneli cami/AVM/zincir kafe verisi kullanıcı isteğiyle kaldırıldı: `server/osm-places.json` yok, sunucu açılışta
+veritabanındaki tüm `source = 'osm'` mekanlarını (oy/favori/bildirimleriyle) siler. Araç yerinde duruyor; yeniden üretmek için:
 
 ```bash
-NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache   # yeniden üretmek için (önbellek klasörünü silerek tazelenir)
+NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache   # server/osm-places.json üretir (zincir listesi: server/cafeChains.js)
 ```
 
-- İl/ilçe, OSM idari sınırlarından (admin_level 4 / 6); sınırı eksik bölgelerde aynı ildeki en yakın 5 kaydın ilçesi.
-- Elenenler: harabe/terk edilmiş/özel erişimli kayıtlar, adı olmayan AVM'ler, seed'de zaten olanlar, aynı caminin nokta + alan kopyaları.
-- Fotoğraf yalnızca Wikidata öğesi gerçekten cami/AVM olan bağlantılardan ya da OSM'deki `wikimedia_commons=File:` etiketinden.
+Ölçeklenme altyapısı (on binlerce mekan için) yerinde kalır:
 - Liste ölçeklenmesi: istemci `GET /api/places?compact=1` kullanır (düz OSM kayıtları dizi satırı, ~4,5 MB → sıkıştırılmış ~1 MB);
   satırlar `places` tablosu değişene kadar bellekte serileştirilmiş tutulur; ETag ile değişmeyen liste 304 döner (yeniden inmez).
   Listeler ilk 50 öğeyi çizer ("Daha fazla göster").
@@ -232,7 +229,6 @@ NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache   # yeniden �
   (Önceki leaflet.markercluster 48 bin pini her seviyede tek tek yerleştirdiği için telefonda ~6 sn ana iş parçacığını kilitliyordu.)
 - Arama metinleri ilk aramada bir kez normalleştirilir (her tuş vuruşunda 48 bin metin yeniden işlenmez).
 
-Veri © OpenStreetMap katkıcıları (ODbL); fotoğraflar Wikimedia Commons'taki kendi lisanslarıyla.
 
 ### İl / İlçe listesi
 
@@ -372,8 +368,7 @@ server/
   mailer.js           # e-posta: Brevo / Resend / SMTP / konsol (zaman aşımı, 1 yeniden deneme, hata sınıflama)
   auth.js  stats.js  validate.js
   routes/             # auth, places, pending, admin
-  seed-places.json    # İzmir başlangıç verisi
-  osm-places.json     # OSM: Türkiye geneli camiler ve AVM'ler (scripts/import-osm-places.mjs)
+  seed-places.json    # İzmir başlangıç verisi (146 mekan)
   test/               # node:test
 scripts/geocode-seed.mjs
 src/

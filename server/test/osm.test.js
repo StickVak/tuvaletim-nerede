@@ -153,3 +153,16 @@ test('zincir kafe: aynı yerde aynı zincirin seed kafesi varsa (40 m) eklenmez;
   assert.equal(await syncOsmPlaces(db, file), 2);
   assert.deepEqual((await db.all("SELECT id FROM places WHERE category = 'kafe' ORDER BY id")).map((r) => r.id), ['osm-n11', 'osm-n12', 'seed-sb']);
 });
+
+test('OSM dosyasında artık olmayan OSM mekanları silinir; dosya yoksa hepsi; diğer kaynaklara dokunulmaz', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tn-osm4-'));
+  const seedFile = join(dir, 'seed.json');
+  writeFileSync(seedFile, JSON.stringify(SEED));
+  const db = await openDb(join(dir, 'x.db'), { seedFile });
+  assert.equal(await syncOsmPlaces(db, osmFile(dir)), 4);
+  await syncOsmPlaces(db, osmFile(dir, ROWS.slice(0, 1)));
+  assert.deepEqual((await db.all("SELECT id FROM places WHERE source = 'osm'")).map((r) => r.id), ['osm-w1']);
+  await syncOsmPlaces(db, join(dir, 'yok.json'));
+  assert.equal((await db.get("SELECT COUNT(*) AS n FROM places WHERE source = 'osm'")).n, 0);
+  assert.deepEqual((await db.all('SELECT id FROM places')).map((r) => r.id), ['seed-forum']);
+});

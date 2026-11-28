@@ -1,5 +1,6 @@
 import { createClient } from '@libsql/client';
 import { resolveLocation } from './turkey.js';
+import { deletePlaces } from './osmPlaces.js';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, sep } from 'node:path';
 import { emailKey, usernameKey } from './identity.js';
@@ -326,6 +327,16 @@ export async function openDb(path, { seedFile, url, authToken } = {}) {
             p.toiletType ?? null, p.publicAccess ?? null, now, now],
         ]),
       );
+    }
+    // Seed dosyası başlangıç mekanlarının kaynağıdır: dosyadan çıkarılanlar (oy/favori/bildirimleriyle) silinir.
+    // Boş dosya hiçbir şeyi silmez.
+    if (Array.isArray(seed) && seed.length) {
+      const keep = new Set(seed.map((p) => p.id));
+      const stale = (await all("SELECT id FROM places WHERE source = 'seed'")).map((r) => r.id).filter((id) => !keep.has(id));
+      if (stale.length) {
+        await deletePlaces(api, stale);
+        console.log(`[db] seed dosyasında olmayan ${stale.length} başlangıç mekanı silindi`);
+      }
     }
   }
   // Seed eşitlemesinden SONRA: hem eski kayıtlar hem ili belirtilmemiş seed kayıtları il kazanır

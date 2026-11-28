@@ -48,9 +48,27 @@ export function readOsmFile(file) {
   }));
 }
 
-/** Eksik OSM mekanlarını parça parça ekler; eklenen sayısını döner */
+/** Mekanları ve onlara bağlı oy/favori/bildirimleri parça parça siler (Turso'da yabancı anahtar zinciri yok sayılabilir) */
+export async function deletePlaces(db, ids) {
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const part = ids.slice(i, i + CHUNK);
+    const q = part.map(() => '?').join(',');
+    await db.batch(['votes', 'favorites', 'status_reports'].map((t) => [`DELETE FROM ${t} WHERE place_id IN (${q})`, part]).concat([[`DELETE FROM places WHERE id IN (${q})`, part]]));
+  }
+}
+
+/**
+ * Dosya, içe aktarılan OSM mekanlarının kaynağıdır: eksikler parça parça eklenir, dosyada artık olmayan OSM mekanları
+ * (dosya yoksa hepsi) oy/favori/bildirimleriyle silinir. Eklenen sayısını döner.
+ */
 export async function syncOsmPlaces(db, file) {
   const rows = readOsmFile(file);
+  const keep = new Set(rows.map((p) => p.id));
+  const stale = (await db.all("SELECT id FROM places WHERE source = 'osm'")).map((r) => r.id).filter((id) => !keep.has(id));
+  if (stale.length) {
+    await deletePlaces(db, stale);
+    console.log(`[osm] kaynak dosyada olmayan ${stale.length} OSM mekanı silindi`);
+  }
   if (!rows.length) return 0;
   const [existing, removed] = await Promise.all([db.all('SELECT id, name, category, lat, lng FROM places'), db.all('SELECT id FROM seed_removed')]);
   const skip = new Set([...existing, ...removed].map((r) => r.id));

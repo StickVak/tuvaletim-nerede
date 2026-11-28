@@ -92,7 +92,7 @@ test('yeni mekan başvurusu: il ve ilçe zorunlu, listeden olmalı, yazım liste
   }
 });
 
-test('Türkiye geneli başlangıç verisi yüklenir; tekrar açılışta çift kayıt oluşmaz; yöneticinin sildiği geri gelmez', async () => {
+test('İzmir başlangıç verisi yüklenir; tekrar açılışta çift kayıt oluşmaz; yöneticinin sildiği geri gelmez', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tn-seed-'));
   const seedFile = join(dir, 'seed.json');
   writeFileSync(seedFile, JSON.stringify(REAL_SEED));
@@ -102,9 +102,9 @@ test('Türkiye geneli başlangıç verisi yüklenir; tekrar açılışta çift k
     const count = async () => (await db.get('SELECT COUNT(*) AS n FROM places')).n;
     assert.equal(await count(), REAL_SEED.length);
     const provinces = (await db.all('SELECT province, COUNT(*) AS n FROM places GROUP BY province')).map((r) => r.province);
-    for (const il of ['İzmir', 'İstanbul', 'Ankara', 'Antalya', 'Bursa', 'Konya', 'Adana', 'Trabzon', 'Eskişehir']) assert.ok(provinces.includes(il), il);
+    assert.deepEqual(provinces, ['İzmir']);
     assert.equal((await db.get('SELECT COUNT(*) AS n FROM places WHERE province IS NULL')).n, 0);
-    await db.deletePlace('seed-tr-ankara-ankaragari');
+    await db.deletePlace('seed-forum-bornova');
     db.close?.();
 
     for (let i = 0; i < 2; i++) {
