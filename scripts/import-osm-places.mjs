@@ -1,5 +1,5 @@
 /**
- * Türkiye'deki tüm camileri ve AVM'leri OpenStreetMap'ten içe aktarır → server/osm-places.json
+ * Türkiye'deki tüm camileri, AVM'leri ve zincir kafeleri OpenStreetMap'ten içe aktarır → server/osm-places.json
  *
  *   NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs [önbellek-klasörü]
  *
@@ -16,6 +16,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findDistrict, findProvince, trKey } from '../server/turkey.js';
+import { chainOf } from './cafe-chains.mjs';
 
 const cache = process.argv[2] ?? '.osm-cache';
 mkdirSync(cache, { recursive: true });
@@ -27,9 +28,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const TR = 'area["ISO3166-1"="TR"][admin_level=2]->.tr;';
 const SELECT = (a) => `nwr${a}["amenity"="place_of_worship"]["religion"="muslim"];nwr${a}["shop"="mall"];`;
-const membership = (level) =>
+const CAFE = (a) => `nwr${a}["amenity"="cafe"];`;
+const membership = (level, select = SELECT) =>
   `[out:json][timeout:1500];${TR}rel(area.tr)["boundary"="administrative"]["admin_level"="${level}"];map_to_area->.ds;` +
-  `foreach.ds->.d(.d out tags;(${SELECT('(area.d)')});out ids;);`;
+  `foreach.ds->.d(.d out tags;(${select('(area.d)')});out ids;);`;
 
 async function cached(name, load) {
   const file = join(cache, name);
@@ -66,6 +68,10 @@ function areaNames(data) {
 const pois = await cached('pois.json', () => overpass(`[out:json][timeout:900];${TR}(${SELECT('(area.tr)')});out center tags;`));
 const il = await cached('il.json', () => overpass(membership(4)).then(areaNames));
 const ilce = await cached('ilce.json', () => overpass(membership(6)).then(areaNames));
+// Zincir kafeler: tüm OSM kafeleri indirilir, derlemede yalnızca bilinen zincirler (scripts/cafe-chains.mjs) kalır
+const cafes = await cached('cafes.json', () => overpass(`[out:json][timeout:900];${TR}(${CAFE('(area.tr)')});out center tags;`));
+const ilCafe = await cached('il-cafes.json', () => overpass(membership(4, CAFE)).then(areaNames));
+const ilceCafe = await cached('ilce-cafes.json', () => overpass(membership(6, CAFE)).then(areaNames));
 
 const wikidata = await cached('wikidata.json', async () => {
   const ids = [...new Set(pois.elements.map((e) => e.tags?.wikidata).filter((q) => /^Q\d+$/.test(q ?? '')))];
@@ -147,23 +153,26 @@ function districtOf(province, name) {
   return null;
 }
 
-const stats = { total: pois.elements.length, unusable: 0, unnamedMall: 0, seed: 0, noProvince: 0, duplicate: 0, noDistrict: 0, photos: 0 };
+const chainCafes = cafes.elements.filter((e) => chainOf(e.tags ?? {}));
+const stats = { total: pois.elements.length + chainCafes.length, unusable: 0, unnamedMall: 0, seed: 0, noProvince: 0, duplicate: 0, noDistrict: 0, photos: 0 };
 const candidates = [];
-for (const e of pois.elements) {
+for (const e of [...pois.elements, ...chainCafes]) {
   const t = e.tags ?? {};
   const key = `${e.type[0]}${e.id}`;
-  const category = t.shop === 'mall' ? 'avm' : 'cami';
-  const name = (t['name:tr'] || t.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const cafe = t.amenity === 'cafe';
+  const category = cafe ? 'kafe' : t.shop === 'mall' ? 'avm' : 'cami';
+  const name = (t['name:tr'] || t.name || (cafe ? chainOf(t) : '')).replace(/\s+/g, ' ').trim().slice(0, 60);
   const lat = e.lat ?? e.center?.lat;
   const lng = e.lon ?? e.center?.lon;
   if (unusable(t)) { stats.unusable++; continue; }
   if (category === 'avm' && !name) { stats.unnamedMall++; continue; }
   if (seedOsm.has(key)) { stats.seed++; continue; }
-  const province = findProvince(il[key]);
+  const province = findProvince((cafe ? ilCafe : il)[key]);
   if (!province || lat == null) { stats.noProvince++; continue; }
-  const district = districtOf(province, ilce[key]);
+  const district = districtOf(province, (cafe ? ilceCafe : ilce)[key]);
   if (!district) stats.noDistrict++;
-  const c = commons[fileOf(t)];
+  // Kafelere fotoğraf yok: Commons'ta şubenin değil markanın görseli var
+  const c = cafe ? null : commons[fileOf(t)];
   const photo = c ? { ...c, url: c.url.split('?')[0] } : null;
   candidates.push({
     id: `osm-${key}`, name: name || 'Cami', category, province: province.il, district,
@@ -223,4 +232,4 @@ const header = {
 };
 writeFileSync(OUT, `${JSON.stringify(header).slice(0, -1)},"rows":[\n${rows.join(',\n')}\n]}\n`);
 const count = (c) => kept.filter((p) => p.category === c).length;
-console.log({ ...stats, written: kept.length, cami: count('cami'), avm: count('avm') });
+console.log({ ...stats, written: kept.length, cami: count('cami'), avm: count('avm'), kafe: count('kafe') });

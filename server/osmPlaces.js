@@ -1,5 +1,5 @@
 /**
- * OpenStreetMap'ten içe aktarılan Türkiye geneli camiler ve AVM'ler (server/osm-places.json,
+ * OpenStreetMap'ten içe aktarılan Türkiye geneli camiler, AVM'ler ve zincir kafeler (server/osm-places.json,
  * scripts/import-osm-places.mjs ile üretilir). Veri © OpenStreetMap katkıcıları, ODbL.
  *
  * Dosya biçimi: { source, timestamp, fields, rows: [[id, name, category, province, district, lat, lng, photo|null], ...] }
@@ -12,7 +12,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 /** Aynı mekan sayılacak en yakın mesafe (m): AVM'ler geniş alanlı, camiler değil */
-export const DUPLICATE_RADIUS = { avm: 150, cami: 40 };
+export const DUPLICATE_RADIUS = { avm: 150, cami: 40, kafe: 40 };
 const CHUNK = 400;
 
 const meters = (a, b) => {
