@@ -41,3 +41,14 @@ export function chainOf(tags) {
   const text = norm([tags.brand, tags.name, tags['name:tr']].filter(Boolean).join(' '));
   return CAFE_CHAINS.find((c) => c.re.test(text))?.name ?? null;
 }
+
+/**
+ * Yakın iki kayıt aynı mekan sayılabilir mi (kopya kuralı): aynı tür; kafede ayrıca aynı zincir
+ * (AVM'lerde/havalimanlarında farklı zincirler yan yana durur). { category, name, chain? } alır; chain verilmezse addan.
+ */
+export function sameKind(a, b) {
+  if (a.category !== b.category) return false;
+  if (a.category !== 'kafe') return true;
+  const ca = a.chain ?? chainOf({ name: a.name });
+  return ca !== null && ca === (b.chain ?? chainOf({ name: b.name }));
+}

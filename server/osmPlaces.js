@@ -6,10 +6,11 @@
  * photo: Wikimedia Commons'taki özgür lisanslı görsel { url, page, author, license, licenseUrl }.
  *
  * Eşitleme seed ile aynı kurala uyar: yalnızca eksik kayıtlar eklenir (yöneticinin düzenlemeleri ezilmez), yöneticinin
- * sildikleri (seed_removed) geri gelmez. Aynı türden bir kullanıcı/seed/yönetici mekanı yakındaysa OSM kaydı eklenmez
- * (aynı AVM'nin iki pini olmasın).
+ * sildikleri (seed_removed) geri gelmez. Aynı türden (kafede aynı zincirden) bir kullanıcı/seed/yönetici mekanı
+ * yakındaysa OSM kaydı eklenmez (aynı AVM'nin iki pini olmasın).
  */
 import { existsSync, readFileSync } from 'node:fs';
+import { sameKind } from './cafeChains.js';
 
 /** Aynı mekan sayılacak en yakın mesafe (m): AVM'ler geniş alanlı, camiler değil */
 export const DUPLICATE_RADIUS = { avm: 150, cami: 40, kafe: 40 };
@@ -31,10 +32,10 @@ function nearIndex(places) {
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(p);
   }
-  return (p, category, radius) => {
+  return (p, radius) => {
     const [cy, cx] = [Math.floor(p.lat * 100), Math.floor(p.lng * 100)];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      for (const q of grid.get(`${cy + dy}:${cx + dx}`) ?? []) if (q.category === category && meters(p, q) <= radius) return true;
+      for (const q of grid.get(`${cy + dy}:${cx + dx}`) ?? []) if (sameKind(p, q) && meters(p, q) <= radius) return true;
     }
     return false;
   };
@@ -51,10 +52,10 @@ export function readOsmFile(file) {
 export async function syncOsmPlaces(db, file) {
   const rows = readOsmFile(file);
   if (!rows.length) return 0;
-  const [existing, removed] = await Promise.all([db.all('SELECT id, category, lat, lng FROM places'), db.all('SELECT id FROM seed_removed')]);
+  const [existing, removed] = await Promise.all([db.all('SELECT id, name, category, lat, lng FROM places'), db.all('SELECT id FROM seed_removed')]);
   const skip = new Set([...existing, ...removed].map((r) => r.id));
   const near = nearIndex(existing.filter((r) => !r.id.startsWith('osm-')));
-  const missing = rows.filter((p) => !skip.has(p.id) && !near(p, p.category, DUPLICATE_RADIUS[p.category] ?? 40));
+  const missing = rows.filter((p) => !skip.has(p.id) && !near(p, DUPLICATE_RADIUS[p.category] ?? 40));
   const now = new Date().toISOString();
   for (let i = 0; i < missing.length; i += CHUNK) {
     await db.batch(

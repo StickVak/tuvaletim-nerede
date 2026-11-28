@@ -140,7 +140,7 @@ test('kompakt liste ETag: değişmediyse 304 (1 MB yeniden inmez); düzenleme ya
   assert.equal((await voted.json()).places.find((p) => p.id === 'osm-n2').stats.voteCount, 1);
 });
 
-test('zincir kafe: aynı yerde seed kafesi varsa (40 m) eklenmez, uzaktaki şube eklenir', async () => {
+test('zincir kafe: aynı yerde aynı zincirin seed kafesi varsa (40 m) eklenmez; uzaktaki ya da başka zincir şubesi eklenir', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tn-osm3-'));
   const seedFile = join(dir, 'seed.json');
   writeFileSync(seedFile, JSON.stringify([{ id: 'seed-sb', name: 'Starbucks Alsancak', category: 'kafe', district: 'Konak', lat: 38.4362, lng: 27.1428 }]));
@@ -148,7 +148,8 @@ test('zincir kafe: aynı yerde seed kafesi varsa (40 m) eklenmez, uzaktaki şube
   const file = osmFile(dir, [
     ['osm-n10', 'Starbucks', 'kafe', 'İzmir', 'Konak', 38.43635, 27.14295, null], // ~20 m: aynı şube
     ['osm-n11', 'Starbucks', 'kafe', 'İzmir', 'Bornova', 38.4622, 27.2166, null],
+    ['osm-n12', 'Coffy', 'kafe', 'İzmir', 'Konak', 38.43625, 27.14285, null], // ~10 m ama başka zincir: ayrı şube
   ]);
-  assert.equal(await syncOsmPlaces(db, file), 1);
-  assert.deepEqual((await db.all("SELECT id FROM places WHERE category = 'kafe' ORDER BY id")).map((r) => r.id), ['osm-n11', 'seed-sb']);
+  assert.equal(await syncOsmPlaces(db, file), 2);
+  assert.deepEqual((await db.all("SELECT id FROM places WHERE category = 'kafe' ORDER BY id")).map((r) => r.id), ['osm-n11', 'osm-n12', 'seed-sb']);
 });

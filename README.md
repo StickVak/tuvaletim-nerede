@@ -212,11 +212,11 @@ NODE_USE_ENV_PROXY=1 node scripts/geocode-turkey-seed.mjs        # diğer iller 
 
 ### Tüm Türkiye camileri, AVM'leri ve zincir kafeleri (OpenStreetMap)
 
-[`server/osm-places.json`](server/osm-places.json): OpenStreetMap'ten **47.628 cami, 905 AVM ve 1.071 zincir kafe şubesi**
+[`server/osm-places.json`](server/osm-places.json): OpenStreetMap'ten **47.628 cami, 905 AVM ve 1.155 zincir kafe şubesi**
 (Starbucks, Mado, Kahve Dünyası, Espressolab, Gloria Jean's, Caffè Nero… — liste `scripts/cafe-chains.mjs`) (il ve ilçesiyle),
 873'ünde Wikimedia Commons'tan özgür lisanslı fotoğraf (yazar + lisans mekan detayında gösterilir). Sunucu açılışta eksik
 olanları arka planda ekler (`source = 'osm'`); yöneticinin sildikleri geri gelmez, düzenledikleri ezilmez; aynı türden bir
-mekan yakındaysa (AVM 150 m, cami ve kafe 40 m) kopya eklenmez. Kafelere fotoğraf eklenmez (Commons'ta şubenin değil markanın görseli var). `OSM_PLACES=0` ile kapatılır.
+mekan yakındaysa (AVM 150 m, cami 40 m, kafe 40 m ve aynı zincir) kopya eklenmez. Kafelere fotoğraf eklenmez (Commons'ta şubenin değil markanın görseli var). `OSM_PLACES=0` ile kapatılır.
 
 ```bash
 NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache   # yeniden üretmek için (önbellek klasörünü silerek tazelenir)

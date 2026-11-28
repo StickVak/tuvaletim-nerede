@@ -16,7 +16,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findDistrict, findProvince, trKey } from '../server/turkey.js';
-import { chainOf } from './cafe-chains.mjs';
+import { chainOf, sameKind } from '../server/cafeChains.js';
 
 const cache = process.argv[2] ?? '.osm-cache';
 mkdirSync(cache, { recursive: true });
@@ -181,7 +181,7 @@ for (const e of [...pois.elements, ...chainCafes]) {
   const c = cafe ? null : commons[fileOf(t)];
   const photo = c ? { ...c, url: c.url.split('?')[0] } : null;
   candidates.push({
-    id: `osm-${key}`, name: name || 'Cami', category, province: province.il, district,
+    id: `osm-${key}`, name: name || 'Cami', category, chain: cafe ? chainOf(t) : null, province: province.il, district,
     lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, photo,
     quality: (name ? 4 : 0) + (photo ? 2 : 0) + (e.type === 'node' ? 0 : 1),
   });
@@ -206,7 +206,7 @@ for (const p of candidates) {
   stats.districtFromNeighbours = (stats.districtFromNeighbours ?? 0) + 1;
 }
 
-// Aynı caminin nokta + alan kopyaları: 30 m içinde aynı türden daha nitelikli kayıt varsa atlanır
+// Aynı caminin/şubenin nokta + alan kopyaları: 30 m içinde aynı türden (kafede aynı zincirden) daha nitelikli kayıt varsa atlanır
 const meters = (a, b) => {
   const k = Math.PI / 180;
   const x = (b.lng - a.lng) * k * Math.cos(((a.lat + b.lat) / 2) * k);
@@ -219,7 +219,7 @@ for (const p of candidates.sort((a, b) => b.quality - a.quality || a.id.localeCo
   const [cy, cx] = [Math.floor(p.lat * 1000), Math.floor(p.lng * 1000)];
   let dup = false;
   for (let dy = -1; dy <= 1 && !dup; dy++) for (let dx = -1; dx <= 1 && !dup; dx++) {
-    dup = (grid.get(`${cy + dy}:${cx + dx}`) ?? []).some((q) => q.category === p.category && meters(p, q) <= 30);
+    dup = (grid.get(`${cy + dy}:${cx + dx}`) ?? []).some((q) => sameKind(p, q) && meters(p, q) <= 30);
   }
   if (dup) { stats.duplicate++; continue; }
   const k = cell(p.lat, p.lng);
