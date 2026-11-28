@@ -82,7 +82,7 @@ export function createAdminServer({ getKey, mainApiUrl, distDir, appUrl = mainAp
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
         // Cloudinary: kalıcı mekan/profil fotoğrafları (ana sunucu oraya yönlendirir)
-        "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://res.cloudinary.com",
+        "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://res.cloudinary.com https://upload.wikimedia.org https://thumb.wikimedia.org",
         "connect-src 'self'",
         "object-src 'none'",
         "frame-ancestors 'none'",
@@ -156,10 +156,11 @@ export function createAdminServer({ getKey, mainApiUrl, distDir, appUrl = mainAp
       // Ana sunucu anahtarı reddetti: iki serviste ADMIN_SECRET_KEY farklı
       return res.status(502).json({ error: 'Ana sunucu yönetici anahtarını reddetti: iki serviste ADMIN_SECRET_KEY aynı olmalı.' });
     }
-    // Fotoğraf Cloudinary'deyse ana sunucu oraya yönlendirir: yalnızca Cloudinary adresleri tarayıcıya iletilir
+    // Fotoğraf Cloudinary'de (ya da OSM mekanında Wikimedia Commons'ta) ise ana sunucu oraya yönlendirir:
+    // yalnızca bu adresler tarayıcıya iletilir
     if (upstream.status >= 300 && upstream.status < 400) {
       const location = upstream.headers.get('location') ?? '';
-      if (!/^https:\/\/res\.cloudinary\.com\//.test(location)) return res.status(502).json({ error: 'Beklenmeyen yönlendirme.' });
+      if (!/^https:\/\/(res\.cloudinary\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org)\//.test(location)) return res.status(502).json({ error: 'Beklenmeyen yönlendirme.' });
       if (upstream.headers.get('cache-control')) res.set('Cache-Control', upstream.headers.get('cache-control'));
       return res.redirect(upstream.status, location);
     }
@@ -182,7 +183,7 @@ export function createAdminServer({ getKey, mainApiUrl, distDir, appUrl = mainAp
   app.use('/api/admin', safeAdminPath, requireSession, rawBody, (req, res) => forward(req, res, `/api/admin${req.url}`, { withKey: true }));
   // Mekan fotoğrafları (küçük resimler) ana sunucunun herkese açık ucundan
   app.get('/api/places/:id/photo', requireSession, (req, res) =>
-    forward(req, res, `/api/places/${encodeURIComponent(req.params.id)}/photo`, { withKey: false }),
+    forward(req, res, `/api/places/${encodeURIComponent(req.params.id)}/photo${req.query.size === 'thumb' ? '?size=thumb' : ''}`, { withKey: false }),
   );
   /**
    * Adres / "ilçe, il" → konum (başvuru ve mekan düzenlemede haritayı odaklamak için). OpenStreetMap Nominatim;

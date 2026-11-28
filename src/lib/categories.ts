@@ -70,8 +70,9 @@ function hash(s: string) {
 }
 
 /** Mekanın fotoğrafı; yoksa kategoriye göre temsili görsel */
-export function placePhoto(p: Pick<Place, 'category' | 'name'> & { id?: string; hasPhoto?: boolean; photo?: string | null }): string {
+/** size 'thumb': liste küçük resmi (Wikimedia Commons fotoğraflarında küçük boyut istenir) */
+export function placePhoto(p: Pick<Place, 'category' | 'name'> & { id?: string; hasPhoto?: boolean; photo?: string | null }, size?: 'thumb'): string {
   if (p.photo) return p.photo;
-  if (p.hasPhoto && p.id) return `/api/places/${encodeURIComponent(p.id)}/photo`;
+  if (p.hasPhoto && p.id) return `/api/places/${encodeURIComponent(p.id)}/photo${size ? `?size=${size}` : ''}`;
   return placeholderPhoto(p.category, hash(p.name));
 }

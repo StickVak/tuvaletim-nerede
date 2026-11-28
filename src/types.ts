@@ -38,6 +38,14 @@ export interface Vote {
   toiletType?: ToiletType | null;
 }
 
+export interface PhotoCredit {
+  author: string | null;
+  license: string;
+  licenseUrl: string | null;
+  /** Commons dosya sayfası */
+  page: string;
+}
+
 export interface Place extends LatLng {
   id: string;
   name: string;
@@ -48,6 +56,8 @@ export interface Place extends LatLng {
   address: string | null;
   /** Fotoğraf /api/places/:id/photo adresinden yüklenir */
   hasPhoto: boolean;
+  /** Fotoğraf Wikimedia Commons'tan (OSM mekanı) geliyorsa yazar ve lisans — gösterilmesi zorunlu */
+  photoCredit?: PhotoCredit | null;
   hours: string | null;
   accessible: boolean;
   babyChanging: boolean;
@@ -55,7 +65,8 @@ export interface Place extends LatLng {
   toiletType: ToiletType | null;
   /** Şifresiz / herkese açık */
   publicAccess: boolean;
-  source: 'seed' | 'user' | 'admin';
+  /** osm: OpenStreetMap'ten içe aktarılan cami/AVM */
+  source: 'seed' | 'user' | 'admin' | 'osm';
   createdAt: string;
   /** Yönetici onaylı kalıcı kapalı (yalnızca yönetim API'sinde dolu) */
   closedAt?: string | null;

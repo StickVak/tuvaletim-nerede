@@ -27,6 +27,7 @@ import ArrivalModal from './components/ArrivalModal';
 import SettingsDrawer from './components/SettingsDrawer';
 import AddToiletModal from './components/AddToiletModal';
 import Sidebar from './components/Sidebar';
+import ShowMore, { useListLimit } from './components/ShowMore';
 import SearchBox from './components/SearchBox';
 import Toasts from './components/Toasts';
 import InstallBanner from './components/InstallBanner';
@@ -164,6 +165,8 @@ export default function App() {
     if (q) items = items.filter((t) => normalize([t.name, CATEGORIES[t.category]?.label, t.district, t.province, t.address].filter(Boolean).join(' ')).includes(q));
     return sortPlaces(items, filters.sort);
   }, [views, filters, query, route, routeOnly, onRouteIds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sheetList = useListLimit(listed, `${query}|${JSON.stringify(filters)}`);
 
   const markers = useMemo(() => {
     const base = routeFilter(applyFilters(views, filters.chips)).filter(
@@ -469,7 +472,7 @@ export default function App() {
               <div>
                 <h2 className="text-lg font-extrabold leading-tight">Yakındaki Tuvaletler</h2>
                 <p className="mt-0.5 text-xs font-medium text-ink-muted">
-                  {listed.length} sonuç · {sortLabel}
+                  {listed.length.toLocaleString('tr-TR')} sonuç · {sortLabel}
                   {filterCount > 0 && ` · ${filterCount} filtre`}
                 </p>
               </div>
@@ -495,11 +498,14 @@ export default function App() {
           {listed.length === 0 ? (
             emptyState
           ) : (
-            <ul className="space-y-2.5 px-4 pb-6">
-              {listed.map((t) => (
-                <ToiletListItem key={t.id} place={t} active={t.id === selectedId} onSelect={selectPlace} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onRouteBadge={onRouteIds.has(t.id)} />
-              ))}
-            </ul>
+            <div className="px-4 pb-6">
+              <ul className="space-y-2.5">
+                {sheetList.visible.map((t) => (
+                  <ToiletListItem key={t.id} place={t} active={t.id === selectedId} onSelect={selectPlace} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onRouteBadge={onRouteIds.has(t.id)} />
+                ))}
+              </ul>
+              <ShowMore hidden={sheetList.hidden} onMore={sheetList.more} />
+            </div>
           )}
         </BottomSheet>
       )}

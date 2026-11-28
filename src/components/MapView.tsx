@@ -65,6 +65,8 @@ function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { place
 
   useEffect(() => {
     const g = L.markerClusterGroup({
+      // On binlerce pin: ekleme parça parça yapılır, sayfa donmaz
+      chunkedLoading: true,
       showCoverageOnHover: false,
       maxClusterRadius: 48,
       disableClusteringAtZoom: 17,
@@ -79,7 +81,10 @@ function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { place
   }, [map]);
 
   // Yalnızca pinin görünümünü etkileyen alanlar değişince yeniden kur (konum güncellemesinde değil)
-  const signature = places.map((p) => `${p.id}|${p.category}|${p.stats.isPaid}|${p.status.closed}|${onRouteIds.has(p.id)}`).join(',');
+  const signature = useMemo(
+    () => places.map((p) => `${p.id}|${p.category}|${p.stats.isPaid}|${p.status.closed}|${onRouteIds.has(p.id)}`).join(','),
+    [places, onRouteIds],
+  );
   const placesRef = useRef(places);
   placesRef.current = places;
   const onRouteIdsRef = useRef(onRouteIds);

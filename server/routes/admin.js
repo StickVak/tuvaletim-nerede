@@ -3,7 +3,7 @@ import { parseVote } from './places.js';
 import { PLACE_ID_RE, placeIdParam } from '../validate.js';
 import { asyncRouter } from '../async.js';
 import { parsePlaceFields } from '../validate.js';
-import { getPlace, listPlaces } from './places.js';
+import { getPlace, listPlaces, sendCompact } from './places.js';
 import { PhotoError } from '../photos.js';
 
 const COLUMN = { babyChanging: 'baby_changing', publicAccess: 'public_access', toiletType: 'toilet_type' };
@@ -214,7 +214,10 @@ export function adminRoutes(db, { photos, avatars }) {
   });
 
   // ---------------------------------------------------------------- mekanlar
-  r.get('/places', async (_req, res) => res.json(await listPlaces(db, null, { includeClosed: true })));
+  r.get('/places', async (req, res) => {
+    if (req.query.compact === '1') return sendCompact(res, await listPlaces(db, null, { includeClosed: true, compact: true }));
+    res.json(await listPlaces(db, null, { includeClosed: true }));
+  });
 
   r.post('/places', async (req, res) => {
     const f = parsePlaceFields(req.body);

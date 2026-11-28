@@ -6,16 +6,19 @@
  * - Harita karoları: OpenStreetMap (yedek Esri) (görsel; servis çalışanı önbelleğe alırken fetch → connect-src)
  * - Cloudinary (kalıcı mekan/profil fotoğrafları; /api/... uçları oraya yönlendirir)
  * - Google profil fotoğrafları (Google ile girişte avatar_url = *.googleusercontent.com)
+ * - Wikimedia Commons (OSM'den içe aktarılan cami/AVM'lerin özgür lisanslı fotoğrafları)
  * - Yaya rota servisleri (routing.openstreetmap.de, router.project-osrm.org)
  * Google ile giriş tam sayfa yönlendirmeyle yapılır (açılır pencere/iframe yok), CSP'de ayrıca izin gerekmez.
  * index.html'deki satır içi tema betiği hash'iyle izinlidir (unsafe-inline yok).
  */
 import { createHash } from 'node:crypto';
+import { COMMONS_IMAGE_HOSTS } from './osmPlaces.js';
 
 // Harita karoları: OpenStreetMap (birincil) ve Esri (yalnızca OSM'ye ulaşılamazsa) — src/lib/tiles.ts
 const TILE_HOSTS = ['https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org', 'https://server.arcgisonline.com'];
 const ROUTE_HOSTS = ['https://routing.openstreetmap.de', 'https://router.project-osrm.org'];
-const IMAGE_HOSTS = ['https://res.cloudinary.com', 'https://*.googleusercontent.com'];
+// Wikimedia Commons: OSM'den gelen cami/AVM fotoğrafları (/api/places/:id/photo oraya yönlendirir)
+const IMAGE_HOSTS = ['https://res.cloudinary.com', 'https://*.googleusercontent.com', ...COMMONS_IMAGE_HOSTS];
 
 /** Satır içi <script> içerikleri için CSP hash kaynakları ('sha256-…') */
 export function inlineScriptHashes(html) {

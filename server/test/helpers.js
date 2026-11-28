@@ -119,6 +119,7 @@ export async function startServer({ seed = [], limits = false, adminKey = ADMIN_
     registerFull,
     admin,
     db: app.locals.db,
+    osmSync: app.locals.osmSync,
     dir,
     close: () => {
       server.close();

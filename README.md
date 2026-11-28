@@ -210,6 +210,25 @@ node scripts/geocode-seed.mjs > server/seed-places.json          # İzmir
 NODE_USE_ENV_PROXY=1 node scripts/geocode-turkey-seed.mjs        # diğer iller (id ile birleştirir; tekrar çalıştırılabilir)
 ```
 
+### Tüm Türkiye camileri ve AVM'leri (OpenStreetMap)
+
+[`server/osm-places.json`](server/osm-places.json): OpenStreetMap'ten **47.628 cami ve 905 AVM** (il ve ilçesiyle),
+873'ünde Wikimedia Commons'tan özgür lisanslı fotoğraf (yazar + lisans mekan detayında gösterilir). Sunucu açılışta eksik
+olanları arka planda ekler (`source = 'osm'`); yöneticinin sildikleri geri gelmez, düzenledikleri ezilmez; aynı türden bir
+mekan yakındaysa (AVM 150 m, cami 40 m) kopya eklenmez. `OSM_PLACES=0` ile kapatılır.
+
+```bash
+NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache   # yeniden üretmek için (önbellek klasörünü silerek tazelenir)
+```
+
+- İl/ilçe, OSM idari sınırlarından (admin_level 4 / 6); sınırı eksik bölgelerde aynı ildeki en yakın 5 kaydın ilçesi.
+- Elenenler: harabe/terk edilmiş/özel erişimli kayıtlar, adı olmayan AVM'ler, seed'de zaten olanlar, aynı caminin nokta + alan kopyaları.
+- Fotoğraf yalnızca Wikidata öğesi gerçekten cami/AVM olan bağlantılardan ya da OSM'deki `wikimedia_commons=File:` etiketinden.
+- Liste ölçeklenmesi: istemci `GET /api/places?compact=1` kullanır (düz OSM kayıtları dizi satırı, ~4,5 MB → sıkıştırılmış ~1 MB);
+  satırlar `places` tablosu değişene kadar bellekte serileştirilmiş tutulur. Listeler ilk 50 öğeyi çizer ("Daha fazla göster").
+
+Veri © OpenStreetMap katkıcıları (ODbL); fotoğraflar Wikimedia Commons'taki kendi lisanslarıyla.
+
 ### İl / İlçe listesi
 
 [`src/data/turkiye.json`](src/data/turkiye.json): **81 il, 973 ilçe** (plaka ve il merkezi koordinatıyla). İki bağımsız kaynaktan karşılaştırılarak üretildi (PTT posta kodu verisi ve `memleketim-tr-cities`; il ve ilçe kümeleri birebir aynı). İstemci (`src/lib/turkey.ts`) ve sunucu (`server/turkey.js`) aynı dosyayı ve aynı karşılaştırma anahtarını kullanır: büyük/küçük harf, Türkçe karakter (ç/ğ/ı/İ/ö/ş/ü) ve boşluk farkları eşleşir, kayıtlar listedeki yazımla saklanır.
@@ -238,7 +257,8 @@ Sunucu her açılışta seed dosyasındaki, veritabanında olmayan mekanları ek
 | POST | `/api/auth/logout` | — | Bu cihazın güvenilir kaydını iptal eder, çerezi siler (`204`) |
 | POST | `/api/auth/logout-all` | kullanıcı | Tüm güvenilir cihazlar + tüm erişim belirteçleri iptal (`204`) |
 | GET / DELETE | `/api/auth/devices`, `/api/auth/devices/:id` | kullanıcı | Güvenilir cihazlarım (bu cihaz işaretli) / bir cihazı kaldır |
-| GET | `/api/places` | — | Mekanlar + `stats` (+ girişliyse `myVote`) |
+| GET | `/api/places` | — | Mekanlar + `stats` (+ girişliyse `myVote`); düzenlenmemiş OSM kayıtları hariç |
+| GET | `/api/places?compact=1` | — | Tümü: `{ fields, defaults, places, rows }` — OSM satırları dizi, `places` aynı kimlikli satırın yerine geçer |
 | GET | `/api/places/:id/photo` | — | Mekan fotoğrafı (liste yanıtında yalnızca `hasPhoto` bulunur) |
 | GET | `/api/places/:id/reviews` | — | Yorumlu son 20 oy (yazarın görünen adı ve avatarıyla) |
 | POST | `/api/places/:id/arrival` | kullanıcı | `{ wasOpen, hadPaper?, cleanliness, comfort, isPaid, priceAmount? }` varış değerlendirmesi → `{ place, contributions }` |
@@ -348,6 +368,7 @@ server/
   auth.js  stats.js  validate.js
   routes/             # auth, places, pending, admin
   seed-places.json    # İzmir başlangıç verisi
+  osm-places.json     # OSM: Türkiye geneli camiler ve AVM'ler (scripts/import-osm-places.mjs)
   test/               # node:test
 scripts/geocode-seed.mjs
 src/

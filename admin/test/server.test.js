@@ -150,11 +150,13 @@ test('güvenlik başlıkları ve SPA sunumu', async () => {
   assert.equal((await call('GET', '/healthz')).text, 'ok');
 });
 
-test('Cloudinary fotoğraf yönlendirmesi tarayıcıya iletilir; başka adrese yönlendirme iletilmez', async () => {
+test('Cloudinary / Commons fotoğraf yönlendirmesi tarayıcıya iletilir; başka adrese yönlendirme iletilmez', async () => {
   const express = (await import('express')).default;
   const fake = express();
   fake.get('/api/admin/pending/p1/photo', (_req, res) => res.redirect(302, 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v1/tuvaletim/places/abc.jpg'));
   fake.get('/api/admin/pending/p2/photo', (_req, res) => res.redirect(302, 'https://kotu.example.com/x'));
+  fake.get('/api/places/osm-w1/photo', (req, res) =>
+    res.redirect(302, `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/${req.query.size === 'thumb' ? 250 : 960}px-X.jpg`));
   const up = await listen(fake);
   const other = createAdminServer({ getKey: () => key, mainApiUrl: `http://127.0.0.1:${up.address().port}`, limits: false });
   const s = await listen(other);
@@ -167,6 +169,11 @@ test('Cloudinary fotoğraf yönlendirmesi tarayıcıya iletilir; başka adrese y
   assert.match(r.headers.get('content-security-policy'), /img-src[^;]*https:\/\/res\.cloudinary\.com/);
   const bad = await fetch(u + '/api/admin/pending/p2/photo', { headers: { Cookie: cookie }, redirect: 'manual' });
   assert.equal(bad.status, 502);
+  // OSM camisi/AVM'si: Wikimedia Commons görseli (küçük resim boyutu iletilir)
+  const commons = await fetch(u + '/api/places/osm-w1/photo?size=thumb', { headers: { Cookie: cookie }, redirect: 'manual' });
+  assert.equal(commons.status, 302);
+  assert.equal(commons.headers.get('location'), 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/250px-X.jpg');
+  assert.match(commons.headers.get('content-security-policy'), /img-src[^;]*https:\/\/upload\.wikimedia\.org/);
   s.close();
   up.close();
 });

@@ -12,6 +12,7 @@ import { errorHandler, requireObjectBody, securityHeaders } from './security.js'
 import { createMailer } from './mailer.js';
 import { createPhotoStore, migrateInlinePhotos } from './photos.js';
 import { createDeviceStore } from './devices.js';
+import { syncOsmPlaces } from './osmPlaces.js';
 import { legalRoutes } from './legal.js';
 import { usernameKey } from './identity.js';
 import { dirname, join } from 'node:path';
@@ -42,7 +43,7 @@ export async function removeDemoData(db, avatars) {
  */
 export async function createApp({
   dbPath, dbUrl, dbAuthToken, dataDir = dirname(dbPath), cloudinary = null, google = null,
-  secret, seedFile, adminKey = '', limits = {}, mailer = createMailer(), contactEmail = null,
+  secret, seedFile, osmFile = null, adminKey = '', limits = {}, mailer = createMailer(), contactEmail = null,
   clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [],
 }) {
   if (adminKey && adminKey.length < MIN_ADMIN_KEY_LENGTH) {
@@ -57,6 +58,16 @@ export async function createApp({
   await migrateInlinePhotos(db, photos);
   await removeDemoData(db, avatars);
   await createDeviceStore(db, secret).prune(); // süresi çoktan dolmuş / iptal edilmiş güvenilir cihaz kayıtları
+  // OSM camileri/AVM'leri (on binlerce kayıt): ilk kurulumda eklemek uzun sürebilir, sunucu beklemeden açılır
+  const osmSync = syncOsmPlaces(db, osmFile)
+    .then((n) => {
+      if (n) console.log(`[osm] ${n} cami/AVM eklendi`);
+      return n;
+    })
+    .catch((err) => {
+      console.error('[osm] eşitleme başarısız:', err);
+      return 0;
+    });
 
   const pass = (_req, _res, next) => next();
   const L = limits === false ? null : { ...DEFAULT_LIMITS, ...limits };
@@ -101,6 +112,7 @@ export async function createApp({
   const app = express();
   app.disable('x-powered-by');
   app.locals.db = db;
+  app.locals.osmSync = osmSync;
   app.locals.photos = photos;
   app.locals.secureCookies = secureCookies;
   // Vite proxy (127.0.0.1) arkasında gerçek istemci IP'si X-Forwarded-For'dan okunur (üretimde TRUST_PROXY ile değişir)

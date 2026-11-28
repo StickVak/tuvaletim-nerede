@@ -122,7 +122,9 @@ const ADDED_COLUMNS = {
     'terms_accepted_at TEXT', 'terms_version TEXT'],
   // closed_at: yönetici onaylı kalıcı kapalı (haritada gösterilmez)
   // province: il (src/data/turkiye.json yazımıyla); district artık listedeki ilçe adı
-  places: ['province TEXT', 'toilet_type TEXT', 'public_access INTEGER', 'added_by INTEGER REFERENCES users(id) ON DELETE SET NULL', 'closed_at TEXT', 'photo_file TEXT'],
+  // photo_credit: OSM'den gelen mekanın Wikimedia Commons görseli + atfı (JSON, server/osmPlaces.js)
+  places: ['province TEXT', 'toilet_type TEXT', 'public_access INTEGER', 'added_by INTEGER REFERENCES users(id) ON DELETE SET NULL', 'closed_at TEXT', 'photo_file TEXT',
+    'photo_credit TEXT'],
   // resolved_at: yönetici ihbarı onayladı/reddetti; canlı durum ve kuyruk dışında kalır (katkı sayısında kalır)
   status_reports: ['resolved_at TEXT'],
   // persistent: 1 = "Bu cihazı hatırla" (90 gün, kalıcı çerez); 0 = yalnızca tarayıcı oturumu (1 gün, oturum çerezi)
@@ -137,6 +139,9 @@ const ADDED_COLUMNS = {
 
 const norm = (v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 const stmt = (sql, params = []) => ({ sql, args: params.map(norm) });
+/** places tablosunu değiştiren ifade (pending_places ve place_id sütunları eşleşmez) */
+const WRITES_PLACES = /\b(INSERT|UPDATE|DELETE|REPLACE)\b[\s\S]*\bplaces\b/i;
+
 /** libSQL satırlarını düz nesnelere çevirir (sütun adı → değer) */
 const plain = (rs) => rs.rows.map((row) => Object.fromEntries(rs.columns.map((c, i) => [c, row[i]])));
 const result = (rs) => ({ lastId: rs.lastInsertRowid === undefined ? null : Number(rs.lastInsertRowid), changes: rs.rowsAffected, rows: plain(rs) });
@@ -162,14 +167,33 @@ export async function openDb(path, { seedFile, url, authToken } = {}) {
   if (!config.remote) mkdirSync(dirname(path), { recursive: true });
   const client = createClient({ url: config.url, authToken: config.authToken });
 
-  const all = async (sql, params) => plain(await client.execute(stmt(sql, params)));
+  // places tablosuna her yazımda artar: mekan listesi önbelleği (routes/places.js) bununla geçersizlenir
+  let placesVersion = 0;
+  const touch = (sql) => {
+    if (WRITES_PLACES.test(sql)) placesVersion++;
+  };
+  // Sayaç yazım BİTTİKTEN sonra artar: yazım sürerken okunan eski satırlar eski sürümle etiketlenir, yeniden okunur
+  const exec = async (sql, params) => {
+    try {
+      return await client.execute(stmt(sql, params));
+    } finally {
+      touch(sql);
+    }
+  };
+  const all = async (sql, params) => plain(await exec(sql, params));
   const get = async (sql, params) => (await all(sql, params))[0];
   const run = async (sql, params) => {
-    const r = result(await client.execute(stmt(sql, params)));
+    const r = result(await exec(sql, params));
     return { lastId: r.lastId, changes: r.changes };
   };
   /** [sql, params] listesini tek işlemde çalıştırır (Turso'da tek ağ isteği); hepsi ya olur ya hiç */
-  const batch = async (statements) => (await client.batch(statements.map(([sql, params]) => stmt(sql, params)), 'write')).map(result);
+  const batch = async (statements) => {
+    try {
+      return (await client.batch(statements.map(([sql, params]) => stmt(sql, params)), 'write')).map(result);
+    } finally {
+      for (const [sql] of statements) touch(sql);
+    }
+  };
 
   // Şema ve göçler
   if (config.remote === false) await client.execute('PRAGMA foreign_keys = ON');
@@ -253,11 +277,11 @@ export async function openDb(path, { seedFile, url, authToken } = {}) {
 
   /**
    * Mekanı ve ona bağlı oy/favori/bildirimleri siler (Turso'da yabancı anahtar zinciri bağlantıya özel olduğundan açıkça).
-   * Seed kaynaklıysa açılıştaki eşitlemenin geri getirmemesi için not edilir. Silinen satır sayısını döner.
+   * Seed/OSM kaynaklıysa açılıştaki eşitlemenin geri getirmemesi için not edilir. Silinen satır sayısını döner.
    */
   async function deletePlace(id) {
     const r = await batch([
-      ["INSERT OR IGNORE INTO seed_removed (id) SELECT id FROM places WHERE id = ? AND source = 'seed'", [id]],
+      ["INSERT OR IGNORE INTO seed_removed (id) SELECT id FROM places WHERE id = ? AND source IN ('seed', 'osm')", [id]],
       ['DELETE FROM votes WHERE place_id = ?', [id]],
       ['DELETE FROM favorites WHERE place_id = ?', [id]],
       ['DELETE FROM status_reports WHERE place_id = ?', [id]],
@@ -281,7 +305,10 @@ export async function openDb(path, { seedFile, url, authToken } = {}) {
     return r.at(-1).changes;
   }
 
-  const api = { all, get, run, batch, deletePlace, deleteUser, close: () => client.close(), remote: config.remote, url: config.url };
+  const api = {
+    all, get, run, batch, deletePlace, deleteUser, close: () => client.close(), remote: config.remote, url: config.url,
+    placesVersion: () => placesVersion,
+  };
 
   // Seed eşitleme: veritabanında olmayan (ve yöneticinin silmediği) seed mekanlarını ekle.
   // Yeni kurulumda hepsi, mevcut kurulumda yalnızca seed dosyasına sonradan eklenenler girer.

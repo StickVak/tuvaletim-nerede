@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Accessibility, AlertTriangle, Baby, CheckCircle2, Clock, Heart, KeyRound, LogIn, MapPin, MessageSquareText, Navigation, PackageX, Send, Sofa, Sparkles, Toilet, Users, Wallet, Wrench, X } from 'lucide-react';
-import type { Place, PlaceView, ReportType, ToiletType, Vote } from '../types';
+import type { PhotoCredit, Place, PlaceView, ReportType, ToiletType, Vote } from '../types';
 import { relTime } from '../lib/time';
 import Avatar from './Avatar';
 import { api } from '../api';
@@ -99,6 +99,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
         <div className="no-scrollbar flex-1 overflow-y-auto overscroll-contain">
           <div className="relative">
             <img src={placePhoto(place)} alt={place.name} className="h-48 w-full bg-card object-cover" />
+            {place.photoCredit && <PhotoCreditLine credit={place.photoCredit} />}
             <button
               type="button"
               onClick={() => onToggleFavorite(place)}
@@ -322,5 +323,24 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
         </div>
       </div>
     </div>
+  );
+}
+
+/** Wikimedia Commons fotoğrafı: yazar + lisans atfı (CC BY / BY-SA lisanslarının şartı) */
+function PhotoCreditLine({ credit }: { credit: PhotoCredit }) {
+  return (
+    <p className="absolute inset-x-0 top-0 truncate bg-gradient-to-b from-black/60 to-transparent pb-5 pl-3 pr-28 pt-1.5 text-[10px] font-medium text-white/90">
+      Fotoğraf:{' '}
+      <a href={credit.page} target="_blank" rel="noopener noreferrer" className="underline">
+        {credit.author || 'Wikimedia Commons'}
+      </a>
+      {' · '}
+      {credit.licenseUrl ? (
+        <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{credit.license}</a>
+      ) : (
+        credit.license
+      )}
+      {' · Wikimedia Commons'}
+    </p>
   );
 }

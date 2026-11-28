@@ -34,7 +34,7 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
       </div>
 
       <div className="flex gap-3 p-4">
-        <img src={placePhoto(place)} alt="" className="h-20 w-20 shrink-0 rounded-2xl bg-line object-cover" />
+        <img src={placePhoto(place, 'thumb')} alt="" className="h-20 w-20 shrink-0 rounded-2xl bg-line object-cover" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg font-extrabold leading-tight text-ink">{place.name}</h2>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">

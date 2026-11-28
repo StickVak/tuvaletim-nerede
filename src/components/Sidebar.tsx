@@ -4,6 +4,7 @@ import ToiletListItem from './ToiletListItem';
 import SearchBox from './SearchBox';
 import AccountButton from './AccountButton';
 import FilterPanel from './FilterPanel';
+import ShowMore, { useListLimit } from './ShowMore';
 
 interface Props {
   places: PlaceView[];
@@ -25,6 +26,7 @@ interface Props {
 export default function Sidebar({
   places, filters, onFiltersChange, query, onQueryChange, selectedId, hasLocation, onSelect, onEmergency, onRoute, onToggleFavorite, onRouteIds, onOpenProfile, onOpenSettings,
 }: Props) {
+  const list = useListLimit(places, `${query}|${JSON.stringify(filters)}`);
   return (
     <aside className="absolute bottom-4 left-4 top-4 z-30 flex w-[400px] flex-col overflow-hidden rounded-[28px] bg-surface shadow-float ring-1 ring-line">
       <header className="flex items-center gap-2 px-5 pb-3 pt-5">
@@ -60,7 +62,7 @@ export default function Sidebar({
         </div>
 
         <p className="mt-4 flex items-center justify-between gap-2 pb-2 text-xs font-semibold text-ink-muted">
-          <span>{places.length} mekan listeleniyor</span>
+          <span>{places.length.toLocaleString('tr-TR')} mekan listeleniyor</span>
           <span className="flex items-center gap-1 font-medium">
             <MapPin size={12} className={hasLocation ? 'text-blue-600' : ''} /> {hasLocation ? 'Konumunuz belirlendi' : 'Konum bekleniyor'}
           </span>
@@ -75,11 +77,14 @@ export default function Sidebar({
             <p className="mt-1 text-sm text-ink-muted">Aramayı veya filtreleri değiştirmeyi deneyin.</p>
           </div>
         ) : (
-          <ul className="space-y-2.5">
-            {places.map((p) => (
-              <ToiletListItem key={p.id} place={p} active={p.id === selectedId} onSelect={onSelect} onRoute={onRoute} onToggleFavorite={onToggleFavorite} onRouteBadge={onRouteIds.has(p.id)} />
-            ))}
-          </ul>
+          <>
+            <ul className="space-y-2.5">
+              {list.visible.map((p) => (
+                <ToiletListItem key={p.id} place={p} active={p.id === selectedId} onSelect={onSelect} onRoute={onRoute} onToggleFavorite={onToggleFavorite} onRouteBadge={onRouteIds.has(p.id)} />
+              ))}
+            </ul>
+            <ShowMore hidden={list.hidden} onMore={list.more} />
+          </>
         )}
       </div>
     </aside>

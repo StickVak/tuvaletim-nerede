@@ -80,6 +80,7 @@ const app = await createApp({
   dataDir: here('./data'),
   cloudinary,
   seedFile: here('./seed-places.json'),
+  osmFile: process.env.OSM_PLACES === '0' ? null : here('./osm-places.json'),
   secret,
   adminKey,
 });

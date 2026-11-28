@@ -10,13 +10,14 @@ import LocationSelect from '../../src/components/LocationSelect';
 import { PriceBadge } from '../../src/components/Badges';
 import PlaceEditModal from './PlaceEditModal';
 import { ConfirmDialog, EmptyState, PageHeader, selectCls } from './ui';
+import ShowMore, { useListLimit } from '../../src/components/ShowMore';
 
 export default function PlacesPage({ places, votes, act }: { places: Place[]; votes: AdminVote[]; act: Act }) {
   const [q, setQ] = useState('');
   const [loc, setLoc] = useState({ province: '', district: '' });
   const [category, setCategory] = useState<ToiletCategory | ''>('');
   const [fee, setFee] = useState<'' | 'paid' | 'free'>('');
-  const [source, setSource] = useState<'' | 'seed' | 'user' | 'admin'>('');
+  const [source, setSource] = useState<'' | 'seed' | 'user' | 'admin' | 'osm'>('');
   const [state, setState] = useState<'' | 'open' | 'closed'>('');
   const [editing, setEditing] = useState<Place | null>(null);
   const [creating, setCreating] = useState(false);
@@ -39,6 +40,7 @@ export default function PlacesPage({ places, votes, act }: { places: Place[]; vo
       .filter((p) => !needle || [p.name, p.district, p.province, p.address].join(' ').toLocaleLowerCase('tr-TR').includes(needle))
       .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   }, [places, q, loc, category, fee, source, state]);
+  const list = useListLimit(items, `${q}|${loc.province}|${loc.district}|${category}|${fee}|${source}|${state}`, 100);
 
   return (
     <>
@@ -69,9 +71,10 @@ export default function PlacesPage({ places, votes, act }: { places: Place[]; vo
           <option value="paid">Ücretli</option>
           <option value="free">Ücretsiz</option>
         </select>
-        <select value={source} onChange={(e) => setSource(e.target.value as '' | 'seed' | 'user' | 'admin')} className={selectCls} aria-label="Kaynak">
+        <select value={source} onChange={(e) => setSource(e.target.value as '' | 'seed' | 'user' | 'admin' | 'osm')} className={selectCls} aria-label="Kaynak">
           <option value="">Tüm kaynaklar</option>
           <option value="seed">Başlangıç (OSM)</option>
+          <option value="osm">OSM cami / AVM</option>
           <option value="user">Topluluk</option>
           <option value="admin">Yönetici</option>
         </select>
@@ -87,10 +90,10 @@ export default function PlacesPage({ places, votes, act }: { places: Place[]; vo
       ) : (
         <div className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
           <ul className="divide-y divide-line">
-            {items.map((p) => {
+            {list.visible.map((p) => {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-4 px-4 py-3 hover:bg-card/60">
-                  <img src={placePhoto(p)} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-card object-cover" />
+                  <img src={placePhoto(p, 'thumb')} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl bg-card object-cover" />
                   <div className="min-w-[180px] flex-1">
                     <div className="flex items-center gap-2">
                       <span className="font-bold">{p.name}</span>
@@ -135,6 +138,9 @@ export default function PlacesPage({ places, votes, act }: { places: Place[]; vo
               );
             })}
           </ul>
+          <div className="px-4 pb-4">
+            <ShowMore hidden={list.hidden} onMore={list.more} />
+          </div>
         </div>
       )}
 

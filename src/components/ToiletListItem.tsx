@@ -30,7 +30,7 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
         }`}
       >
         <div className="relative shrink-0">
-          <img src={placePhoto(place)} alt="" loading="lazy" className="h-[76px] w-[76px] rounded-2xl bg-line object-cover" />
+          <img src={placePhoto(place, 'thumb')} alt="" loading="lazy" className="h-[76px] w-[76px] rounded-2xl bg-line object-cover" />
           <button
             type="button"
             aria-label={place.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}

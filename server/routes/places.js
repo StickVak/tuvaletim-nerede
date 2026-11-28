@@ -3,6 +3,8 @@ import { requireUser } from '../auth.js';
 import { optionalText, placeIdParam } from '../validate.js';
 import { computeStats } from '../stats.js';
 import { computeStatus, REPORT_TYPES, STATUS_WINDOW_MS } from '../status.js';
+import { CATEGORIES } from '../validate.js';
+import { photoCredit } from '../osmPlaces.js';
 
 export const TOILET_TYPES = ['alafranga', 'alaturka', 'ikisi'];
 
@@ -21,6 +23,12 @@ function toiletTypeOf(base, votes) {
   return tied.length > 1 && tied.includes(base) ? base : ranked[0][0];
 }
 
+/** İstemciye giden atıf (görsel adresi /api/places/:id/photo yönlendirmesinde kalır) */
+function creditJson(raw) {
+  const c = photoCredit(raw);
+  return c ? { author: c.author ?? null, license: c.license, licenseUrl: c.licenseUrl ?? null, page: c.page } : null;
+}
+
 function placeJson(row, votes, reports, userId, favorite) {
   return {
     id: row.id,
@@ -31,7 +39,9 @@ function placeJson(row, votes, reports, userId, favorite) {
     address: row.address,
     lat: row.lat,
     lng: row.lng,
-    hasPhoto: Boolean(row.photo_file),
+    hasPhoto: Boolean(row.photo_file || photoCredit(row.photo_credit)),
+    /** Fotoğraf OSM/Wikimedia Commons'tan geliyorsa yazar + lisans (atıf zorunlu); kendi fotoğrafımızsa null */
+    photoCredit: row.photo_file ? null : creditJson(row.photo_credit),
     hours: row.hours,
     accessible: !!row.accessible,
     babyChanging: !!row.baby_changing,
@@ -84,10 +94,58 @@ const group = (rows) => {
   return m;
 };
 
-export async function listPlaces(db, userId, { includeClosed = false } = {}) {
-  // Turso'da her sorgu bir ağ isteği: dördü paralel
-  const [placeRows, voteRows, reportRows, favRows] = await Promise.all([
-    db.all(`SELECT * FROM places ${includeClosed ? '' : 'WHERE closed_at IS NULL'} ORDER BY name`),
+/**
+ * Mekan satırları önbelleği (on binlerce OSM mekanı her istekte veritabanından okunmasın). places tablosuna her yazım
+ * db.placesVersion()'ı artırır; sürüm değişince yeniden okunur. Oy/bildirim/favori her istekte tazedir.
+ */
+const rowCache = new WeakMap();
+async function placeRows(db) {
+  const version = db.placesVersion?.();
+  const hit = rowCache.get(db);
+  if (version !== undefined && hit?.version === version) return hit.rows;
+  const rows = await db.all('SELECT * FROM places ORDER BY name');
+  if (version !== undefined) rowCache.set(db, { version, rows });
+  return rows;
+}
+
+/** Kompakt listede satır alanları (istemci src/lib/compactPlaces.ts ile açar) */
+export const COMPACT_FIELDS = ['id', 'name', 'category', 'province', 'district', 'lat', 'lng', 'photoCredit'];
+
+/** Hiç düzenlenmemiş OSM kaydı: diğer tüm alanları varsayılan, tek satırla gönderilebilir */
+const isPlainOsm = (p) =>
+  p.source === 'osm' && !p.closed_at && !p.photo_file && p.address == null && p.hours == null && !p.accessible && !p.baby_changing &&
+  p.toilet_type == null && p.public_access == null;
+
+/**
+ * Düz OSM satırlarının JSON metni — kullanıcıdan ve oylardan bağımsız, yalnızca places değişince yeniden üretilir.
+ * (Her istekte 48 bin satırı yeniden serileştirmek bellek ve işlemciyi zorlar.)
+ */
+const plainCache = new WeakMap();
+async function plainRows(db) {
+  const version = db.placesVersion?.();
+  const hit = plainCache.get(db);
+  if (version !== undefined && hit?.version === version) return hit;
+  const plain = (await placeRows(db)).filter(isPlainOsm);
+  const out = {
+    version,
+    ids: new Set(plain.map((p) => p.id)),
+    json: JSON.stringify(plain.map((p) => [p.id, p.name, p.category, p.province, p.district, p.lat, p.lng, creditJson(p.photo_credit)])),
+  };
+  if (version !== undefined) plainCache.set(db, out);
+  return out;
+}
+
+/**
+ * Mekan listesi.
+ * - Varsayılan: tam nesne dizisi — düz OSM kayıtları (on binlerce) yalnızca oy/bildirim/favori almışlarsa dahil.
+ * - compact: { fields, defaults, places, rowsJson } — rowsJson tüm düz OSM satırları (JSON metni); places'taki tam
+ *   nesneler aynı kimlikli satırın yerine geçer (oy almış OSM mekanı vb.). defaults: tür başına boş istatistik ve durum.
+ */
+export async function listPlaces(db, userId, { includeClosed = false, compact = false } = {}) {
+  // Turso'da her sorgu bir ağ isteği: hepsi paralel
+  const [allRows, plain, voteRows, reportRows, favRows] = await Promise.all([
+    placeRows(db),
+    plainRows(db),
     db.all('SELECT * FROM votes'),
     db.all('SELECT * FROM status_reports WHERE created_at >= ? AND resolved_at IS NULL', [since()]),
     userId ? db.all('SELECT place_id FROM favorites WHERE user_id = ?', [userId]) : [],
@@ -95,7 +153,24 @@ export async function listPlaces(db, userId, { includeClosed = false } = {}) {
   const votes = group(voteRows);
   const reports = group(reportRows);
   const favs = new Set(favRows.map((f) => f.place_id));
-  return placeRows.map((p) => placeJson(p, votes.get(p.id) ?? [], reports.get(p.id) ?? [], userId, favs.has(p.id)));
+  const places = allRows
+    .filter((p) => (includeClosed || !p.closed_at) && (!plain.ids.has(p.id) || votes.has(p.id) || reports.has(p.id) || favs.has(p.id)))
+    .map((p) => placeJson(p, votes.get(p.id) ?? [], reports.get(p.id) ?? [], userId, favs.has(p.id)));
+  if (!compact) return places;
+  return {
+    fields: COMPACT_FIELDS,
+    defaults: { stats: Object.fromEntries(CATEGORIES.map((c) => [c, computeStats(c, [])])), status: computeStatus([]) },
+    places,
+    rowsJson: plain.json,
+  };
+}
+
+/** Kompakt listeyi yazar: büyük satır metni tek parça olarak (yeniden birleştirmeden) gönderilir */
+export function sendCompact(res, { rowsJson, ...rest }) {
+  res.type('json');
+  res.write(`${JSON.stringify(rest).slice(0, -1)},"rows":`);
+  res.write(rowsJson);
+  res.end('}');
 }
 
 /** includeClosed: yönetim için kalıcı kapalı mekanları da döndür (closedAt alanıyla) */
@@ -151,11 +226,21 @@ export function placeRoutes(db, writeLimit, photos) {
   // Kalıcı kapalı mekanlar herkese açık uçlarda yok sayılır
   const exists = (id) => db.get('SELECT 1 FROM places WHERE id = ? AND closed_at IS NULL', [id]);
 
-  r.get('/', async (req, res) => res.json(await listPlaces(db, req.user?.id)));
+  // ?compact=1: on binlerce OSM mekanı dahil küçük biçim (istemci bunu kullanır); parametresiz: düz OSM kayıtları hariç tam dizi
+  r.get('/', async (req, res) => {
+    if (req.query.compact === '1') return sendCompact(res, await listPlaces(db, req.user?.id, { compact: true }));
+    res.json(await listPlaces(db, req.user?.id));
+  });
 
-  /** Mekan fotoğrafı (liste yanıtını küçük tutmak için ayrı uç nokta) */
+  /** Mekan fotoğrafı (liste yanıtını küçük tutmak için ayrı uç nokta); OSM mekanında Wikimedia Commons görseline yönlendirir */
   r.get('/:id/photo', async (req, res) => {
-    const row = await db.get('SELECT photo_file FROM places WHERE id = ?', [req.params.id]);
+    const row = await db.get('SELECT photo_file, photo_credit FROM places WHERE id = ?', [req.params.id]);
+    const credit = !row?.photo_file && photoCredit(row?.photo_credit);
+    if (credit) {
+      res.set('Cache-Control', 'public, max-age=86400');
+      // ?size=thumb: listedeki küçük resim için Commons'un standart 250 px boyutu (960 px yerine ~10 kat küçük)
+      return res.redirect(302, req.query.size === 'thumb' ? credit.url.replace(/\/960px-/, '/250px-') : credit.url);
+    }
     photos.send(res, row?.photo_file);
   });
 
