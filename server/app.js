@@ -58,10 +58,10 @@ export async function createApp({
   await migrateInlinePhotos(db, photos);
   await removeDemoData(db, avatars);
   await createDeviceStore(db, secret).prune(); // süresi çoktan dolmuş / iptal edilmiş güvenilir cihaz kayıtları
-  // OSM camileri/AVM'leri (on binlerce kayıt): ilk kurulumda eklemek uzun sürebilir, sunucu beklemeden açılır
+  // OSM camileri/AVM'leri/zincir kafeleri (on binlerce kayıt): ilk kurulumda eklemek uzun sürebilir, sunucu beklemeden açılır
   const osmSync = syncOsmPlaces(db, osmFile)
     .then((n) => {
-      if (n) console.log(`[osm] ${n} cami/AVM eklendi`);
+      if (n) console.log(`[osm] ${n} OSM mekanı (cami/AVM/kafe) eklendi`);
       return n;
     })
     .catch((err) => {
