@@ -6,6 +6,7 @@ import { readImageAsDataUrl } from '../../src/lib/image';
 import { TURKEY_CENTER } from '../../src/lib/turkey';
 import LocationEditor from './LocationEditor';
 import { inputCls, Lightbox } from './ui';
+import { changedFields } from './changes';
 
 type EditFields = Pick<Place, 'name' | 'category' | 'province' | 'district' | 'address' | 'lat' | 'lng' | 'hours' | 'accessible' | 'babyChanging' | 'toiletType' | 'publicAccess'> & {
   /** undefined: değişmedi · null: kaldır · string: yeni fotoğraf */
@@ -13,8 +14,8 @@ type EditFields = Pick<Place, 'name' | 'category' | 'province' | 'district' | 'a
 };
 
 /** place verilmezse yeni mekan oluşturma modu */
-export default function PlaceEditModal({ place, onClose, onSave }: { place?: Place | null; onClose: () => void; onSave: (changes: EditFields) => Promise<unknown> }) {
-  const [form, setForm] = useState<EditFields>(
+export default function PlaceEditModal({ place, onClose, onSave }: { place?: Place | null; onClose: () => void; onSave: (changes: Partial<EditFields>) => Promise<unknown> }) {
+  const [initial] = useState<EditFields>(() =>
     place
       ? {
           name: place.name, category: place.category, province: place.province, district: place.district, address: place.address,
@@ -24,9 +25,10 @@ export default function PlaceEditModal({ place, onClose, onSave }: { place?: Pla
         }
       : {
           name: '', category: 'belediye', province: null, district: null, address: null, lat: TURKEY_CENTER.lat, lng: TURKEY_CENTER.lng, hours: null,
-          accessible: false, babyChanging: false, toiletType: null, publicAccess: true, photo: null,
+          accessible: false, babyChanging: false, toiletType: null, publicAccess: null, photo: null,
         },
   );
+  const [form, setForm] = useState<EditFields>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -40,7 +42,9 @@ export default function PlaceEditModal({ place, onClose, onSave }: { place?: Pla
       return setError('Geçerli bir koordinat girin.');
     if (!form.province || !form.district) return setError('İl ve ilçe seçin.');
     setSaving(true);
-    await onSave({ ...form, name: form.name.trim() });
+    const next = { ...form, name: form.name.trim() };
+    // Düzenlemede yalnızca değişenler: hesaplanmış erişim/tuvalet tipi kayda kendiliğinden yazılmasın
+    await onSave(place ? changedFields(initial, next, [['province', 'district'], ['lat', 'lng']]) : next);
     setSaving(false);
   };
 
@@ -86,7 +90,8 @@ export default function PlaceEditModal({ place, onClose, onSave }: { place?: Pla
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-bold text-ink-soft">Erişim</span>
-                <select value={form.publicAccess ? '1' : '0'} onChange={(e) => set('publicAccess', e.target.value === '1')} className={inputCls}>
+                <select value={form.publicAccess == null ? '' : form.publicAccess ? '1' : '0'} onChange={(e) => set('publicAccess', e.target.value === '' ? null : e.target.value === '1')} className={inputCls}>
+                  <option value="">Bilinmiyor</option>
                   <option value="1">Şifresiz / herkese açık</option>
                   <option value="0">Müşteriye şifreli</option>
                 </select>
