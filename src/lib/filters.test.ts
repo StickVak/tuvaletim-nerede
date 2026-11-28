@@ -84,3 +84,8 @@ test('isOpenNow uses Turkey time regardless of device timezone', () => {
   assert.equal(isOpenNow('10:00-22:00', new Date('2026-11-16T07:30:00Z')), true);
   assert.equal(isOpenNow('10:00-22:00', new Date('2026-11-16T06:30:00Z')), false);
 });
+
+test('"Şifresiz / Herkese Açık" filtresi erişimi bilinmeyen (null) ve şifreli mekanları göstermez', () => {
+  const items = [place('acik', { publicAccess: true }), place('sifreli', { publicAccess: false }), place('bilinmiyor', { publicAccess: null })];
+  assert.deepEqual(applyFilters(items, ['public'], MON_10).map((p) => p.id), ['acik']);
+});

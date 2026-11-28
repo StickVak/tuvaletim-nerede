@@ -32,3 +32,9 @@ test('satırlar varsayılanlarla açılır, tam nesne aynı kimlikli satırın y
 test('tanınmayan alan sırası hata verir (sunucu/istemci sürüm uyuşmazlığı)', () => {
   assert.throws(() => expandPlaces({ ...payload(), fields: ['id', 'lat'] }), /biçimi tanınmadı/);
 });
+
+test('erişim bilgisi bilinmiyor (null): türe göre tahmin yok', () => {
+  const out = expandPlaces(payload());
+  assert.equal(out.find((p) => p.id === 'osm-w1')!.publicAccess, null);
+  assert.equal(out.find((p) => p.id === 'osm-w3')!.publicAccess, null);
+});

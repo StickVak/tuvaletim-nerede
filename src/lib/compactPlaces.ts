@@ -27,7 +27,7 @@ export function expandPlaces(r: CompactPlaces): Place[] {
       accessible: false,
       babyChanging: false,
       toiletType: null,
-      publicAccess: category !== 'kafe',
+      publicAccess: null,
       source: 'osm',
       createdAt: '',
       closedAt: null,

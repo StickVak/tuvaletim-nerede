@@ -36,6 +36,8 @@ export interface Vote {
   priceAmount: number | null;
   comment: string | null;
   toiletType?: ToiletType | null;
+  /** Oy verenin cevabı: true şifresiz, false müşteriye şifreli, null belirtmedi */
+  publicAccess?: boolean | null;
 }
 
 export interface PhotoCredit {
@@ -63,8 +65,8 @@ export interface Place extends LatLng {
   babyChanging: boolean;
   /** Oy çoğunluğu, yoksa OSM toilets:position */
   toiletType: ToiletType | null;
-  /** Şifresiz / herkese açık */
-  publicAccess: boolean;
+  /** Şifresiz / herkese açık (true), müşteriye şifreli (false), bilinmiyor (null) — kullanıcı oylarından */
+  publicAccess: boolean | null;
   /** osm: OpenStreetMap'ten içe aktarılan cami/AVM */
   source: 'seed' | 'user' | 'admin' | 'osm';
   createdAt: string;

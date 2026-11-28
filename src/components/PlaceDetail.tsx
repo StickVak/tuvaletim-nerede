@@ -59,6 +59,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
   const [price, setPrice] = useState(mine?.priceAmount != null ? String(mine.priceAmount) : '');
   const [comment, setComment] = useState(mine?.comment ?? '');
   const [toiletType, setToiletType] = useState<ToiletType | null>(mine?.toiletType ?? null);
+  const [publicAccess, setPublicAccess] = useState<boolean | null>(mine?.publicAccess ?? null);
   const [sending, setSending] = useState(false);
   const { stats } = place;
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -76,7 +77,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
     try {
       const updated = await api<Place>(`/places/${place.id}/vote`, {
         method: 'PUT',
-        body: { cleanliness, comfort, isPaid, priceAmount: isPaid ? parsePrice(price) : null, comment, toiletType },
+        body: { cleanliness, comfort, isPaid, priceAmount: isPaid ? parsePrice(price) : null, comment, toiletType, publicAccess },
       });
       onVoted(updated);
       loadReviews();
@@ -182,7 +183,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               </div>
               <div className="rounded-2xl bg-card p-3">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><KeyRound size={14} /> Erişim</div>
-                <div className="mt-1.5 text-sm font-bold text-ink">{place.publicAccess ? 'Şifresiz / herkese açık' : 'Müşteriye şifreli'}</div>
+                <div className="mt-1.5 text-sm font-bold text-ink">{place.publicAccess == null ? 'Bilinmiyor' : place.publicAccess ? 'Şifresiz / herkese açık' : 'Müşteriye şifreli'}</div>
               </div>
             </div>
             {(place.accessible || place.babyChanging) && (
@@ -259,6 +260,23 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
                           className={`rounded-full px-3 py-1.5 text-xs font-bold ${toiletType === t ? 'bg-night text-white' : 'bg-surface text-ink-soft ring-1 ring-line'}`}
                         >
                           {t === 'ikisi' ? 'İkisi de' : TOILET_TYPE_LABEL[t]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-2" role="radiogroup" aria-label="Tuvalet şifreli miydi?">
+                    <span className="mb-1 block text-xs font-bold text-ink-soft">Tuvalet şifreli miydi? (isteğe bağlı)</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {([[true, 'Şifresiz'], [false, 'Müşteriye şifreli']] as const).map(([v, label]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          role="radio"
+                          aria-checked={publicAccess === v}
+                          onClick={() => setPublicAccess(publicAccess === v ? null : v)}
+                          className={`rounded-full px-3 py-1.5 text-xs font-bold ${publicAccess === v ? 'bg-night text-white' : 'bg-surface text-ink-soft ring-1 ring-line'}`}
+                        >
+                          {label}
                         </button>
                       ))}
                     </div>

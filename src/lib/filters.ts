@@ -72,7 +72,7 @@ const CHIP_TEST: Record<FilterChip, (p: PlaceView, now: Date) => boolean> = {
   accessible: (p) => p.accessible,
   baby: (p) => p.babyChanging,
   open: (p, now) => isOpenNow(p.hours, now) === true,
-  public: (p) => p.publicAccess,
+  public: (p) => p.publicAccess === true,
   alafranga: (p) => p.toiletType === 'alafranga' || p.toiletType === 'ikisi',
   alaturka: (p) => p.toiletType === 'alaturka' || p.toiletType === 'ikisi',
   favorites: (p) => p.isFavorite,
