@@ -9,7 +9,7 @@
  * İletişim adresi: CONTACT_EMAIL, yoksa MAIL_FROM'daki gönderen adresi.
  * Metin değiştiğinde LEGAL_VERSION güncellenir; kullanıcının kabul ettiği sürüm users.terms_version'da saklanır.
  */
-import { ADSENSE_SCRIPT } from './adsense.js';
+import { ADSENSE_SCRIPT, FUNDING_CHOICES_SCRIPT } from './adsense.js';
 import { Router } from 'express';
 import { parseSender } from './mailer.js';
 
@@ -280,6 +280,7 @@ function page({ title, path, body }) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 ${ADSENSE_SCRIPT}
+${FUNDING_CHOICES_SCRIPT}
 <meta name="color-scheme" content="light dark" />
 <title>${title} · ${APP_NAME}</title>
 <meta name="description" content="${APP_NAME} ${title}" />

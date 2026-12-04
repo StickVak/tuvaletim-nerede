@@ -352,6 +352,8 @@ Harita OpenStreetMap'in standart görünümünü kullanır (`tile.openstreetmap.
 üretilen Gizlilik Politikası / Hizmet Şartları sayfaları (etiket: `server/adsense.js`); yönetim panelinde yok. CSP, AdSense'in
 betik, reklam çerçevesi (`frame-src`), görsel ve ölçüm adreslerine izin verir (yalnızca Google alan adlarının alt alan
 jokerleri; tek başına `*` ya da `https:` yok). Gizlilik Politikası reklam çerezlerini ve Google Reklam Ayarları bağlantısını içerir.
+Aynı sayfalarda Google çerez onayı (Funding Choices) betiği de var; satır içi kısmı CSP hash'iyle izinli olduğu için metni
+`index.html` ve `server/adsense.js`'te birebir aynı olmalı (`server/test/adsense.test.js` denetler).
 
 ### Hata yanıtları
 
