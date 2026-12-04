@@ -9,10 +9,11 @@
  * İletişim adresi: CONTACT_EMAIL, yoksa MAIL_FROM'daki gönderen adresi.
  * Metin değiştiğinde LEGAL_VERSION güncellenir; kullanıcının kabul ettiği sürüm users.terms_version'da saklanır.
  */
+import { ADSENSE_SCRIPT } from './adsense.js';
 import { Router } from 'express';
 import { parseSender } from './mailer.js';
 
-export const LEGAL_VERSION = '2026-11-28';
+export const LEGAL_VERSION = '2026-12-04';
 const UPDATED_TR = '20 Kasım 2026';
 export const PRIVACY_PATH = '/gizlilik-politikasi';
 export const TERMS_PATH = '/hizmet-sartlari';
@@ -77,7 +78,8 @@ ilgili tüm sorularınız ile başvurularınız için: ${contact}.</p>
 kullanılır; sunucumuza gönderilmez ve saklanmaz. Yol tarifi istediğinizde başlangıç (konumunuz) ve varış noktasının
 koordinatları rota hesaplamak için aşağıda belirtilen açık kaynak rota servisine gönderilir. Mekan eklerken seçtiğiniz
 nokta, mekanın konumu olarak kaydedilir.</p>
-<p>Uygulamada reklam, reklam kimliği, analiz/izleme aracı ya da üçüncü taraf izleme çerezi kullanılmaz.</p>
+<p>Uygulamada reklam gösterimi için <b>Google AdSense</b> kullanılır (bkz. 6. ve 7. bölüm). Bunun dışında analiz/izleme
+aracı kullanılmaz.</p>
 
 <h2>3. Verileri hangi amaçlarla ve hangi hukuki sebeplere dayanarak işliyoruz?</h2>
 <ul>
@@ -118,8 +120,10 @@ sağlayıcılara aktarılır:</p>
   <li><b>routing.openstreetmap.de</b> ve <b>router.project-osrm.org</b> — yalnızca yol tarifi istediğinizde rota
   hesaplanması.</li>
   <li><b>Google Fonts</b> — yazı tipinin yüklenmesi.</li>
+  <li><b>Google AdSense</b> — reklam gösterimi. Google ve iş ortakları, reklamları sunmak, ölçmek ve kötüye kullanımı
+  önlemek için IP adresinizi, tarayıcı/cihaz bilgilerinizi ve bu ile diğer sitelere yaptığınız ziyaretleri işleyebilir.</li>
 </ul>
-<p>Harita, rota ve yazı tipi sunucuları içeriği doğrudan tarayıcınıza gönderdiği için IP adresinizi görebilir. Bu
+<p>Harita, rota, yazı tipi ve reklam sunucuları içeriği doğrudan tarayıcınıza gönderdiği için IP adresinizi görebilir. Bu
 sağlayıcıların sunucuları yurt dışında bulunabilir; bu nedenle verileriniz KVKK m. 9'da öngörülen şartlara uygun olarak
 yurt dışına aktarılabilir. Yasal bir zorunluluk olması halinde veriler yetkili kamu kurum ve kuruluşlarıyla
 paylaşılabilir.</p>
@@ -132,7 +136,13 @@ paylaşılabilir.</p>
   <li>Tarayıcının yerel deposunda oturum anahtarı, tema tercihi ve yükleme önerisinin kapatılma zamanı gibi uygulama
   ayarları tutulur.</li>
 </ul>
-<p>Bu çerezler hizmetin çalışması için zorunludur; reklam veya izleme amaçlı çerez kullanılmaz.</p>
+<p>Yukarıdaki çerezler hizmetin çalışması için zorunludur.</p>
+<p><b>Reklam çerezleri:</b> Google dahil üçüncü taraf sağlayıcılar, bu siteye ve diğer sitelere yaptığınız önceki
+ziyaretlere dayanarak reklam sunmak için çerezler kullanır. Google'ın reklam çerezlerini kullanması, Google'ın ve iş
+ortaklarının bu siteye ve/veya internetteki diğer sitelere yaptığınız ziyaretlere göre size reklam sunmasını sağlar.
+Kişiselleştirilmiş reklamları <a href="https://adssettings.google.com" rel="noopener">Google Reklam Ayarları</a>'ndan
+kapatabilirsiniz; Google'ın verileri nasıl kullandığı için
+<a href="https://policies.google.com/technologies/partner-sites" rel="noopener">bu sayfaya</a> bakabilirsiniz.</p>
 
 <h2>8. Saklama süreleri</h2>
 <ul>
@@ -269,6 +279,7 @@ function page({ title, path, body }) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+${ADSENSE_SCRIPT}
 <meta name="color-scheme" content="light dark" />
 <title>${title} · ${APP_NAME}</title>
 <meta name="description" content="${APP_NAME} ${title}" />

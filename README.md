@@ -348,6 +348,11 @@ Harita OpenStreetMap'in standart görünümünü kullanır (`tile.openstreetmap.
 
 **Content-Security-Policy** yalnızca kullanılan kaynaklara izin verir: kendi kökeni, Google Fonts, harita karoları (Esri, yedek OpenStreetMap France), Cloudinary ve Google profil fotoğrafları, yaya rota servisleri (`routing.openstreetmap.de`, `router.project-osrm.org`). `index.html`'deki satır içi tema betiği açılışta hesaplanan SHA-256 hash'iyle izinlidir (`unsafe-inline` / `unsafe-eval` yok). Google ile giriş tam sayfa yönlendirmeyle çalıştığı için ek izin gerekmez. JSON yanıtları `default-src 'none'` taşır.
 
+**Google AdSense:** betik (`ca-pub-2901668175171580`) kullanıcı sayfalarının `<head>` kısmında — `index.html` ve sunucuda
+üretilen Gizlilik Politikası / Hizmet Şartları sayfaları (etiket: `server/adsense.js`); yönetim panelinde yok. CSP, AdSense'in
+betik, reklam çerçevesi (`frame-src`), görsel ve ölçüm adreslerine izin verir (yalnızca Google alan adlarının alt alan
+jokerleri; tek başına `*` ya da `https:` yok). Gizlilik Politikası reklam çerezlerini ve Google Reklam Ayarları bağlantısını içerir.
+
 ### Hata yanıtları
 
 Beklenmeyen hatalarda istemciye yalnızca “Sunucu hatası. Lütfen biraz sonra tekrar deneyin.” ve kısa bir başvuru kodu (`ref`) döner; yığın izi, SQL hatası ve sağlayıcı yanıtları yalnızca sunucu loguna aynı kodla yazılır. Statik dosya hataları da aynı işleyiciden geçer.

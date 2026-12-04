@@ -24,7 +24,9 @@ test('Gizlilik Politikası ve Hizmet Şartları: herkese açık düz HTML (JS ge
       const html = await res.text();
       assert.match(html, new RegExp(`<title>${title} · `));
       assert.match(html, /<html lang="tr">/);
-      assert.ok(!/<script/i.test(html), 'betik yok');
+      // Tek betik: head'deki AdSense (sayfa JS olmadan da okunur)
+      assert.equal((html.match(/<script/gi) ?? []).length, 1, 'yalnızca AdSense betiği');
+      assert.ok(html.slice(0, html.indexOf('</head>')).includes('adsbygoogle.js?client=ca-pub-2901668175171580'), 'AdSense head içinde');
       assert.ok(html.includes('mailto:destek@ornek.com'), 'iletişim adresi');
       for (const m of must) assert.ok(html.includes(m), `${path}: "${m}"`);
     }

@@ -7,12 +7,14 @@
  * - Cloudinary (kalıcı mekan/profil fotoğrafları; /api/... uçları oraya yönlendirir)
  * - Google profil fotoğrafları (Google ile girişte avatar_url = *.googleusercontent.com)
  * - Wikimedia Commons (OSM'den içe aktarılan cami/AVM'lerin özgür lisanslı fotoğrafları)
+ * - Google AdSense (reklam betiği, reklam çerçeveleri, görselleri ve ölçüm istekleri — server/adsense.js)
  * - Yaya rota servisleri (routing.openstreetmap.de, router.project-osrm.org)
  * Google ile giriş tam sayfa yönlendirmeyle yapılır (açılır pencere/iframe yok), CSP'de ayrıca izin gerekmez.
  * index.html'deki satır içi tema betiği hash'iyle izinlidir (unsafe-inline yok).
  */
 import { createHash } from 'node:crypto';
 import { COMMONS_IMAGE_HOSTS } from './osmPlaces.js';
+import { ADSENSE_HOSTS } from './adsense.js';
 
 // Harita karoları: OpenStreetMap (birincil) ve Esri (yalnızca OSM'ye ulaşılamazsa) — src/lib/tiles.ts
 const TILE_HOSTS = ['https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org', 'https://server.arcgisonline.com'];
@@ -33,12 +35,13 @@ export function inlineScriptHashes(html) {
 export function appCsp({ scriptHashes = [], upgrade = false } = {}) {
   return [
     "default-src 'self'",
-    `script-src 'self' ${scriptHashes.join(' ')}`.trim(),
+    `script-src 'self' ${[...scriptHashes, ...ADSENSE_HOSTS].join(' ')}`,
     // React/Leaflet style özniteliklerini kullanır; stil enjeksiyonu betik çalıştıramaz
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    `img-src 'self' data: blob: ${[...TILE_HOSTS, ...IMAGE_HOSTS].join(' ')}`,
-    `connect-src 'self' ${[...TILE_HOSTS, ...ROUTE_HOSTS].join(' ')}`,
+    `img-src 'self' data: blob: ${[...TILE_HOSTS, ...IMAGE_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
+    `connect-src 'self' ${[...TILE_HOSTS, ...ROUTE_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
+    `frame-src ${ADSENSE_HOSTS.join(' ')}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

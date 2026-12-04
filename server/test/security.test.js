@@ -51,7 +51,11 @@ test('CSP: uygulamanın kullandığı kaynaklar izinli (Google Fonts, OpenStreet
   const csp = appCsp({ scriptHashes: hashes });
   const dir = (name) => csp.split('; ').find((d) => d.startsWith(`${name} `));
   assert.match(dir('script-src'), new RegExp(`'self' 'sha256-${expected.replace(/[+/=]/g, '\\$&')}'`));
-  assert.doesNotMatch(dir('script-src'), /unsafe-inline|unsafe-eval|\*/);
+  // Herhangi bir yerden betik yok: tek başına '*' ya da 'https:' ve unsafe-* yasak; yalnızca Google AdSense alt alan jokerleri
+  assert.doesNotMatch(dir('script-src'), /unsafe-inline|unsafe-eval|(^|\s)\*(\s|$)|(^|\s)https:(\s|$)/);
+  for (const src of dir('script-src').split(' ').filter((x) => x.includes('*'))) {
+    assert.match(src, /^https:\/\/\*\.(googlesyndication\.com|doubleclick\.net|googleadservices\.com|google\.com|google\.com\.tr|gstatic\.com|adtrafficquality\.google)$/, src);
+  }
   assert.match(dir('style-src'), /https:\/\/fonts\.googleapis\.com/);
   assert.match(dir('font-src'), /https:\/\/fonts\.gstatic\.com/);
   // Harita karoları: OpenStreetMap (birincil) + Esri (yedek); anahtar isteyen CARTO kullanılmaz
