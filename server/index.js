@@ -8,6 +8,7 @@ import { cloudinaryConfig } from './photos.js';
 import { CALLBACK_PATH, googleConfig } from './google.js';
 import { legalContact, PRIVACY_PATH, TERMS_PATH } from './legal.js';
 import { errorHandler, inlineScriptHashes } from './security.js';
+import { parseFingerprints } from './android.js';
 
 try {
   process.loadEnvFile();
@@ -83,6 +84,7 @@ const app = await createApp({
   osmFile: process.env.OSM_PLACES === '0' ? null : here('./osm-places.json'),
   secret,
   adminKey,
+  androidFingerprints: parseFingerprints(process.env.ANDROID_CERT_FINGERPRINTS),
 });
 
 // Render gibi bir ters vekil arkasında gerçek istemci IP'si (hız sınırı için), ör. TRUST_PROXY=1

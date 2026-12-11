@@ -7,7 +7,7 @@
  * - Cloudinary (kalıcı mekan/profil fotoğrafları; /api/... uçları oraya yönlendirir)
  * - Google profil fotoğrafları (Google ile girişte avatar_url = *.googleusercontent.com)
  * - Wikimedia Commons (OSM'den içe aktarılan cami/AVM'lerin özgür lisanslı fotoğrafları)
- * - Google AdSense (reklam betiği, reklam çerçeveleri, görselleri ve ölçüm istekleri — server/adsense.js)
+ * - Google AdSense yalnızca açıksa (server/adsense.js → ADS_ENABLED; şu an kapalı)
  * - Yaya rota servisleri (routing.openstreetmap.de, router.project-osrm.org)
  * Google ile giriş tam sayfa yönlendirmeyle yapılır (açılır pencere/iframe yok), CSP'de ayrıca izin gerekmez.
  * index.html'deki satır içi tema betiği hash'iyle izinlidir (unsafe-inline yok).
@@ -41,7 +41,7 @@ export function appCsp({ scriptHashes = [], upgrade = false } = {}) {
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src 'self' data: blob: ${[...TILE_HOSTS, ...IMAGE_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
     `connect-src 'self' ${[...TILE_HOSTS, ...ROUTE_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
-    `frame-src ${ADSENSE_HOSTS.join(' ')}`,
+    ADSENSE_HOSTS.length ? `frame-src ${ADSENSE_HOSTS.join(' ')}` : "frame-src 'none'",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

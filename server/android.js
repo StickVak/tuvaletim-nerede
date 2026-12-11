@@ -1,0 +1,78 @@
+/**
+ * Android uygulaması (Google Play, Trusted Web Activity).
+ *
+ * - /.well-known/assetlinks.json: Android'e bu sitenin com.tuvaletimnerede.app uygulamasına ait olduğunu kanıtlar;
+ *   böylece uygulama adres çubuğu olmadan tam ekran açılır. İmza parmak izleri ANDROID_CERT_FINGERPRINTS ortam
+ *   değişkeninden okunur (Play Console → Test ve yayınla → Uygulama bütünlüğü → Uygulama imzalama: SHA-256; virgülle
+ *   birden çok).
+ * - Zorunlu güncelleme: uygulama siteyi kendi sürüm numarasıyla açar (/?twa=1&av=<versionCode>). Yönetici panelden
+ *   "en düşük sürüm"ü yükseltince daha eski sürümler uygulamaya giremez, Play Store'a yönlendirilir
+ *   (src/lib/appVersion.ts, src/components/UpdateGate.tsx).
+ */
+import { asyncRouter } from './async.js';
+
+export const ANDROID_PACKAGE = 'com.tuvaletimnerede.app';
+export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
+export const MIN_VERSION_KEY = 'android_min_version';
+export const MAX_VERSION = 2_100_000_000; // Android versionCode üst sınırı
+
+/** SHA-256 sertifika parmak izi: 32 bayt, iki nokta üst üste ile ayrılmış büyük harfli onaltılık */
+export const FINGERPRINT_RE = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+
+/** "aa:bb:…, CC:DD:…" → geçerli parmak izleri (büyük harf); geçersizler atlanır ve uyarı verilir */
+export function parseFingerprints(raw, log = console) {
+  const out = [];
+  for (const part of String(raw ?? '').split(/[\s,]+/).filter(Boolean)) {
+    const fp = part.toUpperCase();
+    if (FINGERPRINT_RE.test(fp)) out.push(fp);
+    else log.warn?.(`[android] geçersiz SHA-256 parmak izi yok sayıldı: ${part.slice(0, 20)}…`);
+  }
+  return [...new Set(out)];
+}
+
+export function assetLinks(fingerprints) {
+  return [
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: { namespace: 'android_app', package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: fingerprints },
+    },
+  ];
+}
+
+/** Kayıtlı en düşük sürüm (yoksa 1: hiçbir sürüm engellenmez) */
+export async function getMinVersion(db) {
+  const row = await db.get('SELECT value FROM settings WHERE key = ?', [MIN_VERSION_KEY]);
+  const n = Number(row?.value);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+/** Herkese açık uçlar: assetlinks.json ve /api/app/version */
+export function androidRoutes(db, { fingerprints = [] } = {}) {
+  const r = asyncRouter();
+  r.get('/.well-known/assetlinks.json', (_req, res) => {
+    if (!fingerprints.length) return res.status(404).json({ error: 'ANDROID_CERT_FINGERPRINTS tanımlı değil.' });
+    res.set('Cache-Control', 'public, max-age=3600').json(assetLinks(fingerprints));
+  });
+  r.get('/api/app/version', async (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ android: { minVersion: await getMinVersion(db), package: ANDROID_PACKAGE, storeUrl: PLAY_STORE_URL } });
+  });
+  return r;
+}
+
+/** Yönetim uçları (adminRoutes içinde): GET/PUT /app-version */
+export function androidAdminRoutes(r, db) {
+  r.get('/app-version', async (_req, res) => {
+    const row = await db.get('SELECT updated_at FROM settings WHERE key = ?', [MIN_VERSION_KEY]);
+    res.json({ minVersion: await getMinVersion(db), updatedAt: row?.updated_at ?? null, package: ANDROID_PACKAGE, storeUrl: PLAY_STORE_URL });
+  });
+  r.put('/app-version', async (req, res) => {
+    const v = req.body?.minVersion;
+    if (!Number.isInteger(v) || v < 1 || v > MAX_VERSION) return res.status(400).json({ error: 'En düşük sürüm 1 ya da daha büyük bir tam sayı olmalı.' });
+    const now = new Date().toISOString();
+    await db.run(
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+      [MIN_VERSION_KEY, String(v), now],
+    );
+    res.json({ minVersion: v, updatedAt: now, package: ANDROID_PACKAGE, storeUrl: PLAY_STORE_URL });
+  });
+}

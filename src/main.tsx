@@ -4,13 +4,17 @@ import 'leaflet/dist/leaflet.css';
 import './index.css';
 import App from './App';
 import { AuthProvider } from './hooks/useAuth';
+import UpdateGate from './components/UpdateGate';
 
 // Yönetim paneli bu uygulamada değil: ayrı servis (admin/), bkz. README.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    {/* Android uygulaması eski sürümdeyse güncellenmeden açılmaz (giriş dahil) */}
+    <UpdateGate>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </UpdateGate>
   </StrictMode>,
 );
 

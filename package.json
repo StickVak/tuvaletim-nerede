@@ -16,7 +16,7 @@
     "preview": "vite preview --host",
     "start": "node --max-old-space-size=256 server/index.js",
     "start:admin": "node admin/server/index.js",
-    "test": "node --test \"server/test/*.test.js\" \"admin/test/*.test.js\" && npm run test:d1 && node --experimental-strip-types --test src/lib/geo.test.ts src/lib/route.test.ts src/lib/filters.test.ts src/lib/corridor.test.ts src/lib/otp.test.ts src/lib/themeColors.test.ts src/lib/authReturn.test.ts src/lib/turkey.test.ts src/lib/tiles.test.ts src/lib/categories.test.ts src/lib/compactPlaces.test.ts src/lib/clusters.test.ts admin/src/changes.test.ts",
+    "test": "node --test \"server/test/*.test.js\" \"admin/test/*.test.js\" && npm run test:d1 && node --experimental-strip-types --test src/lib/geo.test.ts src/lib/route.test.ts src/lib/filters.test.ts src/lib/corridor.test.ts src/lib/otp.test.ts src/lib/themeColors.test.ts src/lib/authReturn.test.ts src/lib/appVersion.test.ts src/lib/turkey.test.ts src/lib/tiles.test.ts src/lib/categories.test.ts src/lib/compactPlaces.test.ts src/lib/clusters.test.ts admin/src/changes.test.ts",
     "test:d1": "node scripts/test-d1.mjs"
   },
   "dependencies": {

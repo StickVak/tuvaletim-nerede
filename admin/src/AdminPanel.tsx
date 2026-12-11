@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Building2, CheckCircle2, ExternalLink, HeartHandshake, Inbox, LayoutDashboard, LogOut, MessageSquareText, RefreshCw, Users } from 'lucide-react';
+import { Building2, CheckCircle2, ExternalLink, HeartHandshake, Inbox, LayoutDashboard, LogOut, MessageSquareText, RefreshCw, Smartphone, Users } from 'lucide-react';
 import { useAdminData } from './useAdminData';
 import Logo from './Logo';
 import Dashboard from './Dashboard';
@@ -8,8 +8,9 @@ import PlacesPage from './PlacesPage';
 import ReviewsPage from './ReviewsPage';
 import ReportsPage from './ReportsPage';
 import UsersPage from './UsersPage';
+import AppVersionPage from './AppVersionPage';
 
-export type AdminTab = 'dashboard' | 'reports' | 'pending' | 'places' | 'users' | 'reviews';
+export type AdminTab = 'dashboard' | 'reports' | 'pending' | 'places' | 'users' | 'reviews' | 'app';
 
 const TABS: { id: AdminTab; label: string; icon: typeof Inbox }[] = [
   { id: 'dashboard', label: 'Genel Bakış', icon: LayoutDashboard },
@@ -18,6 +19,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof Inbox }[] = [
   { id: 'places', label: 'Mekanlar', icon: Building2 },
   { id: 'users', label: 'Kullanıcılar', icon: Users },
   { id: 'reviews', label: 'Oylar', icon: MessageSquareText },
+  { id: 'app', label: 'Uygulama', icon: Smartphone },
 ];
 
 function readTab(): AdminTab {
@@ -147,6 +149,7 @@ export default function AdminPanel({ appUrl, onLogout }: { appUrl?: string; onLo
         {tab === 'places' && <PlacesPage places={places} votes={votes} act={act} />}
         {tab === 'users' && <UsersPage users={users} act={act} />}
         {tab === 'reviews' && <ReviewsPage votes={votes} act={act} />}
+        {tab === 'app' && <AppVersionPage act={act} />}
       </main>
 
       {toast && (

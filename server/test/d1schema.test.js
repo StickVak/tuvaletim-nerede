@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from '@libsql/client';
@@ -8,7 +8,9 @@ import { openDb } from '../db.js';
 import { d1Client, openD1, splitStatements } from '../d1.js';
 import { fakeD1 } from './fakeD1.js';
 
-const MIGRATION = readFileSync(new URL('../../migrations/0001_init.sql', import.meta.url), 'utf8');
+// migrations/ klasöründeki tüm göçler sırasıyla (wrangler d1 migrations apply gibi)
+const MIGRATIONS_DIR = new URL('../../migrations/', import.meta.url);
+const MIGRATION = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, MIGRATIONS_DIR), 'utf8')).join('\n');
 
 async function schemaOf(client) {
   const tables = (await client.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('meta', 'sqlite_sequence') ORDER BY name")).rows.map((r) => r.name);

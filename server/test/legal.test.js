@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import { LEGAL_VERSION, legalContact } from '../legal.js';
 import { TERMS_REQUIRED } from '../routes/auth.js';
+import { ADS_ENABLED } from '../adsense.js';
 
 test('iletişim adresi: CONTACT_EMAIL, yoksa MAIL_FROM gönderen adresi, ikisi de yoksa null', () => {
   assert.equal(legalContact({ CONTACT_EMAIL: 'destek@ornek.com', MAIL_FROM: 'X <no@ornek.com>' }), 'destek@ornek.com');
@@ -15,7 +16,7 @@ test('Gizlilik Politikası ve Hizmet Şartları: herkese açık düz HTML (JS ge
   const srv = await startServer({ contactEmail: 'destek@ornek.com' });
   try {
     for (const [path, title, must] of [
-      ['/gizlilik-politikasi', 'Gizlilik Politikası', ['KVKK', 'Sınırlı Kullanım', 'openid', 'Cloudinary', 'tn_device', 'Hizmet Şartları']],
+      ['/gizlilik-politikasi', 'Gizlilik Politikası', ['KVKK', 'Sınırlı Kullanım', 'openid', 'Cloudflare', 'Cloudinary', 'tn_device', 'Hizmet Şartları']],
       ['/hizmet-sartlari', 'Hizmet Şartları', ['olduğu gibi', 'Gizlilik Politikası', 'Türkiye Cumhuriyeti', 'dış cephesini']],
     ]) {
       const res = await fetch(srv.url + path);
@@ -24,11 +25,8 @@ test('Gizlilik Politikası ve Hizmet Şartları: herkese açık düz HTML (JS ge
       const html = await res.text();
       assert.match(html, new RegExp(`<title>${title} · `));
       assert.match(html, /<html lang="tr">/);
-      // Tek betik: head'deki AdSense (sayfa JS olmadan da okunur)
-      // Betikler: head'deki AdSense + Google çerez onayı (Funding Choices: dış betik + satır içi işaretçi)
-      assert.equal((html.match(/<script/gi) ?? []).length, 3, 'yalnızca AdSense ve çerez onayı betikleri');
-      assert.ok(html.slice(0, html.indexOf('</head>')).includes('fundingchoicesmessages.google.com/i/pub-2901668175171580'), 'çerez onayı head içinde');
-      assert.ok(html.slice(0, html.indexOf('</head>')).includes('adsbygoogle.js?client=ca-pub-2901668175171580'), 'AdSense head içinde');
+      // Sayfa JavaScript olmadan okunur; betik yalnızca reklam açıksa (AdSense + çerez onayı: 3 etiket) bulunur
+      assert.equal((html.match(/<script/gi) ?? []).length, ADS_ENABLED ? 3 : 0, 'betik sayısı');
       assert.ok(html.includes('mailto:destek@ornek.com'), 'iletişim adresi');
       for (const m of must) assert.ok(html.includes(m), `${path}: "${m}"`);
     }

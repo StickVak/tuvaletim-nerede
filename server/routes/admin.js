@@ -5,6 +5,7 @@ import { asyncRouter } from '../async.js';
 import { parsePlaceFields } from '../validate.js';
 import { getPlace, listPlaces, sendCompact } from './places.js';
 import { PhotoError } from '../photos.js';
+import { androidAdminRoutes } from '../android.js';
 
 const COLUMN = { babyChanging: 'baby_changing', publicAccess: 'public_access', toiletType: 'toilet_type' };
 /** Şüpheli sayılan ihbar türleri ("open" = "sorun yok" bildirimi, kuyruğa girmez) */
@@ -338,6 +339,9 @@ export function adminRoutes(db, { photos, avatars }) {
     if (changes && avatar) await avatars.remove(avatar.startsWith('/api/avatars/') ? avatar.split('/').pop() : avatar);
     res.status(changes ? 204 : 404).end();
   });
+
+  // Android uygulamasının zorunlu en düşük sürümü
+  androidAdminRoutes(r, db);
 
   return r;
 }

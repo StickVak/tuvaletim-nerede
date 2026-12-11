@@ -109,6 +109,12 @@ CREATE TABLE IF NOT EXISTS trusted_devices (
 CREATE INDEX IF NOT EXISTS trusted_devices_user ON trusted_devices(user_id);
 -- Yöneticinin sildiği seed mekanları: açılıştaki seed eşitlemesi bunları yeniden eklemez
 CREATE TABLE IF NOT EXISTS seed_removed (id TEXT PRIMARY KEY);
+-- Yönetici ayarları (anahtar → değer), ör. Android uygulamasının zorunlu en düşük sürümü (server/android.js)
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 /** Sonradan eklenen sütunlar: yeni ve eski veritabanları aynı göçten geçer */

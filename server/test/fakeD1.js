@@ -3,12 +3,14 @@
  * D1 gibi sonuçlar nesne olarak döner (aynı adlı sütunlar birleşir) ve yabancı anahtarlar hep açıktır.
  * TEST_DB=d1 ile tüm API testleri server/d1.js uyarlayıcısı üzerinden çalışır (npm test ikisini de çalıştırır).
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createClient } from '@libsql/client';
 import { openDb } from '../db.js';
 import { openD1 } from '../d1.js';
 
-const MIGRATION = readFileSync(new URL('../../migrations/0001_init.sql', import.meta.url), 'utf8');
+// migrations/ klasöründeki tüm göçler sırasıyla (wrangler d1 migrations apply gibi)
+const MIGRATIONS_DIR = new URL('../../migrations/', import.meta.url);
+const MIGRATION = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, MIGRATIONS_DIR), 'utf8')).join('\n');
 
 function toD1(rs) {
   return {

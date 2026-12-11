@@ -9,12 +9,12 @@
  * İletişim adresi: CONTACT_EMAIL, yoksa MAIL_FROM'daki gönderen adresi.
  * Metin değiştiğinde LEGAL_VERSION güncellenir; kullanıcının kabul ettiği sürüm users.terms_version'da saklanır.
  */
-import { ADSENSE_SCRIPT, FUNDING_CHOICES_SCRIPT } from './adsense.js';
+import { ADS_ENABLED, AD_HEAD_TAGS } from './adsense.js';
 import { Router } from 'express';
 import { parseSender } from './mailer.js';
 
-export const LEGAL_VERSION = '2026-12-04';
-const UPDATED_TR = '20 Kasım 2026';
+export const LEGAL_VERSION = '2026-12-11';
+const UPDATED_TR = '11 Aralık 2026';
 export const PRIVACY_PATH = '/gizlilik-politikasi';
 export const TERMS_PATH = '/hizmet-sartlari';
 const APP_NAME = 'Tuvaletim Nerede?';
@@ -78,8 +78,8 @@ ilgili tüm sorularınız ile başvurularınız için: ${contact}.</p>
 kullanılır; sunucumuza gönderilmez ve saklanmaz. Yol tarifi istediğinizde başlangıç (konumunuz) ve varış noktasının
 koordinatları rota hesaplamak için aşağıda belirtilen açık kaynak rota servisine gönderilir. Mekan eklerken seçtiğiniz
 nokta, mekanın konumu olarak kaydedilir.</p>
-<p>Uygulamada reklam gösterimi için <b>Google AdSense</b> kullanılır (bkz. 6. ve 7. bölüm). Bunun dışında analiz/izleme
-aracı kullanılmaz.</p>
+${ADS_ENABLED ? `<p>Uygulamada reklam gösterimi için <b>Google AdSense</b> kullanılır (bkz. 6. ve 7. bölüm). Bunun dışında analiz/izleme
+aracı kullanılmaz.</p>` : '<p>Uygulamada reklam, analiz ya da izleme aracı kullanılmaz.</p>'}
 
 <h2>3. Verileri hangi amaçlarla ve hangi hukuki sebeplere dayanarak işliyoruz?</h2>
 <ul>
@@ -111,19 +111,18 @@ zaman herkese açık gösterilmez.</p>
 <p>Hizmeti sunabilmek için verileriniz, yalnızca gerekli olduğu ölçüde ve kendi adımıza işlemek üzere aşağıdaki
 sağlayıcılara aktarılır:</p>
 <ul>
-  <li><b>Render</b> — uygulamanın barındırılması.</li>
-  <li><b>Turso</b> — veritabanı.</li>
-  <li><b>Cloudinary</b> — mekan ve profil fotoğraflarının saklanması.</li>
+  <li><b>Cloudflare</b> — uygulamanın barındırılması, veritabanı ve mekan/profil fotoğraflarının saklanması.</li>
+  <li><b>Cloudinary</b> — daha önce yüklenmiş bazı mekan ve profil fotoğraflarının saklanması.</li>
   <li><b>Brevo</b> (veya yapılandırılmışsa başka bir e-posta sağlayıcısı) — doğrulama kodu e-postalarının gönderilmesi.</li>
   <li><b>Google</b> — “Google ile Giriş Yap” seçeneğini kullanırsanız kimlik doğrulama.</li>
   <li><b>OpenStreetMap</b> harita sunucuları (tile.openstreetmap.org; ulaşılamazsa yedek olarak <b>Esri</b>, server.arcgisonline.com) — harita görüntülerinin yüklenmesi.</li>
   <li><b>routing.openstreetmap.de</b> ve <b>router.project-osrm.org</b> — yalnızca yol tarifi istediğinizde rota
   hesaplanması.</li>
   <li><b>Google Fonts</b> — yazı tipinin yüklenmesi.</li>
-  <li><b>Google AdSense</b> — reklam gösterimi. Google ve iş ortakları, reklamları sunmak, ölçmek ve kötüye kullanımı
+${ADS_ENABLED ? `  <li><b>Google AdSense</b> — reklam gösterimi. Google ve iş ortakları, reklamları sunmak, ölçmek ve kötüye kullanımı
   önlemek için IP adresinizi, tarayıcı/cihaz bilgilerinizi ve bu ile diğer sitelere yaptığınız ziyaretleri işleyebilir.</li>
-</ul>
-<p>Harita, rota, yazı tipi ve reklam sunucuları içeriği doğrudan tarayıcınıza gönderdiği için IP adresinizi görebilir. Bu
+` : ''}</ul>
+<p>Harita, rota, yazı tipi${ADS_ENABLED ? ' ve reklam' : ''} sunucuları içeriği doğrudan tarayıcınıza gönderdiği için IP adresinizi görebilir. Bu
 sağlayıcıların sunucuları yurt dışında bulunabilir; bu nedenle verileriniz KVKK m. 9'da öngörülen şartlara uygun olarak
 yurt dışına aktarılabilir. Yasal bir zorunluluk olması halinde veriler yetkili kamu kurum ve kuruluşlarıyla
 paylaşılabilir.</p>
@@ -137,12 +136,12 @@ paylaşılabilir.</p>
   ayarları tutulur.</li>
 </ul>
 <p>Yukarıdaki çerezler hizmetin çalışması için zorunludur.</p>
-<p><b>Reklam çerezleri:</b> Google dahil üçüncü taraf sağlayıcılar, bu siteye ve diğer sitelere yaptığınız önceki
+${ADS_ENABLED ? `<p><b>Reklam çerezleri:</b> Google dahil üçüncü taraf sağlayıcılar, bu siteye ve diğer sitelere yaptığınız önceki
 ziyaretlere dayanarak reklam sunmak için çerezler kullanır. Google'ın reklam çerezlerini kullanması, Google'ın ve iş
 ortaklarının bu siteye ve/veya internetteki diğer sitelere yaptığınız ziyaretlere göre size reklam sunmasını sağlar.
 Kişiselleştirilmiş reklamları <a href="https://adssettings.google.com" rel="noopener">Google Reklam Ayarları</a>'ndan
 kapatabilirsiniz; Google'ın verileri nasıl kullandığı için
-<a href="https://policies.google.com/technologies/partner-sites" rel="noopener">bu sayfaya</a> bakabilirsiniz.</p>
+<a href="https://policies.google.com/technologies/partner-sites" rel="noopener">bu sayfaya</a> bakabilirsiniz.</p>` : ''}
 
 <h2>8. Saklama süreleri</h2>
 <ul>
@@ -279,9 +278,7 @@ function page({ title, path, body }) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-${ADSENSE_SCRIPT}
-${FUNDING_CHOICES_SCRIPT}
-<meta name="color-scheme" content="light dark" />
+${AD_HEAD_TAGS}<meta name="color-scheme" content="light dark" />
 <title>${title} · ${APP_NAME}</title>
 <meta name="description" content="${APP_NAME} ${title}" />
 <link rel="icon" type="image/png" href="/favicon.png" />

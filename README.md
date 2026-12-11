@@ -152,6 +152,12 @@ Ana serviste `ADMIN_SECRET_KEY` tanımlı değilse yönetim API'si erişilemez o
 
 Ücretsiz planda servisler 15 dakika boşta kalınca uyur; panel ilk istekte ana servisi uyandırır (~1 dakika).
 
+### Android uygulaması (Google Play)
+
+Uygulama Play Store'a **Trusted Web Activity (TWA)** olarak çıkar: paket adı `com.tuvaletimnerede.app`, içerik bu siteden
+gelir. Adım adım paketleme, imza parmak izleri (`ANDROID_CERT_FINGERPRINTS` → `/.well-known/assetlinks.json`) ve zorunlu
+güncelleme (yönetim paneli → **Uygulama**) için: [docs/android.md](docs/android.md).
+
 ### Hizmet Şartları ve Gizlilik Politikası
 
 Sunucu iki herkese açık sayfa üretir (JavaScript gerektirmeyen düz HTML, açık/koyu tema): **`/hizmet-sartlari`** ve **`/gizlilik-politikasi`** (kısa adresler `/terms`, `/privacy` yönlendirir). Metin `server/legal.js` içindedir; değiştirildiğinde `LEGAL_VERSION` güncellenmelidir. İletişim adresi `CONTACT_EMAIL` (yoksa `MAIL_FROM`).
@@ -406,12 +412,11 @@ Harita OpenStreetMap'in standart görünümünü kullanır (`tile.openstreetmap.
 
 **Content-Security-Policy** yalnızca kullanılan kaynaklara izin verir: kendi kökeni, Google Fonts, harita karoları (Esri, yedek OpenStreetMap France), Cloudinary ve Google profil fotoğrafları, yaya rota servisleri (`routing.openstreetmap.de`, `router.project-osrm.org`). `index.html`'deki satır içi tema betiği açılışta hesaplanan SHA-256 hash'iyle izinlidir (`unsafe-inline` / `unsafe-eval` yok). Google ile giriş tam sayfa yönlendirmeyle çalıştığı için ek izin gerekmez. JSON yanıtları `default-src 'none'` taşır.
 
-**Google AdSense:** betik (`ca-pub-2901668175171580`) kullanıcı sayfalarının `<head>` kısmında — `index.html` ve sunucuda
-üretilen Gizlilik Politikası / Hizmet Şartları sayfaları (etiket: `server/adsense.js`); yönetim panelinde yok. CSP, AdSense'in
-betik, reklam çerçevesi (`frame-src`), görsel ve ölçüm adreslerine izin verir (yalnızca Google alan adlarının alt alan
-jokerleri; tek başına `*` ya da `https:` yok). Gizlilik Politikası reklam çerezlerini ve Google Reklam Ayarları bağlantısını içerir.
-Aynı sayfalarda Google çerez onayı (Funding Choices) betiği de var; satır içi kısmı CSP hash'iyle izinli olduğu için metni
-`index.html` ve `server/adsense.js`'te birebir aynı olmalı (`server/test/adsense.test.js` denetler).
+**Google AdSense: şu an kapalı** (`server/adsense.js` → `ADS_ENABLED = false`). Hiçbir sayfada reklam betiği yok, CSP reklam
+adreslerine izin vermez (`frame-src 'none'`), Gizlilik Politikası reklamdan söz etmez. Yeniden açmak için: `ADS_ENABLED = true`
+yapın ve `ADSENSE_SCRIPT` ile `FUNDING_CHOICES_SCRIPT`'i `index.html`'in `<head>` kısmına birebir aynı metinle geri ekleyin
+(hukuki sayfalar ve CSP kendiliğinden uyar; `server/test/adsense.test.js` ikisinin uyuştuğunu denetler). Not: AdSense,
+`workers.dev` gibi paylaşılan adresleri genelde onaylamaz; kendi alan adı gerekir.
 
 ### Hata yanıtları
 

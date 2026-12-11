@@ -5,7 +5,7 @@
  *
  * Bağlamalar (wrangler.toml): DB = D1 veritabanı, PHOTOS = R2 deposu (mekan/profil fotoğrafları).
  * Gizli değerler (Cloudflare panelinde Settings → Variables and Secrets) process.env'e gelir: AUTH_SECRET,
- * ADMIN_SECRET_KEY, GOOGLE_CLIENT_ID/SECRET, BREVO_API_KEY, MAIL_FROM, CONTACT_EMAIL, APP_URL …
+ * ADMIN_SECRET_KEY, GOOGLE_CLIENT_ID/SECRET, BREVO_API_KEY, MAIL_FROM, CONTACT_EMAIL, APP_URL, ANDROID_CERT_FINGERPRINTS …
  *
  * Express uygulaması ilk istekte kurulur (Workers'ta modül yüklenirken veritabanına erişilemez) ve yalıtım (isolate)
  * yaşadıkça yeniden kullanılır.
@@ -21,6 +21,7 @@ import { legalContact } from '../server/legal.js';
 import { errorHandler } from '../server/security.js';
 import { EXAMPLE_ADMIN_KEY, EXAMPLE_SECRET } from '../server/secret.js';
 import { createDeviceStore } from '../server/devices.js';
+import { parseFingerprints } from '../server/android.js';
 
 const PORT = 8787;
 
@@ -53,6 +54,7 @@ async function init() {
     google: googleConfig(process.env),
     secret,
     adminKey,
+    androidFingerprints: parseFingerprints(process.env.ANDROID_CERT_FINGERPRINTS),
   });
   app.set('trust proxy', true);
   return app;
