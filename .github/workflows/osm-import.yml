@@ -1,0 +1,46 @@
+# Türkiye geneli OSM mekanlarını (AVM, Starbucks, umumi tuvalet, seyreltilmiş camiler) indirip server/osm-places.json'u
+# günceller ve çalıştığı dala işler. Elle çalıştırılır: GitHub → Actions → "OSM mekanları" → Run workflow.
+# Cloudflare dağıtımı dosya değişince D1'i eşitler ve statik listeyi yeniden üretir (scripts/d1-sync.mjs, osm-static.mjs).
+name: OSM mekanları
+
+on:
+  workflow_dispatch:
+    inputs:
+      cami_km:
+        description: 'Cami seyreltme karesi (km): her karede en fazla bir cami; 0 = hepsi'
+        required: true
+        default: '1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: OpenStreetMap'ten içe aktar
+        env:
+          CAMI_KM: ${{ inputs.cami_km }}
+        run: |
+          [[ "$CAMI_KM" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "Geçersiz cami_km: $CAMI_KM"; exit 1; }
+          node scripts/import-osm-places.mjs .osm-cache "--cami-km=$CAMI_KM"
+      - name: Özet
+        run: |
+          node -e "const h=JSON.parse(require('fs').readFileSync('server/osm-places.json','utf8'));console.log(JSON.stringify(h.stats,null,2))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Dala işle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server/osm-places.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "veri(osm): Türkiye geneli mekanlar güncellendi (cami karesi ${{ inputs.cami_km }} km)"
+          git push

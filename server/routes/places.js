@@ -25,7 +25,7 @@ function toiletTypeOf(base, votes) {
 }
 
 /** İstemciye giden atıf (görsel adresi /api/places/:id/photo yönlendirmesinde kalır) */
-function creditJson(raw) {
+export function creditJson(raw) {
   const c = photoCredit(raw);
   return c ? { author: c.author ?? null, license: c.license, licenseUrl: c.licenseUrl ?? null, page: c.page } : null;
 }
@@ -152,13 +152,52 @@ async function plainRows(db) {
   return out;
 }
 
+/** Düz OSM satırının kompakt biçimi (istemci src/lib/compactPlaces.ts; statik dosya scripts/osm-static.mjs) */
+export const compactRow = (p) => [p.id, p.name, p.category, p.province, p.district, p.lat, p.lng, creditJson(p.photo_credit)];
+
+/**
+ * Düz olmayan OSM kaydı (yönetici düzenlemiş/kapatmış/fotoğraf eklemiş): isPlainOsm'in tersi + ad/konum düzenlemesi
+ * (updated_at). migrations/0003'teki kısmi indeksle aynı koşul: D1'de bütün OSM satırları taranmaz.
+ */
+const OSM_CHANGED = `source = 'osm' AND (closed_at IS NOT NULL OR photo_file IS NOT NULL OR address IS NOT NULL OR hours IS NOT NULL
+  OR accessible != 0 OR baby_changing != 0 OR toilet_type IS NOT NULL OR public_access IS NOT NULL OR updated_at != created_at)`;
+
+/**
+ * Statik OSM dosyası kipinde (Cloudflare) okunan mekanlar: OSM dışı olanlar, düzenlenmiş OSM kayıtları ve
+ * oy/bildirim/favori almış OSM kayıtları. On binlerce düz OSM satırı veritabanından hiç okunmaz.
+ */
+const specialCache = new WeakMap();
+async function specialRows(db, voteIds) {
+  const version = await db.placesVersion?.();
+  const hit = specialCache.get(db);
+  let base = hit?.version === version && version !== undefined ? hit.rows : null;
+  if (!base) {
+    // source < / > 'osm': indeksli aralık (!= tüm tabloyu tarar); INDEXED BY: OSM satırları kısmi indeksten okunur
+    base = await db.all(
+      `SELECT * FROM places WHERE source < 'osm' UNION ALL SELECT * FROM places WHERE source > 'osm'
+       UNION ALL SELECT * FROM places INDEXED BY places_osm_changed WHERE ${OSM_CHANGED}`,
+    );
+    if (version !== undefined) specialCache.set(db, { version, rows: base });
+  }
+  const have = new Set(base.map((p) => p.id));
+  const extra = [...voteIds].filter((id) => !have.has(id));
+  const rows = base.slice();
+  // Oy/bildirim/favori almış düz OSM kayıtları: kimlikle (birincil anahtar) okunur
+  for (let i = 0; i < extra.length; i += 90) {
+    const part = extra.slice(i, i + 90);
+    rows.push(...(await db.all(`SELECT * FROM places WHERE id IN (${part.map(() => '?').join(',')})`, part)));
+  }
+  return rows.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
  * Mekan listesi.
  * - Varsayılan: tam nesne dizisi — düz OSM kayıtları (on binlerce) yalnızca oy/bildirim/favori almışlarsa dahil.
  * - compact: { fields, defaults, places, rowsJson } — rowsJson tüm düz OSM satırları (JSON metni); places'taki tam
  *   nesneler aynı kimlikli satırın yerine geçer (oy almış OSM mekanı vb.). defaults: tür başına boş istatistik ve durum.
  */
-export async function listPlaces(db, userId, { includeClosed = false, compact = false } = {}) {
+export async function listPlaces(db, userId, { includeClosed = false, compact = false, staticRows = null } = {}) {
+  if (compact && staticRows) return listWithStaticRows(db, userId, { includeClosed, staticRows });
   // Turso'da her sorgu bir ağ isteği: hepsi paralel
   const [allRows, plain, voteRows, reportRows, favRows] = await Promise.all([
     placeRows(db),
@@ -183,6 +222,41 @@ export async function listPlaces(db, userId, { includeClosed = false, compact = 
   };
 }
 
+/**
+ * Kompakt liste, düz OSM satırları statik dosyadan (staticRows: { url, version }, bkz. scripts/osm-static.mjs):
+ * yanıtta satırlar yerine rowsUrl ve hidden (dosyada olup gösterilmeyecek kimlikler: silinmiş/kapalı OSM kayıtları).
+ */
+async function listWithStaticRows(db, userId, { includeClosed, staticRows }) {
+  const [voteRows, reportRows, favRows, removed] = await Promise.all([
+    db.all('SELECT * FROM votes'),
+    db.all('SELECT * FROM status_reports WHERE created_at >= ? AND resolved_at IS NULL', [since()]),
+    userId ? db.all('SELECT place_id FROM favorites WHERE user_id = ?', [userId]) : [],
+    db.all("SELECT id FROM seed_removed WHERE id LIKE 'osm-%'"),
+  ]);
+  const votes = group(voteRows);
+  const reports = group(reportRows);
+  const favs = new Set(favRows.map((f) => f.place_id));
+  const rows = await specialRows(db, new Set([...votes.keys(), ...reports.keys(), ...favs]));
+  const hidden = removed.map((r) => r.id);
+  const places = [];
+  for (const p of rows) {
+    if (p.closed_at && !includeClosed) {
+      if (p.source === 'osm') hidden.push(p.id);
+      continue;
+    }
+    places.push(placeJson(p, votes.get(p.id) ?? [], reports.get(p.id) ?? [], userId, favs.has(p.id)));
+  }
+  return {
+    fields: COMPACT_FIELDS,
+    defaults: { stats: Object.fromEntries(CATEGORIES.map((c) => [c, computeStats(c, [])])), status: computeStatus([]) },
+    places,
+    hidden,
+    rowsUrl: staticRows.url,
+    rowsJson: null,
+    rowsVersion: await db.placesVersion?.(), // dosya sürümü rowsUrl'de (ETag'in özetine girer)
+  };
+}
+
 // Sunucu her açıldığında places sürüm sayacı sıfırlanır: ETag'ler açılışlar arasında karışmasın
 // (ilk kullanımda üretilir: Cloudflare Workers'ta modül yüklenirken rastgele değer üretilemez)
 let bootId = null;
@@ -201,6 +275,7 @@ export function sendCompact(req, res, { rowsJson, rowsVersion, ...rest }) {
   res.set({ ETag: etag, 'Cache-Control': 'private, no-cache' });
   if (rowsVersion !== undefined && req.get('If-None-Match') === etag) return res.status(304).end();
   res.type('json');
+  if (rowsJson === null) return res.end(head); // statik dosya kipi: satırlar rowsUrl'de
   res.write(`${head.slice(0, -1)},"rows":`);
   res.write(rowsJson);
   res.end('}');
@@ -256,7 +331,8 @@ export function parseVote(body) {
   };
 }
 
-export function placeRoutes(db, writeLimit, photos) {
+/** osmStatic: () => { url, version } | null — statik OSM dosyası (Cloudflare), yoksa satırlar veritabanından */
+export function placeRoutes(db, writeLimit, photos, osmStatic = () => null) {
   const r = asyncRouter();
   r.param('id', placeIdParam);
   // Kalıcı kapalı mekanlar herkese açık uçlarda yok sayılır
@@ -264,7 +340,7 @@ export function placeRoutes(db, writeLimit, photos) {
 
   // ?compact=1: on binlerce OSM mekanı dahil küçük biçim (istemci bunu kullanır); parametresiz: düz OSM kayıtları hariç tam dizi
   r.get('/', async (req, res) => {
-    if (req.query.compact === '1') return sendCompact(req, res, await listPlaces(db, req.user?.id, { compact: true }));
+    if (req.query.compact === '1') return sendCompact(req, res, await listPlaces(db, req.user?.id, { compact: true, staticRows: osmStatic() }));
     res.json(await listPlaces(db, req.user?.id));
   });
 

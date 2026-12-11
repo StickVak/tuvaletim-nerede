@@ -19,7 +19,7 @@ const adminPlace = (db, id) => getPlace(db, id, null, { includeClosed: true });
  * Yönetim API'si (yalnızca X-Admin-Key ile; bkz. requireAdminKey). Arayüzü ayrı admin/ servisindedir.
  * photos / avatars: createPhotoStore() — Cloudinary ya da yerel disk.
  */
-export function adminRoutes(db, { photos, avatars }) {
+export function adminRoutes(db, { photos, avatars, osmStatic = () => null }) {
   const r = asyncRouter();
   // :id hem metin (mekan/başvuru) hem sayı (oy, kullanıcı, bildirim) olabilir: ikisini de kapsayan biçim denetimi
   r.param('id', (_req, res, next, v) => (PLACE_ID_RE.test(v) ? next() : res.status(400).json({ error: 'Geçersiz kimlik.' })));
@@ -216,8 +216,20 @@ export function adminRoutes(db, { photos, avatars }) {
 
   // ---------------------------------------------------------------- mekanlar
   r.get('/places', async (req, res) => {
-    if (req.query.compact === '1') return sendCompact(req, res, await listPlaces(db, null, { includeClosed: true, compact: true }));
+    if (req.query.compact === '1') {
+      // Statik OSM dosyası panelin kökeninde yok: satırlar ana API'nin yönetim ucundan (/api/admin/osm-rows/…) okunur
+      const s = osmStatic();
+      const staticRows = s && { ...s, url: `/api/admin/osm-rows/${s.version}` };
+      return sendCompact(req, res, await listPlaces(db, null, { includeClosed: true, compact: true, staticRows }));
+    }
     res.json(await listPlaces(db, null, { includeClosed: true }));
+  });
+
+  /** Statik OSM satır dosyası (yalnızca panel için; kullanıcılar dosyayı doğrudan statik olarak indirir) */
+  r.get('/osm-rows/:version', async (req, res) => {
+    const s = osmStatic();
+    if (!s || req.params.version !== s.version || !s.read) return res.status(404).json({ error: 'Bulunamadı.' });
+    res.set('Cache-Control', 'private, max-age=86400').type('json').send(await s.read());
   });
 
   r.post('/places', async (req, res) => {

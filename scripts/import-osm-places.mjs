@@ -1,16 +1,23 @@
 /**
- * Türkiye'deki tüm camileri, AVM'leri ve zincir kafeleri OpenStreetMap'ten içe aktarır → server/osm-places.json
+ * Türkiye geneli AVM'leri, Starbucks şubelerini, umumi (belediye) tuvaletleri ve seyreltilmiş camileri OpenStreetMap'ten
+ * içe aktarır → server/osm-places.json (GitHub Actions: .github/workflows/osm-import.yml)
  *
- *   NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs [önbellek-klasörü]
+ *   NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs [önbellek-klasörü] [--cami-km=1]
+ *
+ * Camiler (on binlerce) seyreltilir: --cami-km kenarlı kare ızgarada her karede en fazla bir cami kalır (varsayılan
+ * 1 km); karedeki en belirgin cami seçilir (adı, fotoğrafı, bina olarak çizilmiş olması). Böylece şehirde her yerden
+ * ~1 km içinde bir cami bulunur ama her mahalle mescidi listelenmez. Çıktı başlığındaki stats.camiByKm farklı kare
+ * boyutlarında kaç cami kalacağını gösterir.
  *
  * Adımlar (her biri önbellek klasörüne yazılır; dosya varsa yeniden indirilmez — tazelemek için klasörü silin):
- *   1. pois.json   Overpass: amenity=place_of_worship + religion=muslim, shop=mall (Türkiye sınırı içinde)
+ *   1. pois.json   Overpass: amenity=place_of_worship + religion=muslim, shop=mall, amenity=toilets, Starbucks (Türkiye)
  *   2. il.json / ilce.json   Overpass: her il (admin_level=4) / ilçe (admin_level=6) sınırının içindeki kayıtlar
  *   3. wikidata.json   Wikidata P18 görseli — yalnızca öğe gerçekten cami / AVM ise (yanlış bağlantılı görsel girmesin)
  *   4. commons.json   Wikimedia Commons: küçük resim adresi + yazar + lisans (atıf için)
  *
- * Eleme: harabe/terk edilmiş/özel erişimli kayıtlar, adı olmayan AVM'ler (çoğu pasaj/çarşı), seed-places.json'da zaten
- * olan OSM nesneleri, aynı caminin hem nokta hem alan olarak çizilmiş kopyaları (30 m).
+ * Eleme: harabe/terk edilmiş/özel erişimli kayıtlar, adı olmayan AVM'ler (çoğu pasaj/çarşı), yalnızca müşteriye açık
+ * tuvaletler, seed-places.json'da zaten olan ya da seed'deki aynı türden bir mekana çok yakın kayıtlar, aynı caminin hem
+ * nokta hem alan olarak çizilmiş kopyaları (30 m).
  * Veri © OpenStreetMap katkıcıları (ODbL); görseller Wikimedia Commons'taki özgür lisanslarıyla.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -18,17 +25,21 @@ import { join } from 'node:path';
 import { findDistrict, findProvince, trKey } from '../server/turkey.js';
 import { chainOf, sameKind } from '../server/cafeChains.js';
 
-const cache = process.argv[2] ?? '.osm-cache';
+const cache = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '.osm-cache';
+const CAMI_KM = Number(process.argv.find((a) => a.startsWith('--cami-km='))?.split('=')[1] ?? 1);
+if (!(CAMI_KM >= 0)) throw new Error('--cami-km 0 ya da pozitif olmalı (0: seyreltme yok)');
 mkdirSync(cache, { recursive: true });
 const OUT = new URL('../server/osm-places.json', import.meta.url);
 const SEED = new URL('../server/seed-places.json', import.meta.url);
-const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const UA = 'osm-poi-import/1.0';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const TR = 'area["ISO3166-1"="TR"][admin_level=2]->.tr;';
-const SELECT = (a) => `nwr${a}["amenity"="place_of_worship"]["religion"="muslim"];nwr${a}["shop"="mall"];`;
-const CAFE = (a) => `nwr${a}["amenity"="cafe"];`;
+// Starbucks: ad/marka/marka Wikidata'sı (Q37158); cafeChains.js ayrıca doğrular
+const SELECT = (a) =>
+  `nwr${a}["amenity"="place_of_worship"]["religion"="muslim"];nwr${a}["shop"="mall"];nwr${a}["amenity"="toilets"];` +
+  `nwr${a}["amenity"="cafe"][~"^(name|brand|brand:wikidata|name:en)$"~"starbucks|Q37158",i];`;
 const membership = (level, select = SELECT) =>
   `[out:json][timeout:1500];${TR}rel(area.tr)["boundary"="administrative"]["admin_level"="${level}"];map_to_area->.ds;` +
   `foreach.ds->.d(.d out tags;(${select('(area.d)')});out ids;);`;
@@ -74,13 +85,19 @@ function areaNames(data) {
 const pois = await cached('pois.json', () => overpass(`[out:json][timeout:900];${TR}(${SELECT('(area.tr)')});out center tags;`));
 const il = await cached('il.json', () => overpass(membership(4)).then(areaNames));
 const ilce = await cached('ilce.json', () => overpass(membership(6)).then(areaNames));
-// Zincir kafeler: tüm OSM kafeleri indirilir, derlemede yalnızca bilinen zincirler (scripts/cafe-chains.mjs) kalır
-const cafes = await cached('cafes.json', () => overpass(`[out:json][timeout:900];${TR}(${CAFE('(area.tr)')});out center tags;`));
-const ilCafe = await cached('il-cafes.json', () => overpass(membership(4, CAFE)).then(areaNames));
-const ilceCafe = await cached('ilce-cafes.json', () => overpass(membership(6, CAFE)).then(areaNames));
+
+/** OSM etiketleri → uygulamadaki tür (cami | avm | kafe | belediye) ya da null (alınmaz) */
+function kindOf(t) {
+  if (t.amenity === 'place_of_worship') return 'cami';
+  if (t.shop === 'mall') return 'avm';
+  if (t.amenity === 'cafe') return chainOf(t) === 'Starbucks' ? 'kafe' : null;
+  if (t.amenity === 'toilets') return 'belediye';
+  return null;
+}
 
 const wikidata = await cached('wikidata.json', async () => {
-  const ids = [...new Set(pois.elements.map((e) => e.tags?.wikidata).filter((q) => /^Q\d+$/.test(q ?? '')))];
+  // Fotoğraf yalnızca cami ve AVM'lere (kafe şubesi ve tuvalet için Commons görseli genelde markanın/başka yerin)
+  const ids = [...new Set(pois.elements.filter((e) => kindOf(e.tags ?? {}) === 'cami' || kindOf(e.tags ?? {}) === 'avm').map((e) => e.tags?.wikidata).filter((q) => /^Q\d+$/.test(q ?? '')))];
   const out = {};
   // cami (Q32815), AVM (Q11315), alışveriş merkezi türleri (Q31855, Q1028181)
   const CLASSES = 'wd:Q32815 wd:Q11315 wd:Q31855 wd:Q1028181';
@@ -107,6 +124,7 @@ const wikidata = await cached('wikidata.json', async () => {
 });
 
 const fileOf = (t) => {
+  if (kindOf(t) !== 'cami' && kindOf(t) !== 'avm') return null;
   if (t.wikidata && wikidata[t.wikidata]) return wikidata[t.wikidata];
   const c = t.wikimedia_commons;
   return c && /^File:/i.test(c) ? c.replace(/^File:/i, '').replace(/_/g, ' ') : null;
@@ -148,7 +166,9 @@ const commons = await cached('commons.json', async () => {
 const seedOsm = new Set(JSON.parse(readFileSync(SEED, 'utf8')).filter((p) => p.osm).map((p) => `${p.osm.type[0]}${p.osm.id}`));
 const unusable = (t) =>
   t.ruins === 'yes' || t.building === 'ruins' || t.historic === 'ruins' || t.abandoned === 'yes' || t.disused === 'yes' ||
-  ['private', 'no'].includes(t.access) || Object.keys(t).some((k) => /^(abandoned|disused|was|razed|demolished):/.test(k));
+  ['private', 'no'].includes(t.access) || Object.keys(t).some((k) => /^(abandoned|disused|was|razed|demolished):/.test(k)) ||
+  // tuvalet: yalnızca müşterilere / izinle açık olanlar umumi değildir
+  (t.amenity === 'toilets' && ['customers', 'permit', 'permissive_customers'].includes(t.access));
 
 /** OSM ilçe sınırının adı → listedeki ilçe ("Bolu" ilçesi = merkez ilçe, listede "Merkez") */
 function districtOf(province, name) {
@@ -159,31 +179,33 @@ function districtOf(province, name) {
   return null;
 }
 
-const chainCafes = cafes.elements.filter((e) => chainOf(e.tags ?? {}));
-const stats = { total: pois.elements.length + chainCafes.length, unusable: 0, unnamedMall: 0, seed: 0, noProvince: 0, duplicate: 0, noDistrict: 0, photos: 0 };
+const stats = { total: pois.elements.length, otherCafe: 0, unusable: 0, unnamedMall: 0, seed: 0, noProvince: 0, duplicate: 0, nearSeed: 0, noDistrict: 0, photos: 0 };
+const DEFAULT_NAME = { cami: 'Cami', kafe: 'Starbucks', belediye: 'Umumi Tuvalet' };
 const candidates = [];
-for (const e of [...pois.elements, ...chainCafes]) {
+for (const e of pois.elements) {
   const t = e.tags ?? {};
   const key = `${e.type[0]}${e.id}`;
-  const cafe = t.amenity === 'cafe';
-  const category = cafe ? 'kafe' : t.shop === 'mall' ? 'avm' : 'cami';
-  const name = (t['name:tr'] || t.name || (cafe ? chainOf(t) : '')).replace(/\s+/g, ' ').trim().slice(0, 60);
+  const category = kindOf(t);
+  if (!category) { stats.otherCafe++; continue; }
+  const cafe = category === 'kafe';
+  const name = (cafe ? 'Starbucks' : t['name:tr'] || t.name || DEFAULT_NAME[category] || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   const lat = e.lat ?? e.center?.lat;
   const lng = e.lon ?? e.center?.lon;
   if (unusable(t)) { stats.unusable++; continue; }
-  if (category === 'avm' && !name) { stats.unnamedMall++; continue; }
+  if (category === 'avm' && !(t['name:tr'] || t.name)) { stats.unnamedMall++; continue; }
   if (seedOsm.has(key)) { stats.seed++; continue; }
-  const province = findProvince((cafe ? ilCafe : il)[key]);
+  const province = findProvince(il[key]);
   if (!province || lat == null) { stats.noProvince++; continue; }
-  const district = districtOf(province, (cafe ? ilceCafe : ilce)[key]);
+  const district = districtOf(province, ilce[key]);
   if (!district) stats.noDistrict++;
   // Kafelere fotoğraf yok: Commons'ta şubenin değil markanın görseli var
-  const c = cafe ? null : commons[fileOf(t)];
+  const c = commons[fileOf(t)];
   const photo = c ? { ...c, url: c.url.split('?')[0] } : null;
   candidates.push({
-    id: `osm-${key}`, name: name || 'Cami', category, chain: cafe ? chainOf(t) : null, province: province.il, district,
+    id: `osm-${key}`, name, category, chain: cafe ? 'Starbucks' : null, province: province.il, district,
     lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, photo,
-    quality: (name ? 4 : 0) + (photo ? 2 : 0) + (e.type === 'node' ? 0 : 1),
+    // belirgin cami: adı, fotoğrafı (Wikidata/Commons), bina olarak çizilmiş olması, tarihi/Wikipedia kaydı
+    quality: (t['name:tr'] || t.name ? 4 : 0) + (photo ? 3 : 0) + (e.type === 'node' ? 0 : 1) + (t.wikipedia || t.wikidata || t.historic ? 2 : 0),
   });
 }
 
@@ -229,13 +251,43 @@ for (const p of candidates.sort((a, b) => b.quality - a.quality || a.id.localeCo
   if (p.photo) stats.photos++;
 }
 
+// Seed'de (İzmir başlangıç verisi) aynı türden bir mekana çok yakın OSM kayıtları: aynı yer, eklenmez
+const seedPlaces = JSON.parse(readFileSync(SEED, 'utf8'));
+const RADIUS = { avm: 150, cami: 40, kafe: 40, belediye: 30 };
+const afterSeed = kept.filter((p) => {
+  const dup = seedPlaces.some((q) => sameKind(p, q) && meters(p, q) <= (RADIUS[p.category] ?? 40));
+  if (dup) stats.nearSeed++;
+  return !dup;
+});
+
+/** Camileri seyreltir: km kenarlı karelerde en belirgin bir cami (0: hepsi) */
+function thinMosques(list, km) {
+  if (!km) return list;
+  const step = km / 111.32; // derece (enlem)
+  const best = new Map();
+  for (const p of list) {
+    if (p.category !== 'cami') continue;
+    const k = `${Math.floor(p.lat / step)}:${Math.floor((p.lng * Math.cos((p.lat * Math.PI) / 180)) / step)}`;
+    const cur = best.get(k);
+    if (!cur || p.quality > cur.quality || (p.quality === cur.quality && p.id < cur.id)) best.set(k, p);
+  }
+  const keep = new Set(best.values());
+  return list.filter((p) => p.category !== 'cami' || keep.has(p));
+}
+stats.camiAll = afterSeed.filter((p) => p.category === 'cami').length;
+stats.camiByKm = Object.fromEntries([0.5, 1, 2, 3, 5].map((km) => [km, thinMosques(afterSeed, km).filter((p) => p.category === 'cami').length]));
+const final = thinMosques(afterSeed, CAMI_KM);
+kept.length = 0;
+kept.push(...final);
 kept.sort((a, b) => a.id.localeCompare(b.id));
 const rows = kept.map((p) => JSON.stringify([p.id, p.name, p.category, p.province, p.district, p.lat, p.lng, p.photo]));
+const count = (c) => kept.filter((p) => p.category === c).length;
 const header = {
   source: '© OpenStreetMap katkıcıları (ODbL) — https://www.openstreetmap.org/copyright; fotoğraflar Wikimedia Commons',
   timestamp: pois.osm3s?.timestamp_osm_base ?? null,
+  camiKm: CAMI_KM,
+  stats: { ...stats, written: kept.length, cami: count('cami'), avm: count('avm'), kafe: count('kafe'), belediye: count('belediye') },
   fields: ['id', 'name', 'category', 'province', 'district', 'lat', 'lng', 'photo'],
 };
 writeFileSync(OUT, `${JSON.stringify(header).slice(0, -1)},"rows":[\n${rows.join(',\n')}\n]}\n`);
-const count = (c) => kept.filter((p) => p.category === c).length;
-console.log({ ...stats, written: kept.length, cami: count('cami'), avm: count('avm'), kafe: count('kafe') });
+console.log(header.stats);

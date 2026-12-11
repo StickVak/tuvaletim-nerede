@@ -18,5 +18,7 @@ const headers = admin
       'Content-Security-Policy': appCsp({ scriptHashes: inlineScriptHashes(readFileSync(`${dir}/index.html`, 'utf8')), upgrade: true }),
     };
 const lines = ['/*', ...Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`), '', '/assets/*', '  Cache-Control: public, max-age=31536000, immutable', ''];
+// OSM satır dosyasının adı içerik özetidir (scripts/osm-static.mjs): süresiz önbellek
+if (!admin) lines.push('/osm/*', '  Cache-Control: public, max-age=31536000, immutable', '');
 writeFileSync(`${dir}/_headers`, lines.join('\n'));
 console.log(`[cf] ${dir}/_headers yazıldı (${Object.keys(headers).length} başlık)`);

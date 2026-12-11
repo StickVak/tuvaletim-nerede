@@ -144,6 +144,13 @@ const ADDED_COLUMNS = {
   pending_places: ['province TEXT', 'toilet_type TEXT', 'public_access INTEGER', 'photo_file TEXT'],
 };
 
+/** places sütun göçlerinden sonra kurulan indeksler (migrations/0003_osm_indexes.sql ile aynı) */
+const PLACES_INDEXES = `
+CREATE INDEX IF NOT EXISTS places_source ON places(source);
+CREATE INDEX IF NOT EXISTS places_osm_changed ON places(id) WHERE source = 'osm' AND (closed_at IS NOT NULL OR photo_file IS NOT NULL OR address IS NOT NULL OR hours IS NOT NULL
+  OR accessible != 0 OR baby_changing != 0 OR toilet_type IS NOT NULL OR public_access IS NOT NULL OR updated_at != created_at);
+`;
+
 const norm = (v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 const stmt = (sql, params = []) => ({ sql, args: params.map(norm) });
 /** places tablosunu değiştiren ifade (pending_places ve place_id sütunları eşleşmez) */
@@ -276,6 +283,7 @@ export async function openDb(path, { seedFile, url, authToken } = {}) {
     await client.execute("UPDATE users SET email_verified = 1 WHERE email IS NOT NULL AND created_at >= '2026-11-18T11:50:48Z'");
   }
   await migrateIdentityKeys();
+  await client.executeMultiple(PLACES_INDEXES);
 
   /**
    * İli boş olan eski kayıtlar: ilçe adından il bulunur (aynı ad birden çok ilde varsa kaydın konumuna en yakın il),

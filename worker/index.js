@@ -37,8 +37,26 @@ function requiredSecrets() {
   return { secret, adminKey };
 }
 
+/**
+ * Statik OSM satır dosyası (scripts/osm-static.mjs → dist/osm-manifest.json). Yoksa (ya da SPA yedeği index.html
+ * döndüyse) null: liste satırları veritabanından üretilir.
+ */
+async function loadOsmStatic() {
+  try {
+    const res = await env.ASSETS.fetch(new Request('https://assets.local/osm-manifest.json'));
+    if (!res.ok || !/json/.test(res.headers.get('content-type') ?? '')) return null;
+    const m = await res.json();
+    if (typeof m?.version !== 'string' || typeof m?.url !== 'string') return null;
+    return { version: m.version, url: m.url, read: async () => (await env.ASSETS.fetch(new Request(`https://assets.local${m.url}`))).text() };
+  } catch (e) {
+    console.warn('[osm] manifest okunamadı:', e?.message);
+    return null;
+  }
+}
+
 async function init() {
   const { secret, adminKey } = requiredSecrets();
+  const osmStatic = await loadOsmStatic();
   const mailer = createMailer(process.env);
   if (mailer.configError || mailer.kind === 'console') console.warn(`[mail] e-posta servisi: ${mailer.summary}`);
   if (!env.PHOTOS) console.warn('[foto] PHOTOS (R2) bağlaması yok: fotoğraf yüklemeleri başarısız olur');
@@ -55,6 +73,7 @@ async function init() {
     secret,
     adminKey,
     androidFingerprints: parseFingerprints(process.env.ANDROID_CERT_FINGERPRINTS),
+    osmStatic: () => osmStatic,
   });
   app.set('trust proxy', true);
   return app;

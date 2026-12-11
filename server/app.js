@@ -40,6 +40,8 @@ export async function removeDemoData(db, avatars) {
  * clientIpHeader: gerçek istemci IP'sini taşıyan güvenilir başlık (Render/Cloudflare: "cf-connecting-ip"); yoksa req.ip.
  * secureCookies: çerezler her zaman Secure (üretim/HTTPS). production: HSTS + upgrade-insecure-requests.
  * scriptHashes: index.html satır içi betiklerinin CSP hash'leri (inlineScriptHashes()).
+ * osmStatic: () => { url, version, read } | null — düz OSM satırlarının statik dosyası (Cloudflare; worker/index.js).
+ *   Yoksa kompakt liste satırları veritabanından üretir (Node).
  * androidFingerprints: Play imza sertifikalarının SHA-256 parmak izleri (assetlinks.json; parseFingerprints()).
  * limits: false → hız sınırı yok (testler); nesne → DEFAULT_LIMITS üzerine yazar.
  *
@@ -51,7 +53,7 @@ export async function createApp({
   dbPath, dbUrl, dbAuthToken, dataDir = dbPath ? dirname(dbPath) : '.', cloudinary = null, google = null, db: givenDb = null, bucket = null,
   startup = true,
   secret, seedFile, osmFile = null, adminKey = '', limits = {}, mailer = createMailer(), contactEmail = null,
-  clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [], androidFingerprints = [],
+  clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [], androidFingerprints = [], osmStatic = () => null,
 }) {
   if (adminKey && adminKey.length < MIN_ADMIN_KEY_LENGTH) {
     throw new Error(`ADMIN_SECRET_KEY en az ${MIN_ADMIN_KEY_LENGTH} karakter olmalı.`);
@@ -137,7 +139,7 @@ export async function createApp({
   app.use(requireObjectBody);
   app.use(optionalUser(db, secret));
   app.use('/api/auth', authRoutes(db, secret, { limits: limits_, writeLimit, mailer, google }));
-  app.use('/api/places', placeRoutes(db, writeLimit, photos));
+  app.use('/api/places', placeRoutes(db, writeLimit, photos, osmStatic));
   app.use('/api/favorites', favoriteRoutes(db, writeLimit));
   app.use('/api/pending', pendingRoutes(db, chain(writeLimit, uploadLimit), photos));
   // Profilden şifre kodu: kullanıcı başına (şifre sıfırlama e-posta sınırıyla aynı: saatte 5)
@@ -145,7 +147,7 @@ export async function createApp({
   app.use('/api/profile', profileRoutes(db, { avatars, writeLimit, uploadLimit, codeLimit: profileCodeLimit, secret, mailer }));
   app.use('/api/users', userRoutes(db));
   app.use('/api/avatars', avatarRoutes(avatars));
-  app.use('/api/admin', adminAuthLimit, requireAdminKey(adminKey), adminRoutes(db, { photos, avatars }));
+  app.use('/api/admin', adminAuthLimit, requireAdminKey(adminKey), adminRoutes(db, { photos, avatars, osmStatic }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   /** İsteği yapanın sunucunun gördüğü IP'si (hız sınırı anahtarı) — vekil/trust proxy ayarını doğrulamak için */
   app.get('/api/health/ip', (req, res) => res.set('Cache-Control', 'no-store').json({ ip: req.clientIp }));

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Place } from '../types';
 import { api } from '../api';
-import { expandPlaces, type CompactPlaces } from '../lib/compactPlaces';
+import { expandPlaces, withRows, type CompactPlaces } from '../lib/compactPlaces';
 
 /** Mekan listesi. Kullanıcı değişince (myVote için) yeniden yüklenir. */
 export function usePlaces(userId: number | null) {
@@ -10,8 +10,8 @@ export function usePlaces(userId: number | null) {
 
   const refresh = useCallback(async () => {
     try {
-      // On binlerce OSM camisi/AVM'si: kompakt biçim (yanıt ~10 kat küçük)
-      setPlaces(expandPlaces(await api<CompactPlaces>('/places?compact=1')));
+      // On binlerce OSM camisi/AVM'si: kompakt biçim; Cloudflare'de düz satırlar ayrı statik dosyada (withRows)
+      setPlaces(expandPlaces(await withRows(await api<CompactPlaces>('/places?compact=1'))));
       setError(null);
     } catch (e) {
       setError((e as Error).message);

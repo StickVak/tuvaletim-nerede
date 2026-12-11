@@ -7,7 +7,31 @@ export interface CompactPlaces {
   /** OSM dışı mekanlar ve oy/bildirim/favori almış OSM mekanları: tam nesne (aynı kimlikli satırın yerine geçer) */
   places: Place[];
   /** Düzenlenmemiş OSM kayıtları: [id, name, category, province, district, lat, lng, photoCredit] */
-  rows: [string, string, ToiletCategory, string | null, string | null, number, number, PhotoCredit | null][];
+  rows?: CompactRow[];
+  /** Cloudflare: satırlar yanıtta değil, bu statik dosyada (scripts/osm-static.mjs) — withRows() indirir */
+  rowsUrl?: string;
+  /** Statik dosyada olup gösterilmeyecek kimlikler (silinmiş / kalıcı kapalı OSM kayıtları) */
+  hidden?: string[];
+}
+
+export type CompactRow = [string, string, ToiletCategory, string | null, string | null, number, number, PhotoCredit | null];
+
+// Aynı dosya oturum boyunca bir kez indirilir (adı içerik özetidir, değişmez)
+const rowFiles = new Map<string, Promise<CompactRow[]>>();
+
+/** rowsUrl varsa satırları indirip yanıta ekler (tarayıcı önbelleği dosyayı süresiz tutar) */
+export async function withRows(r: CompactPlaces, fetchImpl: typeof fetch = fetch): Promise<CompactPlaces> {
+  if (r.rows || !r.rowsUrl) return r;
+  const url = r.rowsUrl;
+  if (!rowFiles.has(url)) {
+    const p = fetchImpl(url, { credentials: 'same-origin' }).then(async (res) => {
+      if (!res.ok) throw new Error('Mekan listesi yüklenemedi. Sayfayı yenileyin.');
+      return (await res.json()) as CompactRow[];
+    });
+    rowFiles.set(url, p);
+    p.catch(() => rowFiles.delete(url)); // hata: sonraki denemede yeniden indir
+  }
+  return { ...r, rows: await rowFiles.get(url)! };
 }
 
 export const COMPACT_FIELDS = ['id', 'name', 'category', 'province', 'district', 'lat', 'lng', 'photoCredit'];
@@ -16,9 +40,9 @@ export const COMPACT_FIELDS = ['id', 'name', 'category', 'province', 'district',
 export function expandPlaces(r: CompactPlaces): Place[] {
   if (r.fields.join() !== COMPACT_FIELDS.join()) throw new Error('Mekan listesi biçimi tanınmadı. Sayfayı yenileyin.');
   const out = r.places.slice();
-  const full = new Set(r.places.map((p) => p.id));
-  for (const [id, name, category, province, district, lat, lng, photoCredit] of r.rows) {
-    if (full.has(id)) continue;
+  const skip = new Set([...r.places.map((p) => p.id), ...(r.hidden ?? [])]);
+  for (const [id, name, category, province, district, lat, lng, photoCredit] of r.rows ?? []) {
+    if (skip.has(id)) continue;
     out.push({
       id, name, category, province, district, lat, lng, photoCredit,
       address: null,
