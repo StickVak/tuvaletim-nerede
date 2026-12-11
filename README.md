@@ -279,14 +279,26 @@ node scripts/geocode-seed.mjs > server/seed-places.json          # İzmir
 NODE_USE_ENV_PROXY=1 node scripts/geocode-turkey-seed.mjs        # diğer iller (id ile birleştirir; tekrar çalıştırılabilir)
 ```
 
-### OpenStreetMap içe aktarması (şu an veri yok)
+### Türkiye geneli mekanlar (OpenStreetMap)
 
-Türkiye geneli cami/AVM/zincir kafe verisi kullanıcı isteğiyle kaldırıldı: `server/osm-places.json` yok, sunucu açılışta
-veritabanındaki tüm `source = 'osm'` mekanlarını (oy/favori/bildirimleriyle) siler. Araç yerinde duruyor; yeniden üretmek için:
+`server/osm-places.json`: Türkiye geneli **AVM'ler**, **Starbucks** şubeleri, **umumi (belediye) tuvaletler** ve
+**seyreltilmiş camiler**. Veri © OpenStreetMap katkıcıları (ODbL); cami/AVM fotoğrafları Wikimedia Commons'tan (atıflı).
 
-```bash
-NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache   # server/osm-places.json üretir (zincir listesi: server/cafeChains.js)
-```
+- **Güncelleme:** GitHub → Actions → **OSM mekanları** → *Run workflow* ([`.github/workflows/osm-import.yml`](.github/workflows/osm-import.yml)).
+  İçe aktarma GitHub'ın sunucularında çalışır ve dosyayı seçilen dala işler; `main`'e geldiğinde Cloudflare dağıtımı
+  veritabanını eşitler. Elle: `NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache --cami-km=1`.
+- **Camiler seyreltilir:** `--cami-km` kenarlı karelerde en fazla bir cami (varsayılan 1 km); karedeki en belirgin cami
+  seçilir (adı, fotoğrafı, bina olarak çizilmiş, Wikipedia/tarihi kaydı). Dosya başlığındaki `stats.camiByKm` 0,5/1/2/3/5 km
+  için kaç cami kalacağını gösterir. `0` = hepsi.
+- **Tuvaletler:** `amenity=toilets`; yalnızca müşteriye/izinle açık olanlar ve özel olanlar alınmaz. Tür: *Belediye*.
+- **Kafeler:** yalnızca Starbucks (marka Wikidata Q37158 ya da adı).
+- Seed'deki (İzmir) aynı mekanlar ve aynı türden çok yakın kopyalar elenir.
+
+**Cloudflare'de ölçeklenme:** on binlerce düz OSM satırı veritabanından okunmaz. Derlemede `scripts/osm-static.mjs` bunları
+`dist/osm/places-<özet>.json` statik dosyasına yazar (Worker/D1 kotası harcamaz, tarayıcı süresiz önbellekler); API
+(`/api/places?compact=1`) yalnızca OSM dışı mekanları, düzenlenmiş/oy almış OSM kayıtlarını ve gizlenen kimlikleri
+(`hidden`: silinmiş/kalıcı kapalı) gönderir, dosya adresi `rowsUrl`'dedir. D1'deki kopya her dağıtımda değil, yalnızca
+dosya değiştiğinde eşitlenir (`scripts/d1-sync.mjs`, özet `settings.osm_hash`); yöneticinin düzenledikleri ezilmez.
 
 Ölçeklenme altyapısı (on binlerce mekan için) yerinde kalır:
 - Liste ölçeklenmesi: istemci `GET /api/places?compact=1` kullanır (düz OSM kayıtları dizi satırı, ~4,5 MB → sıkıştırılmış ~1 MB);

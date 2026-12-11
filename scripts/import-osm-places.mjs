@@ -31,7 +31,11 @@ if (!(CAMI_KM >= 0)) throw new Error('--cami-km 0 ya da pozitif olmalı (0: seyr
 mkdirSync(cache, { recursive: true });
 const OUT = new URL('../server/osm-places.json', import.meta.url);
 const SEED = new URL('../server/seed-places.json', import.meta.url);
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
+const ROUNDS = 6; // sunucular meşgulse (502/504/429) artan beklemeyle yeniden denenir
 const UA = 'osm-poi-import/1.0';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,18 +58,31 @@ async function cached(name, load) {
 
 /** valid: sonucu kabul et; değilse sıradaki sunucu (alan veritabanı eski bir sunucu hata vermeden boş döner) */
 async function overpass(query, valid = (d) => d.elements.length > 0) {
-  for (const url of OVERPASS) {
-    try {
-      const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(1_700_000) });
-      if (r.ok) {
-        const data = await r.json();
+  for (let round = 1; round <= ROUNDS; round++) {
+    for (const url of OVERPASS) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(1_700_000) });
+        const text = await r.text();
+        if (!r.ok) {
+          console.warn(`[overpass] ${url} → ${r.status} ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 160)}`);
+          continue;
+        }
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          console.warn(`[overpass] ${url} → JSON değil: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 160)}`);
+          continue;
+        }
         if (valid(data)) return data;
         console.warn(`[overpass] ${url} → boş sonuç (alan veritabanı: ${data.osm3s?.timestamp_areas_base ?? '?'})`);
-        continue;
+      } catch (e) {
+        console.warn(`[overpass] ${url} → ${e.message}`);
       }
-      console.warn(`[overpass] ${url} → ${r.status}`);
-    } catch (e) {
-      console.warn(`[overpass] ${url} → ${e.message}`);
+    }
+    if (round < ROUNDS) {
+      console.warn(`[overpass] tüm sunucular meşgul; ${round} dk sonra yeniden denenecek (${round}/${ROUNDS})`);
+      await sleep(round * 60_000);
     }
   }
   throw new Error('Overpass sunucularına ulaşılamadı');
