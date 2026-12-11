@@ -1,6 +1,4 @@
-import { existsSync } from 'node:fs';
 import { PASSWORD_LENGTH, PASSWORD_MAX, cleanText, intIdParam, optionalText, validPassword } from '../validate.js';
-import { join } from 'node:path';
 import { asyncRouter } from '../async.js';
 import { hashPassword, publicUser, requireUser, verifyPassword } from '../auth.js';
 import { contributionsOf } from './places.js';
@@ -11,7 +9,6 @@ import { RESET_INVALID, deliveryFailure } from './auth.js';
 import { USERNAME_INVALID, USERNAME_RE, conflictFromDbError, identityConflict, usernameKey } from '../identity.js';
 
 const AVATAR_FILE_RE = /^\d+-[a-f0-9]+\.(jpg|png|webp|gif)$/;
-const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
 
 /** Şifresiz hesap: yalnızca Google ile açılmış (şifre özeti "oauth$…" yer tutucusu, scrypt değil) */
 const hasPassword = (u) => String(u.password_hash ?? '').startsWith('scrypt$');
@@ -233,14 +230,13 @@ export function userRoutes(db) {
   return r;
 }
 
-/** Yerel avatar dosyaları: yalnızca bilinen ad kalıbı, nosniff */
-export function avatarRoutes(avatarDir) {
+/** Yerel (ya da R2'deki) avatar dosyaları: yalnızca bilinen ad kalıbı, nosniff. avatars: createPhotoStore() */
+export function avatarRoutes(avatars) {
   const r = asyncRouter();
-  r.get('/:file', (req, res) => {
+  r.get('/:file', async (req, res) => {
     const file = req.params.file;
-    if (!AVATAR_FILE_RE.test(file) || !existsSync(join(avatarDir, file))) return res.status(404).json({ error: 'Bulunamadı.' });
-    res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=31536000, immutable' });
-    res.type(MIME[file.split('.').pop()]).sendFile(join(avatarDir, file));
+    if (!AVATAR_FILE_RE.test(file)) return res.status(404).json({ error: 'Bulunamadı.' });
+    await avatars.send(res, file, 'public, max-age=31536000, immutable');
   });
   return r;
 }

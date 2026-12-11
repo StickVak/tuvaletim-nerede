@@ -7,14 +7,21 @@
     "dev": "concurrently -k -n api,web,admin,admin-web -c yellow,cyan,magenta,blue \"node --watch server/index.js\" \"vite --host\" \"node --watch admin/server/index.js\" \"vite --config admin/vite.config.ts\"",
     "build": "tsc -b && vite build",
     "build:admin": "tsc -p admin/tsconfig.json && vite build --config admin/vite.config.ts",
+    "build:cf": "npm run build && node scripts/cf-headers.mjs dist",
+    "build:admin:cf": "npm run build:admin && node scripts/cf-headers.mjs admin/dist --admin",
+    "db:cf": "node scripts/d1-seed.mjs && wrangler d1 migrations apply DB --remote && wrangler d1 execute DB --remote --yes --file .wrangler/d1-seed.sql",
+    "deploy:worker": "npm run build:cf && npm run db:cf && wrangler deploy",
+    "deploy:admin": "npm run build:admin:cf && wrangler deploy -c admin/wrangler.toml",
+    "dev:worker": "npm run build:cf && node scripts/d1-seed.mjs && wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --yes --file .wrangler/d1-seed.sql && wrangler dev",
     "preview": "vite preview --host",
     "start": "node --max-old-space-size=256 server/index.js",
     "start:admin": "node admin/server/index.js",
-    "test": "node --test \"server/test/*.test.js\" \"admin/test/*.test.js\" && node --experimental-strip-types --test src/lib/geo.test.ts src/lib/route.test.ts src/lib/filters.test.ts src/lib/corridor.test.ts src/lib/otp.test.ts src/lib/themeColors.test.ts src/lib/authReturn.test.ts src/lib/turkey.test.ts src/lib/tiles.test.ts src/lib/categories.test.ts src/lib/compactPlaces.test.ts src/lib/clusters.test.ts admin/src/changes.test.ts"
+    "test": "node --test \"server/test/*.test.js\" \"admin/test/*.test.js\" && npm run test:d1 && node --experimental-strip-types --test src/lib/geo.test.ts src/lib/route.test.ts src/lib/filters.test.ts src/lib/corridor.test.ts src/lib/otp.test.ts src/lib/themeColors.test.ts src/lib/authReturn.test.ts src/lib/turkey.test.ts src/lib/tiles.test.ts src/lib/categories.test.ts src/lib/compactPlaces.test.ts src/lib/clusters.test.ts admin/src/changes.test.ts",
+    "test:d1": "node scripts/test-d1.mjs"
   },
   "dependencies": {
     "@libsql/client": "0.18.0",
-    "express": "4.21.2",
+    "express": "5.2.1",
     "leaflet": "1.9.4",
     "lucide-react": "0.468.0",
     "nodemailer": "10.3.1",
@@ -33,7 +40,8 @@
     "postcss": "8.4.49",
     "tailwindcss": "3.4.15",
     "typescript": "5.6.3",
-    "vite": "5.4.11"
+    "vite": "5.4.11",
+    "wrangler": "4.173.1"
   },
   "engines": {
     "node": ">=22.6"

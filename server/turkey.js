@@ -2,9 +2,9 @@
  * Türkiye il / ilçe listesi (81 il, 973 ilçe — src/data/turkiye.json) ve Türkçe harf/büyük-küçük/boşluk farklarına
  * duyarsız eşleştirme. İstemcideki src/lib/turkey.ts aynı veriyi ve aynı trKey kuralını kullanır.
  */
-import { readFileSync } from 'node:fs';
+import turkiye from '../src/data/turkiye.json' with { type: 'json' };
 
-export const PROVINCES = JSON.parse(readFileSync(new URL('../src/data/turkiye.json', import.meta.url), 'utf8'));
+export const PROVINCES = turkiye;
 
 /** "İZMİR", "izmir", " Izmir " → "izmir"; "Çiğli" → "cigli". Karşılaştırma anahtarı (görüntülenmez). */
 export const trKey = (s) =>

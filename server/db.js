@@ -1,4 +1,3 @@
-import { createClient } from '@libsql/client';
 import { resolveLocation } from './turkey.js';
 import { deletePlaces } from './osmPlaces.js';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -161,14 +160,14 @@ export function dbConfig(path, { url, authToken } = {}) {
 }
 
 /**
- * libSQL veritabanını açar: yerel dosya ya da Turso. Şemayı kurar/göç ettirir ve seed dosyasındaki eksik mekanları ekler.
- * API (hepsi async): all, get, run, batch (tek işlemde çoklu yazma), deletePlace, deleteUser, close.
+ * libSQL istemcisinin (ya da aynı arayüzdeki D1 uyarlayıcısının, bkz. server/d1.js) üstüne uygulamanın veritabanı
+ * API'sini kurar. Şemaya dokunmaz. API (hepsi async): all, get, run, batch (tek işlemde çoklu yazma), deletePlace,
+ * deleteUser, placesVersion, close.
+ *
+ * placesVersion: verilmezse süreç içi sayaç (tek süreçli Node sunucusu). Cloudflare'de her yalıtım (isolate) ayrı
+ * bellekte çalıştığından sürüm veritabanındaki tetikleyicinin artırdığı meta satırından okunur.
  */
-export async function openDb(path, { seedFile, url, authToken } = {}) {
-  const config = dbConfig(path, { url, authToken });
-  if (!config.remote) mkdirSync(dirname(path), { recursive: true });
-  const client = createClient({ url: config.url, authToken: config.authToken });
-
+export function connectDb(client, { remote = false, url = null, placesVersion: sharedVersion = null } = {}) {
   // places tablosuna her yazımda artar: mekan listesi önbelleği (routes/places.js) bununla geçersizlenir
   let placesVersion = 0;
   const touch = (sql) => {
@@ -196,6 +195,56 @@ export async function openDb(path, { seedFile, url, authToken } = {}) {
       for (const [sql] of statements) touch(sql);
     }
   };
+
+  /**
+   * Mekanı ve ona bağlı oy/favori/bildirimleri siler (Turso'da yabancı anahtar zinciri bağlantıya özel olduğundan açıkça).
+   * Seed/OSM kaynaklıysa açılıştaki eşitlemenin geri getirmemesi için not edilir. Silinen satır sayısını döner.
+   */
+  async function deletePlace(id) {
+    const r = await batch([
+      ["INSERT OR IGNORE INTO seed_removed (id) SELECT id FROM places WHERE id = ? AND source IN ('seed', 'osm')", [id]],
+      ['DELETE FROM votes WHERE place_id = ?', [id]],
+      ['DELETE FROM favorites WHERE place_id = ?', [id]],
+      ['DELETE FROM status_reports WHERE place_id = ?', [id]],
+      ['DELETE FROM places WHERE id = ?', [id]],
+    ]);
+    return r.at(-1).changes;
+  }
+
+  /** Kullanıcıyı ve oy/favori/bildirimlerini siler; eklediği mekanlar ve başvurular sahipsiz kalır. */
+  async function deleteUser(id, { role = 'user' } = {}) {
+    const r = await batch([
+      ['DELETE FROM votes WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
+      ['DELETE FROM favorites WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
+      ['DELETE FROM status_reports WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
+      ['DELETE FROM trusted_devices WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
+      ['DELETE FROM password_resets WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
+      ['UPDATE places SET added_by = NULL WHERE added_by = ? AND added_by IN (SELECT id FROM users WHERE role = ?)', [id, role]],
+      ['UPDATE pending_places SET user_id = NULL WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
+      ['DELETE FROM users WHERE id = ? AND role = ?', [id, role]],
+    ]);
+    return r.at(-1).changes;
+  }
+
+  return {
+    all, get, run, batch, deletePlace, deleteUser, close: () => client.close?.(), remote, url,
+    placesVersion: sharedVersion ? () => sharedVersion(get) : () => placesVersion,
+    /** Ham istemci (göçler için) */
+    client,
+  };
+}
+
+/**
+ * libSQL veritabanını açar: yerel dosya ya da Turso. Şemayı kurar/göç ettirir ve seed dosyasındaki eksik mekanları ekler.
+ * (Cloudflare D1'de şema migrations/ klasöründen, seed scripts/d1-seed.mjs ile kurulur; bkz. worker/index.js.)
+ */
+export async function openDb(path, { seedFile, url, authToken } = {}) {
+  const config = dbConfig(path, { url, authToken });
+  if (!config.remote) mkdirSync(dirname(path), { recursive: true });
+  const { createClient } = await import('@libsql/client');
+  const client = createClient({ url: config.url, authToken: config.authToken });
+  const api = connectDb(client, { remote: config.remote, url: config.url });
+  const { all, get, batch } = api;
 
   // Şema ve göçler
   if (config.remote === false) await client.execute('PRAGMA foreign_keys = ON');
@@ -276,41 +325,6 @@ export async function openDb(path, { seedFile, url, authToken } = {}) {
       CREATE UNIQUE INDEX IF NOT EXISTS users_google_id ON users(google_id);
     `);
   }
-
-  /**
-   * Mekanı ve ona bağlı oy/favori/bildirimleri siler (Turso'da yabancı anahtar zinciri bağlantıya özel olduğundan açıkça).
-   * Seed/OSM kaynaklıysa açılıştaki eşitlemenin geri getirmemesi için not edilir. Silinen satır sayısını döner.
-   */
-  async function deletePlace(id) {
-    const r = await batch([
-      ["INSERT OR IGNORE INTO seed_removed (id) SELECT id FROM places WHERE id = ? AND source IN ('seed', 'osm')", [id]],
-      ['DELETE FROM votes WHERE place_id = ?', [id]],
-      ['DELETE FROM favorites WHERE place_id = ?', [id]],
-      ['DELETE FROM status_reports WHERE place_id = ?', [id]],
-      ['DELETE FROM places WHERE id = ?', [id]],
-    ]);
-    return r.at(-1).changes;
-  }
-
-  /** Kullanıcıyı ve oy/favori/bildirimlerini siler; eklediği mekanlar ve başvurular sahipsiz kalır. */
-  async function deleteUser(id, { role = 'user' } = {}) {
-    const r = await batch([
-      ['DELETE FROM votes WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
-      ['DELETE FROM favorites WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
-      ['DELETE FROM status_reports WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
-      ['DELETE FROM trusted_devices WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
-      ['DELETE FROM password_resets WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
-      ['UPDATE places SET added_by = NULL WHERE added_by = ? AND added_by IN (SELECT id FROM users WHERE role = ?)', [id, role]],
-      ['UPDATE pending_places SET user_id = NULL WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role = ?)', [id, role]],
-      ['DELETE FROM users WHERE id = ? AND role = ?', [id, role]],
-    ]);
-    return r.at(-1).changes;
-  }
-
-  const api = {
-    all, get, run, batch, deletePlace, deleteUser, close: () => client.close(), remote: config.remote, url: config.url,
-    placesVersion: () => placesVersion,
-  };
 
   // Seed eşitleme: veritabanında olmayan (ve yöneticinin silmediği) seed mekanlarını ekle.
   // Yeni kurulumda hepsi, mevcut kurulumda yalnızca seed dosyasına sonradan eklenenler girer.

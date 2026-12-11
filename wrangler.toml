@@ -1,0 +1,44 @@
+# Kullanıcı uygulaması Worker'ı (Cloudflare): API (worker/index.js → server/app.js) + site (dist/).
+# Dağıtım: npm run deploy:worker  (derleme + D1 göçleri + başlangıç mekanları + wrangler deploy)
+# Gizli değerler (AUTH_SECRET, ADMIN_SECRET_KEY, GOOGLE_*, BREVO_API_KEY, MAIL_FROM, CONTACT_EMAIL, APP_URL) bu dosyada
+# DEĞİL, Cloudflare panelinde: Workers & Pages → tuvaletim-nerede → Settings → Variables and Secrets.
+name = "tuvaletim-nerede"
+main = "worker/index.js"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+# Paneldeki değişken/gizli değerler dağıtımda silinmesin
+keep_vars = true
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+# Yalnızca bu yollar Worker'ı çalıştırır; geri kalan her şey (SPA, JS/CSS, görseller) ücretsiz statik sunumdur
+run_worker_first = [
+  "/api/*",
+  "/gizlilik-politikasi", "/hizmet-sartlari",
+  "/privacy", "/privacy-policy", "/gizlilik", "/terms", "/terms-of-service", "/kosullar",
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tuvaletim"
+database_id = "df70c713-84ee-4c3d-b54f-f3a5c9e8ba42"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "tuvaletimbucket"
+
+# Günlük bakım: süresi dolmuş oturum (güvenilir cihaz) kayıtlarının temizliği — 06:17 Türkiye saati
+[triggers]
+crons = ["17 3 * * *"]
+
+# Node'a özgü paketler Worker paketine girmez: veritabanı D1, e-posta Brevo/Resend HTTP API
+[alias]
+"@libsql/client" = "./worker/stubs/libsql.js"
+"nodemailer" = "./worker/stubs/nodemailer.js"
+
+[observability]
+enabled = true

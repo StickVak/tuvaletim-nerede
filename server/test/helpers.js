@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createApp } from '../app.js';
 import { signToken } from '../auth.js';
 import { createDeviceStore } from '../devices.js';
+import { d1TestDb } from './fakeD1.js';
 
 export const SECRET = 'test-secret';
 export const ADMIN_KEY = 'test-admin-key-1234567890';
@@ -36,6 +37,8 @@ export async function startServer({ seed = [], limits = false, adminKey = ADMIN_
       outbox.push({ to, code });
     },
   };
+  // TEST_DB=d1: aynı testler Cloudflare D1 uyarlayıcısı (server/d1.js) üzerinden
+  if (process.env.TEST_DB === 'd1' && !appOptions.db) appOptions.db = await d1TestDb(join(dir, 'test.db'), seedFile);
   const app = await createApp({
     mailer: customMailer ?? mailer,
     google,

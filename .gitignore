@@ -8,3 +8,5 @@ dist
 server/data/
 scripts/.nominatim-cache.json
 .osm-cache/
+.wrangler/
+.dev.vars

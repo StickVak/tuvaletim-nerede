@@ -14,6 +14,35 @@ import express from 'express';
 import { clientIp, rateLimit } from '../../server/ratelimit.js';
 
 export const COOKIE = 'tn_admin';
+
+/**
+ * Panelin güvenlik başlıkları (Express yanıtları ve Cloudflare'de statik dosyalar için admin/dist/_headers,
+ * bkz. scripts/cf-headers.mjs).
+ */
+export function adminHeaders({ production = false } = {}) {
+  return {
+    ...(production ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
+    'Permissions-Policy': 'geolocation=(), camera=(), microphone=(), payment=(), usb=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com",
+      // Cloudinary: eski kalıcı mekan/profil fotoğrafları (ana sunucu oraya yönlendirir)
+      "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://res.cloudinary.com https://upload.wikimedia.org https://thumb.wikimedia.org",
+      "connect-src 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+    ].join('; '),
+  };
+}
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const MIN_KEY = 16;
 const UPSTREAM_TIMEOUT_MS = 90_000; // Render ücretsiz planında ana servis uykudan ~1 dk'da uyanır
@@ -34,8 +63,12 @@ function parseCookies(header = '') {
  * getKey: ADMIN_SECRET_KEY'i döner (her istekte çağrılır; yerelde anahtar dosyası sonradan oluşabilir).
  * mainApiUrl: ana sunucu kökü, ör. https://tuvaletim.onrender.com
  * production: oturum çerezi her zaman Secure + HSTS. clientIpHeader: gerçek istemci IP başlığı (Render: cf-connecting-ip).
+ * upstreamFetch: ana sunucuya istek (Cloudflare'de Service Binding: env.MAIN.fetch — internete çıkmadan).
  */
-export function createAdminServer({ getKey, mainApiUrl, distDir, appUrl = mainApiUrl, limits = {}, production = false, clientIpHeader = null, geocodeFetch = fetch }) {
+export function createAdminServer({
+  getKey, mainApiUrl, distDir, appUrl = mainApiUrl, limits = {}, production = false, clientIpHeader = null, geocodeFetch = fetch,
+  upstreamFetch = fetch,
+}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(clientIp({ header: clientIpHeader }));
@@ -67,29 +100,9 @@ export function createAdminServer({ getKey, mainApiUrl, distDir, appUrl = mainAp
     `Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeS}${req.secure || production ? '; Secure' : ''}`;
 
   // Güvenlik başlıkları: çerçeveye alınamaz, arama motorlarına kapalı, yalnızca kendi kaynakları
+  const headers = adminHeaders({ production });
   app.use((_req, res, next) => {
-    if (production) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-    res.set({
-      'Permissions-Policy': 'geolocation=(), camera=(), microphone=(), payment=(), usb=()',
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'X-Frame-Options': 'DENY',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'X-Robots-Tag': 'noindex, nofollow',
-      'Content-Security-Policy': [
-        "default-src 'self'",
-        "script-src 'self'",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com",
-        // Cloudinary: kalıcı mekan/profil fotoğrafları (ana sunucu oraya yönlendirir)
-        "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://res.cloudinary.com https://upload.wikimedia.org https://thumb.wikimedia.org",
-        "connect-src 'self'",
-        "object-src 'none'",
-        "frame-ancestors 'none'",
-        "base-uri 'none'",
-        "form-action 'self'",
-      ].join('; '),
-    });
+    res.set(headers);
     next();
   });
 
@@ -139,7 +152,7 @@ export function createAdminServer({ getKey, mainApiUrl, distDir, appUrl = mainAp
     const hasBody = !['GET', 'HEAD'].includes(req.method) && req.body?.length;
     let upstream;
     try {
-      upstream = await fetch(new URL(upstreamPath, mainApiUrl), {
+      upstream = await upstreamFetch(new URL(upstreamPath, mainApiUrl), {
         method: req.method,
         headers: {
           ...(hasBody ? { 'Content-Type': req.get('content-type') || 'application/json' } : {}),

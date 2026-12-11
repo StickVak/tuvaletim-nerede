@@ -117,7 +117,7 @@ const group = (rows) => {
  */
 const rowCache = new WeakMap();
 async function placeRows(db) {
-  const version = db.placesVersion?.();
+  const version = await db.placesVersion?.();
   const hit = rowCache.get(db);
   if (version !== undefined && hit?.version === version) return hit.rows;
   const rows = await db.all('SELECT * FROM places ORDER BY name');
@@ -139,7 +139,7 @@ const isPlainOsm = (p) =>
  */
 const plainCache = new WeakMap();
 async function plainRows(db) {
-  const version = db.placesVersion?.();
+  const version = await db.placesVersion?.();
   const hit = plainCache.get(db);
   if (version !== undefined && hit?.version === version) return hit;
   const plain = (await placeRows(db)).filter(isPlainOsm);
@@ -184,7 +184,9 @@ export async function listPlaces(db, userId, { includeClosed = false, compact = 
 }
 
 // Sunucu her açıldığında places sürüm sayacı sıfırlanır: ETag'ler açılışlar arasında karışmasın
-const BOOT_ID = randomBytes(4).toString('hex');
+// (ilk kullanımda üretilir: Cloudflare Workers'ta modül yüklenirken rastgele değer üretilemez)
+let bootId = null;
+const BOOT_ID = () => (bootId ??= randomBytes(4).toString('hex'));
 
 /**
  * Kompakt listeyi yazar: büyük satır metni tek parça olarak (yeniden birleştirmeden) gönderilir.
@@ -193,7 +195,9 @@ const BOOT_ID = randomBytes(4).toString('hex');
  */
 export function sendCompact(req, res, { rowsJson, rowsVersion, ...rest }) {
   const head = JSON.stringify(rest);
-  const etag = `W/"${BOOT_ID}-${rowsVersion}-${createHash('sha1').update(head).digest('base64url').slice(0, 16)}"`;
+  // Sürüm sayaçsa süreç içidir (açılışla sıfırlanır); metinse (Cloudflare D1) veritabanında ortaktır
+  const scope = typeof rowsVersion === 'number' ? BOOT_ID() : 'db';
+  const etag = `W/"${scope}-${rowsVersion}-${createHash('sha1').update(head).digest('base64url').slice(0, 16)}"`;
   res.set({ ETag: etag, 'Cache-Control': 'private, no-cache' });
   if (rowsVersion !== undefined && req.get('If-None-Match') === etag) return res.status(304).end();
   res.type('json');
@@ -273,7 +277,7 @@ export function placeRoutes(db, writeLimit, photos) {
       // ?size=thumb: listedeki küçük resim için Commons'un standart 250 px boyutu (960 px yerine ~10 kat küçük)
       return res.redirect(302, req.query.size === 'thumb' ? credit.url.replace(/\/960px-/, '/250px-') : credit.url);
     }
-    photos.send(res, row?.photo_file);
+    await photos.send(res, row?.photo_file);
   });
 
   /** Yorumlu son 20 oy (herkese açık), yazarın görünen adı ve avatarıyla */

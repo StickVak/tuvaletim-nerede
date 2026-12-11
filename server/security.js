@@ -55,24 +55,30 @@ export function appCsp({ scriptHashes = [], upgrade = false } = {}) {
 /** JSON API yanıtları belge olarak hiçbir şey yükleyemez */
 const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+/** Her yanıtta aynı olan güvenlik başlıkları (CSP hariç) */
+export function commonHeaders({ production = false } = {}) {
+  return {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    // Başka sitelere yalnızca köken gönderilir (tam adres/sorgu sızmaz)
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'geolocation=(self), camera=(self), microphone=(), payment=(), usb=(), interest-cohort=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'X-DNS-Prefetch-Control': 'off',
+    ...(production ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
+  };
+}
+
 /**
  * Tüm yanıtlara güvenlik başlıkları.
  * production: HTTPS'e zorlayan HSTS + upgrade-insecure-requests (yalnızca HTTPS'te yayındaysa).
+ * Cloudflare'de Worker'a uğramayan statik dosyalar aynı başlıkları dist/_headers'tan alır (scripts/cf-headers.mjs).
  */
 export function securityHeaders({ scriptHashes = [], production = false } = {}) {
   const csp = appCsp({ scriptHashes, upgrade: production });
+  const common = commonHeaders({ production });
   return (req, res, next) => {
-    res.set({
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
-      // Başka sitelere yalnızca köken gönderilir (tam adres/sorgu sızmaz)
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
-      'Permissions-Policy': 'geolocation=(self), camera=(self), microphone=(), payment=(), usb=(), interest-cohort=()',
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'X-DNS-Prefetch-Control': 'off',
-      'Content-Security-Policy': req.path.startsWith('/api/') ? API_CSP : csp,
-    });
-    if (production) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    res.set({ ...common, 'Content-Security-Policy': req.path.startsWith('/api/') ? API_CSP : csp });
     next();
   };
 }

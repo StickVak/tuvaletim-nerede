@@ -40,26 +40,32 @@ export async function removeDemoData(db, avatars) {
  * secureCookies: çerezler her zaman Secure (üretim/HTTPS). production: HSTS + upgrade-insecure-requests.
  * scriptHashes: index.html satır içi betiklerinin CSP hash'leri (inlineScriptHashes()).
  * limits: false → hız sınırı yok (testler); nesne → DEFAULT_LIMITS üzerine yazar.
+ *
+ * Cloudflare Workers (worker/index.js): db hazır verilir (openD1), bucket R2 bağlamasıdır ve startup: false —
+ * şema/seed dağıtımda kurulur, eski sürüm göçleri (gömülü base64 fotoğraflar, demo kullanıcılar, eski yönetici hesabı)
+ * D1'de hiç oluşmaz; süresi dolmuş cihaz kayıtları zamanlanmış görevle temizlenir.
  */
 export async function createApp({
-  dbPath, dbUrl, dbAuthToken, dataDir = dirname(dbPath), cloudinary = null, google = null,
+  dbPath, dbUrl, dbAuthToken, dataDir = dbPath ? dirname(dbPath) : '.', cloudinary = null, google = null, db: givenDb = null, bucket = null,
+  startup = true,
   secret, seedFile, osmFile = null, adminKey = '', limits = {}, mailer = createMailer(), contactEmail = null,
   clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [],
 }) {
   if (adminKey && adminKey.length < MIN_ADMIN_KEY_LENGTH) {
     throw new Error(`ADMIN_SECRET_KEY en az ${MIN_ADMIN_KEY_LENGTH} karakter olmalı.`);
   }
-  const db = await openDb(dbPath, { seedFile, url: dbUrl, authToken: dbAuthToken });
-  // Eski sürümlerde yönetici bir kullanıcı hesabıydı (admin/admin123); artık yetkisi yok, hesabı kaldır
-  for (const { id } of await db.all("SELECT id FROM users WHERE role = 'admin'")) await db.deleteUser(id, { role: 'admin' });
-  const avatarDir = join(dataDir, 'avatars');
-  const photos = createPhotoStore({ dir: join(dataDir, 'photos'), folder: 'tuvaletim/places', cloudinary });
-  const avatars = createPhotoStore({ dir: avatarDir, folder: 'tuvaletim/avatars', cloudinary, maxBytes: 2 * 1024 * 1024 });
-  await migrateInlinePhotos(db, photos);
-  await removeDemoData(db, avatars);
-  await createDeviceStore(db, secret).prune(); // süresi çoktan dolmuş / iptal edilmiş güvenilir cihaz kayıtları
+  const db = givenDb ?? (await openDb(dbPath, { seedFile, url: dbUrl, authToken: dbAuthToken }));
+  const photos = createPhotoStore({ dir: join(dataDir, 'photos'), folder: 'tuvaletim/places', cloudinary, bucket, bucketPrefix: 'places/' });
+  const avatars = createPhotoStore({ dir: join(dataDir, 'avatars'), folder: 'tuvaletim/avatars', cloudinary, bucket, bucketPrefix: 'avatars/', maxBytes: 2 * 1024 * 1024 });
+  if (startup) {
+    // Eski sürümlerde yönetici bir kullanıcı hesabıydı (admin/admin123); artık yetkisi yok, hesabı kaldır
+    for (const { id } of await db.all("SELECT id FROM users WHERE role = 'admin'")) await db.deleteUser(id, { role: 'admin' });
+    await migrateInlinePhotos(db, photos);
+    await removeDemoData(db, avatars);
+    await createDeviceStore(db, secret).prune(); // süresi çoktan dolmuş / iptal edilmiş güvenilir cihaz kayıtları
+  }
   // OSM camileri/AVM'leri/zincir kafeleri (on binlerce kayıt): ilk kurulumda eklemek uzun sürebilir, sunucu beklemeden açılır
-  const osmSync = syncOsmPlaces(db, osmFile)
+  const osmSync = (startup ? syncOsmPlaces(db, osmFile) : Promise.resolve(0))
     .then((n) => {
       if (n) console.log(`[osm] ${n} OSM mekanı (cami/AVM/kafe) eklendi`);
       return n;
@@ -135,7 +141,7 @@ export async function createApp({
   const profileCodeLimit = limit('resetRequestEmail', 'Çok fazla kod istendi.', { key: userKey, name: 'profileCode' });
   app.use('/api/profile', profileRoutes(db, { avatars, writeLimit, uploadLimit, codeLimit: profileCodeLimit, secret, mailer }));
   app.use('/api/users', userRoutes(db));
-  app.use('/api/avatars', avatarRoutes(avatarDir));
+  app.use('/api/avatars', avatarRoutes(avatars));
   app.use('/api/admin', adminAuthLimit, requireAdminKey(adminKey), adminRoutes(db, { photos, avatars }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   /** İsteği yapanın sunucunun gördüğü IP'si (hız sınırı anahtarı) — vekil/trust proxy ayarını doğrulamak için */

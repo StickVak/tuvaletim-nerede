@@ -1,5 +1,6 @@
 /**
- * Bellek içi, sabit pencereli hız sınırlayıcı (tek süreçli sunucu için yeterli).
+ * Bellek içi, sabit pencereli hız sınırlayıcı (tek süreçli sunucu için yeterli). Cloudflare Workers'ta sayaçlar her
+ * yalıtımda (isolate) ayrıdır: sınır yaklaşık uygulanır (aynı istemcinin istekleri genellikle aynı yalıtıma düşer).
  *
  * Her sınırlayıcı bir anahtar üzerinden sayar: varsayılan anahtar istemci IP'si (req.clientIp, bkz. clientIp()),
  * ama hedef e-posta, hesap ya da oturumdaki kullanıcı da olabilir. Aşımda 429 + Retry-After başlığı +
@@ -26,16 +27,21 @@ export function humanWait(s) {
  */
 export function rateLimit({ windowMs, max }, { message = 'Çok fazla istek gönderildi.', key = ipKey, countIf, name = '' } = {}) {
   const hits = new Map();
-  setInterval(() => {
-    const now = Date.now();
+  // Süresi dolan pencereler dakikada bir, istek gelince temizlenir (arka plan zamanlayıcısı yok: Cloudflare Workers'ta
+  // istek dışında kod çalışmaz)
+  let lastSweep = Date.now();
+  const sweep = (now) => {
+    if (now - lastSweep < 60 * 1000) return;
+    lastSweep = now;
     for (const [k, h] of hits) if (h.reset <= now) hits.delete(k);
-  }, 60 * 1000).unref();
+  };
 
   return (req, res, next) => {
     const raw = key(req);
     if (!raw) return next();
     const k = `${name}:${raw}`;
     const now = Date.now();
+    sweep(now);
     let h = hits.get(k);
     if (!h || h.reset <= now) {
       if (!h && hits.size >= MAX_KEYS) hits.delete(hits.keys().next().value);

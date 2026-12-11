@@ -177,7 +177,7 @@ export function adminRoutes(db, { photos, avatars }) {
 
   r.get('/pending/:id/photo', async (req, res) => {
     const row = await db.get('SELECT photo_file FROM pending_places WHERE id = ?', [req.params.id]);
-    photos.send(res, row?.photo_file, 'private, max-age=300');
+    await photos.send(res, row?.photo_file, 'private, max-age=300');
   });
 
   r.post('/pending/:id/approve', async (req, res) => {

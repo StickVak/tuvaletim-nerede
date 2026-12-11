@@ -66,7 +66,65 @@ E-posta servisi tanımlı değilse doğrulama kodları **sunucu konsoluna** yaz�
 | `TRUST_PROXY` | Ters vekil (Render vb.) arkasında Express `trust proxy` değeri (HTTPS algılama ve yedek IP çözümü), ör. `1` | — |
 | `CLIENT_IP_HEADER` | Gerçek istemci IP'sini taşıyan güvenilir başlık (hız sınırı anahtarı); `none` → yalnızca trust proxy | Render'da `cf-connecting-ip` |
 
-### Üretimde çalıştırma (Render: iki ücretsiz Web Service)
+### Üretimde çalıştırma (Cloudflare Workers — önerilen)
+
+Uygulama Cloudflare'in ücretsiz planında tek hesapta çalışır ve **uyumaz** (Render'daki ~1 dakikalık açılış beklemesi yok):
+
+```
+tarayıcı ─► tuvaletim-nerede (Worker)  ─► D1 (veritabanı, SQLite)   ─► R2 (fotoğraflar)
+             dist/ statik site + /api       migrations/ + seed           places/…, avatars/…
+tarayıcı ─► tuvaletim-admin (Worker) ──Service Binding (internete çıkmaz)──► tuvaletim-nerede /api/admin
+```
+
+- **API:** mevcut Express uygulaması (`server/app.js`) Workers'ın Node uyumluluğuyla (`nodejs_compat`, `cloudflare:node`)
+  olduğu gibi çalışır; giriş noktası [`worker/index.js`](worker/index.js), ayarlar [`wrangler.toml`](wrangler.toml).
+- **Statik site:** `dist/` Workers Static Assets ile Worker'ı çalıştırmadan (istek kotası harcamadan) sunulur. Yalnızca
+  `/api/*` ve hukuki sayfalar Worker'a gelir. Güvenlik başlıkları (CSP vb.) `dist/_headers`'tan gelir (`scripts/cf-headers.mjs`).
+- **Veritabanı (D1):** şema [`migrations/`](migrations) klasöründedir; başlangıç mekanları her dağıtımda
+  `scripts/d1-seed.mjs` ile eşitlenir (ücretsiz planda bir istek en fazla 50 sorgu yapabildiğinden açılışta değil).
+- **Fotoğraflar (R2):** yeni yüklemeler R2'ye gider ve `/api/...` uçlarından sunulur (depo herkese açık olmak zorunda değil).
+  Veritabanındaki eski Cloudinary adresleri çalışmaya devam eder.
+- **E-posta:** Brevo ya da Resend (HTTP API). SMTP Workers'ta desteklenmez.
+- **Yönetim paneli:** ayrı Worker ([`admin/worker.js`](admin/worker.js), [`admin/wrangler.toml`](admin/wrangler.toml)).
+
+**Kurulum (bir kez, Cloudflare panelinden):**
+
+1. D1 veritabanı (`tuvaletim`) ve R2 deposu (`tuvaletimbucket`) oluşturulur; D1 kimliği `wrangler.toml`'dadır.
+2. **Workers & Pages → Create → Import a repository** → bu depo. Ana Worker:
+   - *Project name:* `tuvaletim-nerede` (wrangler.toml'daki `name` ile aynı olmalı)
+   - *Build command:* boş · *Deploy command:* `npm run deploy:worker` · *Root directory:* `/`
+   - *Build variables:* `NODE_VERSION` = `22`
+   - Dağıtım komutu sırayla: site derlemesi → D1 göçleri → başlangıç mekanları → `wrangler deploy`.
+3. Ana Worker → **Settings → Variables and Secrets** (tür: *Secret*): `AUTH_SECRET`, `ADMIN_SECRET_KEY` (Render'dan
+   geliyorsanız oradaki değerlerin **aynısı**, böylece oturumlar düşmez), `APP_URL` (ör. `https://tuvaletim-nerede.<hesap>.workers.dev`),
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`, `CONTACT_EMAIL`.
+   Eksik zorunlu değer varsa API `500` döner ve Worker logunda `Eksik ayar: …` yazar.
+4. İkinci Worker (aynı depo): *Project name* `tuvaletim-admin`, *Deploy command* `npm run deploy:admin`,
+   `NODE_VERSION=22`. Ayarlar: `ADMIN_SECRET_KEY` (ana Worker'dakiyle **aynı**), isteğe bağlı `MAIN_APP_URL`.
+   Ana Worker'dan **sonra** kurulmalı (Service Binding ona bağlanır).
+5. Google Cloud Console → OAuth istemcisi → *Authorized redirect URIs*'e `https://<ana-worker-adresi>/api/auth/google/callback` ekleyin.
+
+Dağıtım günlüğünde D1 adımı yetki hatası verirse (derleme belirtecinin D1 izni yoksa), *Deploy command*'ı
+`npm run build:cf && npx wrangler deploy` yapın ve göçleri kendi bilgisayarınızdan bir kez çalıştırın:
+`npx wrangler login` → `npm run db:cf` (seed ya da `migrations/` değiştiğinde tekrarlayın).
+
+**Turso'daki verileri taşımak (tek seferlik, isteğe bağlı):** ilk dağıtımdan sonra kendi bilgisayarınızda
+`TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… node scripts/turso-to-d1.mjs turso-veri.sql` →
+`npx wrangler d1 execute DB --remote --file turso-veri.sql`. Dosya e-posta ve şifre özetleri içerir: depoya eklemeyin, sonra silin.
+
+**Yerelde Workers ile deneme:** depo kökünde `.dev.vars` dosyasına `AUTH_SECRET=…` ve `ADMIN_SECRET_KEY=…` yazıp
+`npm run dev:worker` (yerel D1 ve R2 taklidiyle, `http://localhost:8787`). Günlük geliştirme için `npm run dev` (Node) aynen çalışır.
+
+**Ücretsiz plan sınırları ve notlar:**
+- Workers: günde 100.000 istek (statik dosyalar sayılmaz). D1: 5 GB, günde 5 milyon satır okuma. R2: 10 GB.
+- Ücretsiz planda istek başına işlemci süresi 10 ms'dir. Şifre doğrulaması (scrypt) bilerek yavaş bir işlemdir
+  (~40 ms); Cloudflare ara sıra aşımlara genelde izin verir, ama giriş/kayıtta `Error 1102` görülürse ya Workers Paid
+  (aylık 5 $) planına geçilmeli ya da şifre özeti parametreleri düşürülmelidir.
+- Hız sınırlayıcı ve panel çıkış listesi bellek içidir; Workers'ta her yalıtımda (isolate) ayrı tutulur, yani sınırlar
+  yaklaşık uygulanır.
+- Mekan listesi önbelleği yalıtımlar arasında D1'deki `meta.places_version` sayacıyla (tetikleyicilerle artar) tazelenir.
+
+### Üretimde çalıştırma (Render: iki ücretsiz Web Service — eski yöntem)
 
 Uygulama ve yönetim paneli **iki ayrı servistir**. Veritabanı (SQLite) yalnızca ana serviste durur; panel verilere
 ana servisin `/api/admin` uçlarından, `X-Admin-Key: <ADMIN_SECRET_KEY>` başlığıyla erişir.
@@ -374,20 +432,28 @@ server/
   index.js            # .env okur, uygulamayı 3001'de başlatır
   app.js              # createApp(): Express, yönetim API'si (ADMIN_SECRET_KEY)
   db.js               # libSQL (yerel dosya / Turso): şema, göçler, seed eşitleme, batch işlemler
-  photos.js           # fotoğraf deposu: Cloudinary ya da yerel disk
+  d1.js               # Cloudflare D1 uyarlayıcısı (db.js'in aynı API'si)
+  photos.js           # fotoğraf deposu: R2 / Cloudinary / yerel disk
   mailer.js           # e-posta: Brevo / Resend / SMTP / konsol (zaman aşımı, 1 yeniden deneme, hata sınıflama)
   auth.js  stats.js  validate.js
   routes/             # auth, places, pending, admin
   seed-places.json    # İzmir başlangıç verisi (257 mekan, 111'i zincir şubesi)
   test/               # node:test
 scripts/geocode-seed.mjs
+scripts/d1-seed.mjs   # başlangıç mekanları → D1 SQL (her Cloudflare dağıtımında)
+scripts/cf-headers.mjs  # dist/_headers (Cloudflare statik dosyaları için güvenlik başlıkları)
+scripts/turso-to-d1.mjs # Turso → D1 tek seferlik veri aktarımı
+worker/index.js       # Cloudflare Worker girişi (Express + D1 + R2)
+wrangler.toml         # Cloudflare ayarları: D1, R2, statik dosyalar, zamanlanmış bakım
+migrations/           # D1 şeması
 src/
   api.ts              # fetch sarmalayıcı
   hooks/              # useAuth, usePlaces, useGeolocation, useTheme, …
   components/         # MapView, Sidebar, BottomSheet, PlaceDetail, AuthModal, LocationBanner, …
   lib/geo.ts          # mesafe + Acil algoritması (geo.test.ts)
   lib/route.ts        # OSRM yaya rotası + kuş uçuşu yedeği (route.test.ts)
-admin/                # bağımsız yönetim paneli (ikinci Render servisi)
+admin/                # bağımsız yönetim paneli (ikinci Worker / Render servisi)
+  worker.js  wrangler.toml  # Cloudflare: Service Binding ile ana Worker'a bağlanır
   server/             # Express: anahtarla giriş, httpOnly oturum, ana API'ye vekil, admin/dist sunumu
   src/                # React arayüzü (İhbarlar, Başvurular, Mekanlar, Kullanıcılar, Oylar)
   test/               # panel sunucusu entegrasyon testleri

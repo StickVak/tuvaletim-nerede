@@ -14,7 +14,9 @@ export const MAX_CODE_ATTEMPTS = 5;
 /** Belirsiz teslim (zaman aşımı) sonrası yeni kod istemeden önceki kısa bekleme */
 export const UNCERTAIN_RESEND_MS = 15 * 1000;
 /** Olmayan hesaplar için sabit maliyetli karşılaştırma (zamanlama ile kullanıcı adı yoklamasına karşı) */
-const DUMMY_HASH = hashPassword(randomBytes(16).toString('hex'));
+// İlk kullanımda üretilir (Cloudflare Workers'ta modül yüklenirken rastgele değer üretilemez)
+let dummyHash = null;
+const DUMMY_HASH = () => (dummyHash ??= hashPassword(randomBytes(16).toString('hex')));
 export { RESET_TTL_MS };
 /** Hesap olsun olmasın aynı yanıt (kayıtlı e-postalar sızdırılmaz) */
 export const RESET_SENT = 'Bu e-posta adresiyle kayıtlı bir hesap varsa şifre sıfırlama kodu gönderildi. Gelen kutunuzu (ve gereksiz/spam klasörünü) kontrol edin.';
@@ -211,7 +213,7 @@ export function authRoutes(db, secret, { limits = {}, writeLimit = pass, mailer,
     const login = username.trim();
     const user = await db.get('SELECT * FROM users WHERE username_key = ? OR email_key = ?', [usernameKey(login), emailKey(login)]);
     // Hesap yoksa da aynı süre harcanır: yanıt süresinden kayıtlı kullanıcı adı/e-posta çıkarılamaz
-    const ok = verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
+    const ok = verifyPassword(password, user?.password_hash ?? DUMMY_HASH());
     if (!user || !ok) return res.status(401).json({ error: 'Kullanıcı adı veya şifre hatalı.' });
     await startSession(req, res, 200, user);
   });

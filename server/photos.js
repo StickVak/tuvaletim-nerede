@@ -3,7 +3,9 @@
  *
  * - CLOUDINARY_CLOUD_NAME + CLOUDINARY_API_KEY + CLOUDINARY_API_SECRET tanımlıysa görsel Cloudinary'ye
  *   imzalı istekle yüklenir ve veritabanına kalıcı `secure_url` yazılır; silmede Cloudinary'den de silinir.
- * - Tanımlı değilse yerel diske (server/data/photos, server/data/avatars) rastgele adla yazılır.
+ * - Cloudflare Workers'ta (bucket verilmişse) R2 deposuna `klasör/dosyaAdı` anahtarıyla yazılır ve buradan sunulur;
+ *   veritabanında yerel diskteki gibi yalnızca dosya adı tutulur.
+ * - Hiçbiri yoksa yerel diske (server/data/photos, server/data/avatars) rastgele adla yazılır.
  * Her iki durumda da içerik baytları bildirilen görsel türüyle eşleşmeli (SVG/HTML reddedilir).
  * Veritabanında iki tür referans bir arada bulunabilir (yerel dosya adı ya da https://res.cloudinary.com/... adresi).
  */
@@ -70,12 +72,53 @@ export function publicIdFromUrl(url) {
   return m ? m[1] : null;
 }
 
+/** Yerel disk: dosyalar dir altında */
+function diskBackend(dir) {
+  return {
+    async write(file, buf) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, file), buf, { mode: 0o644 });
+    },
+    async remove(file) {
+      if (existsSync(join(dir, file))) unlinkSync(join(dir, file));
+    },
+    async send(res, file) {
+      if (!existsSync(join(dir, file))) return false;
+      res.sendFile(join(dir, file));
+      return true;
+    },
+  };
+}
+
+/** Cloudflare R2 (Workers bağlaması env.PHOTOS): anahtar = prefix + dosya adı, ör. "places/ab12….jpg" */
+function r2Backend(bucket, prefix) {
+  const key = (file) => `${prefix}${file}`;
+  return {
+    async write(file, buf) {
+      await bucket.put(key(file), buf, { httpMetadata: { contentType: MIME[file.split('.').pop()] } });
+    },
+    async remove(file) {
+      await bucket.delete(key(file));
+    },
+    async send(res, file) {
+      const obj = await bucket.get(key(file));
+      if (!obj) return false;
+      res.send(Buffer.from(await obj.arrayBuffer()));
+      return true;
+    },
+  };
+}
+
 /**
- * @param dir   yerel klasör (Cloudinary yoksa)
+ * @param dir   yerel klasör (Cloudinary ve R2 yoksa)
  * @param folder Cloudinary klasörü, ör. "tuvaletim/places"
  * @param cloudinary cloudinaryConfig() sonucu ya da null
+ * @param bucket Cloudflare R2 bağlaması (verilirse yeni fotoğraflar R2'ye yazılır; Cloudinary'deki eskiler sunulmaya devam eder)
+ * @param bucketPrefix R2 anahtar ön eki, ör. "places/"
  */
-export function createPhotoStore({ dir, folder, cloudinary = null, maxBytes = 5 * 1024 * 1024, fetchImpl = fetch, log = console }) {
+export function createPhotoStore({ dir, folder, cloudinary = null, bucket = null, bucketPrefix = '', maxBytes = 5 * 1024 * 1024, fetchImpl = fetch, log = console }) {
+  if (bucket) cloudinary = null; // R2 varken yeni yüklemeler hep R2'ye; Cloudinary adresleri yalnızca yönlendirilir
+  const files = bucket ? r2Backend(bucket, bucketPrefix) : diskBackend(dir);
   const isCloud = (ref) => typeof ref === 'string' && CLOUD_RE.test(ref);
   const isLocal = (ref) => typeof ref === 'string' && LOCAL_FILE_RE.test(ref);
 
@@ -97,7 +140,7 @@ export function createPhotoStore({ dir, folder, cloudinary = null, maxBytes = 5 
   }
 
   return {
-    kind: cloudinary ? 'cloudinary' : 'local',
+    kind: cloudinary ? 'cloudinary' : bucket ? 'r2' : 'local',
     isCloud,
 
     /** Doğrular ve kaydeder; referans döner (yerel dosya adı ya da Cloudinary secure_url). prefix yalnızca yerel adlarda. */
@@ -115,9 +158,13 @@ export function createPhotoStore({ dir, folder, cloudinary = null, maxBytes = 5 
           throw new PhotoError('Fotoğraf yüklenemedi. Lütfen biraz sonra tekrar deneyin.', 502);
         }
       }
-      mkdirSync(dir, { recursive: true });
       const file = `${prefix}${id}.${EXT[type]}`;
-      writeFileSync(join(dir, file), buf, { mode: 0o644 });
+      try {
+        await files.write(file, buf);
+      } catch (e) {
+        log.error?.('[foto] depoya yazma hatası:', e.message);
+        throw new PhotoError('Fotoğraf yüklenemedi. Lütfen biraz sonra tekrar deneyin.', 502);
+      }
       return file;
     },
 
@@ -135,18 +182,29 @@ export function createPhotoStore({ dir, folder, cloudinary = null, maxBytes = 5 
         }
         return;
       }
-      if (isLocal(ref) && existsSync(join(dir, ref))) unlinkSync(join(dir, ref));
+      if (!isLocal(ref)) return;
+      try {
+        await files.remove(ref);
+      } catch (e) {
+        log.error?.('[foto] silme hatası:', e.message);
+      }
     },
 
-    /** Yerel dosyayı nosniff ile sunar; Cloudinary görselini (otomatik biçim/kalite ile) oraya yönlendirir */
-    send(res, ref, cache = 'public, max-age=86400') {
+    /** Yerel/R2 dosyasını nosniff ile sunar; Cloudinary görselini (otomatik biçim/kalite ile) oraya yönlendirir */
+    async send(res, ref, cache = 'public, max-age=86400') {
       if (isCloud(ref)) {
         res.set('Cache-Control', cache);
         return res.redirect(302, ref.replace('/image/upload/', '/image/upload/f_auto,q_auto/'));
       }
-      if (!isLocal(ref) || !existsSync(join(dir, ref))) return res.status(404).json({ error: 'Fotoğraf yok.' });
+      const notFound = () => res.status(404).json({ error: 'Fotoğraf yok.' });
+      if (!isLocal(ref)) return notFound();
       res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': cache });
-      res.type(MIME[ref.split('.').pop()]).sendFile(join(dir, ref));
+      res.type(MIME[ref.split('.').pop()]);
+      if (!(await files.send(res, ref))) {
+        res.removeHeader('Cache-Control');
+        res.removeHeader('X-Content-Type-Options');
+        notFound();
+      }
     },
   };
 }
