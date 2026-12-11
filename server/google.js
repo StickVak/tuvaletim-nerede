@@ -60,9 +60,11 @@ export function createGoogleAuth({ clientId, clientSecret, redirectUri = null, f
 
   return {
     /** Akışı başlatır: oauth çerezini yazar, Google yetkilendirme adresini döner */
-    begin(req, res, { terms = false } = {}) {
+    begin(req, res, { terms = false, appChallenge = null } = {}) {
       const redirect = redirectUri || `${req.protocol}://${req.get('host')}${CALLBACK_PATH}`;
       const flow = { s: b64url(randomBytes(24)), v: b64url(randomBytes(32)), n: b64url(randomBytes(16)), r: redirect, e: Date.now() + FLOW_TTL_MS, t: terms ? 1 : 0 };
+      // a: Android uygulamasından başlatıldı — dönüşte oturum, c (uygulamanın challenge'ı) ile uygulamaya devredilir
+      if (appChallenge) Object.assign(flow, { a: 1, c: appChallenge });
       // t: kullanıcı başlatırken şartları kabul etti (imzalı çerezde taşınır, dönüşte değiştirilemez)
       const payload = b64url(JSON.stringify(flow));
       res.append('Set-Cookie', `${OAUTH_COOKIE}=${payload}.${sign(payload)}; ${attrs(req, FLOW_TTL_MS / 1000)}`);

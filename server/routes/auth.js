@@ -8,6 +8,7 @@ import { USERNAME_INVALID, USERNAME_RE, conflictFromDbError, emailKey, identityC
 import { OAuthError, createGoogleAuth } from '../google.js';
 import { LEGAL_VERSION } from '../legal.js';
 import { RESET_TTL_MS, createResetCodes } from '../resetCodes.js';
+import { appRedirect, createHandoffs, validChallenge } from '../appAuth.js';
 export const CODE_TTL_MS = 10 * 60 * 1000;
 export const RESEND_AFTER_MS = 60 * 1000;
 export const MAX_CODE_ATTEMPTS = 5;
@@ -280,10 +281,24 @@ export function authRoutes(db, secret, { limits = {}, writeLimit = pass, mailer,
   /** Arayüz Google butonunu yalnızca yapılandırılmışsa gösterir */
   r.get('/providers', (_req, res) => res.json({ google: Boolean(googleAuth) }));
 
+  // Android uygulaması: giriş telefonun tarayıcısında, oturum uygulamaya tek kullanımlık belgeyle geçer (appAuth.js)
+  const handoffs = createHandoffs(secret);
+  const fromApp = (req) => req.query.app === '1' && validChallenge(req.query.cc);
+
   r.get('/google', (req, res) => {
-    if (!googleAuth) return res.redirect(302, '/?auth_error=google_disabled');
+    if (!googleAuth) return res.redirect(302, fromApp(req) ? appRedirect({ error: 'google_disabled' }) : '/?auth_error=google_disabled');
     // terms=1: kullanıcı arayüzde Hizmet Şartları/Gizlilik Politikası'nı kabul etti (yeni hesap için zorunlu)
-    res.redirect(302, googleAuth.begin(req, res, { terms: req.query.terms === '1' }));
+    res.redirect(302, googleAuth.begin(req, res, { terms: req.query.terms === '1', appChallenge: fromApp(req) ? req.query.cc : null }));
+  });
+
+  /** Uygulama, tarayıcıdan dönen belgeyi kendi verifier'ıyla bozdurur → uygulamanın WebView'ine oturum çerezi */
+  r.post('/google/app-exchange', async (req, res) => {
+    const h = handoffs.redeem(req.body?.h, req.body?.verifier);
+    const user = h && (await db.get('SELECT * FROM users WHERE id = ?', [h.userId]));
+    if (!user) return res.status(400).json({ error: 'Giriş isteğinin süresi doldu ya da geçersiz. Lütfen tekrar deneyin.' });
+    const device = await devices.issue(user.id, req.get('user-agent'));
+    setDeviceCookie(req, res, device.token);
+    res.json({ ok: true, created: h.created });
   });
 
   /**
@@ -339,16 +354,22 @@ export function authRoutes(db, secret, { limits = {}, writeLimit = pass, mailer,
   }
 
   r.get('/google/callback', async (req, res) => {
-    const back = (code) => res.redirect(302, `/?auth_error=${code}`);
+    let toApp = false;
+    const back = (code) => res.redirect(302, toApp ? appRedirect({ error: code }) : `/?auth_error=${code}`);
     if (!googleAuth) return back('google_disabled');
     const q = (k) => (typeof req.query[k] === 'string' && req.query[k].length <= 2048 ? req.query[k] : '');
     const flow = googleAuth.consume(req, q('state'));
     googleAuth.clearCookie(req, res);
     if (!flow) return back('state');
+    toApp = flow.a === 1 && validChallenge(flow.c);
     if (req.query.error) return back(req.query.error === 'access_denied' ? 'cancelled' : 'google');
     try {
       const profile = await googleAuth.exchange(q('code'), flow);
       const { user, created } = await googleUser(profile, { termsAccepted: flow.t === 1 });
+      if (toApp) {
+        // Oturum bu tarayıcıda değil uygulamada açılır: belge + uygulamaya dönüş
+        return res.redirect(302, appRedirect({ h: handoffs.issue({ userId: user.id, challenge: flow.c, created }), ...(created ? { new: '1' } : {}) }));
+      }
       // Mevcut güvenilir cihaz mekanizması: uygulama bu çerezle sessizce oturum açar (belirteç URL'de taşınmaz)
       const device = await devices.issue(user.id, req.get('user-agent'));
       setDeviceCookie(req, res, device.token);

@@ -38,6 +38,8 @@ import Celebration, { type CelebrationData } from './components/Celebration';
 import { EmptyResults, ListSkeleton, LoadError } from './components/ListStates';
 import { useOnline } from './hooks/useOnline';
 import { haptic, morphTransition } from './lib/motion';
+import { initAds, recordEvaluation, showAdIfDue } from './lib/ads';
+import { listenForAppAuth } from './lib/nativeAuth';
 import AuthModal from './components/AuthModal';
 import AccountButton from './components/AccountButton';
 import ProfileModal from './components/ProfileModal';
@@ -96,11 +98,33 @@ export default function App() {
 
   // Başarı kutlaması (puan, varış değerlendirmesi, mekan önerisi)
   const [celebration, setCelebration] = useState<CelebrationData | null>(null);
+  const celebrating = useRef(false);
   const celebrate = useCallback((c: Omit<CelebrationData, 'id'>) => {
     haptic('success');
+    celebrating.current = true;
     setCelebration({ ...c, id: Date.now() });
   }, []);
-  const endCelebration = useCallback(() => setCelebration(null), []);
+  // Android uygulamasında: her 3 değerlendirmede bir, kutlama kapanınca kapatılabilir tam ekran reklam (lib/ads.ts)
+  const endCelebration = useCallback(() => {
+    celebrating.current = false;
+    setCelebration(null);
+    void showAdIfDue();
+  }, []);
+  useEffect(() => {
+    void initAds();
+    return listenForAppAuth();
+  }, []);
+  /** Puan verildi / güncellendi: sayılır; kutlama açılmadıysa (güncelleme) reklam bildirimden sonra gelir */
+  const onVoted = useCallback(
+    (p: Place) => {
+      replacePlace(p);
+      recordEvaluation();
+      window.setTimeout(() => {
+        if (!celebrating.current) void showAdIfDue();
+      }, 1600);
+    },
+    [replacePlace],
+  );
 
   // Bağlantı: koptuğunda bildir, geri gelince listeyi tazele
   const online = useOnline();
@@ -623,7 +647,7 @@ export default function App() {
       )}
 
       {selected && !picking && !addOpen && (
-        <PlaceDetail key={selected.id} place={selected} desktop={desktop} onClose={closeDetail} onVoted={replacePlace} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onReport={reportStatus} onOpenUser={setViewUserId} onToast={toast} onCelebrate={celebrate} />
+        <PlaceDetail key={selected.id} place={selected} desktop={desktop} onClose={closeDetail} onVoted={onVoted} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onReport={reportStatus} onOpenUser={setViewUserId} onToast={toast} onCelebrate={celebrate} />
       )}
 
       {gps.status === 'prompt' && !picking && !addOpen && !route && !selected && (
@@ -670,6 +694,7 @@ export default function App() {
           }}
           onDone={(updated, contributions) => {
             replacePlace(updated);
+            recordEvaluation();
             setArrivalId(null);
             closeRoute();
             celebrate({ title: 'Katkın için teşekkürler!', text: 'Değerlendirmen diğer kullanıcılara yol gösterecek.', contributions });

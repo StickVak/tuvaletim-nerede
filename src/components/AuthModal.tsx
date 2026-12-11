@@ -7,6 +7,7 @@ import ForgotPassword from './ForgotPassword';
 import { useNow } from '../hooks/useNow';
 import { PrivacyLink, TERMS_REQUIRED, TermsLink } from '../lib/legal';
 import { failureTitle, formatWait, resendLabel, retryHint, secondsLeft, sendButton, waitSecondsFromError } from '../lib/otp';
+import { isNativeApp, startGoogleLogin } from '../lib/nativeAuth';
 
 const input =
   'w-full rounded-2xl border-2 border-transparent bg-card px-4 py-3 text-[15px] font-medium text-ink outline-none transition placeholder:text-ink-muted focus:border-brand-dark';
@@ -105,7 +106,8 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
   const startGoogle = () => {
     if (isRegister && !terms) return needTerms();
     setGoogleBusy(true);
-    window.location.assign('/api/auth/google?terms=1');
+    // Android uygulamasında telefonun tarayıcısında açılır (Google, uygulama içi girişi engeller): lib/nativeAuth.ts
+    void startGoogleLogin(true).finally(() => isNativeApp() && setGoogleBusy(false));
   };
 
   const switchTo = (m: AuthMode) => {

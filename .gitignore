@@ -10,3 +10,7 @@ scripts/.nominatim-cache.json
 .osm-cache/
 .wrangler/
 .dev.vars
+# Android derleme çıktıları ve yerel ayarlar (android/.gitignore ayrıntılı)
+android/app/release/
+*.keystore
+*.jks
