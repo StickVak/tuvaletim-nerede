@@ -21,6 +21,8 @@ interface Props {
   onToggleFavorite: (place: PlaceView) => void;
   onReport: (id: string, type: ReportType) => void;
   onOpenUser: (userId: number) => void;
+  /** Yeni puan verilince kutlama (güncellemede yalnızca bildirim) */
+  onCelebrate?: (c: { title: string; text?: string }) => void;
   onToast: (text: string, tone?: 'success' | 'info' | 'error') => void;
 }
 
@@ -48,7 +50,7 @@ function ScoreBar({ label, icon: Icon, value }: { label: string; icon: typeof Sp
   );
 }
 
-export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute, onToggleFavorite, onReport, onOpenUser, onToast }: Props) {
+export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute, onToggleFavorite, onReport, onOpenUser, onToast, onCelebrate }: Props) {
   const auth = useAuth();
   const cat = CATEGORIES[place.category];
   const CatIcon = cat.icon;
@@ -81,7 +83,8 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
       });
       onVoted(updated);
       loadReviews();
-      onToast(mine ? 'Oyunuz güncellendi.' : 'Puanınız kaydedildi. Teşekkürler!', 'success');
+      if (!mine && onCelebrate) onCelebrate({ title: 'Puanın kaydedildi!', text: 'Teşekkürler, diğer kullanıcılara yol gösterdin.' });
+      else onToast(mine ? 'Oyunuz güncellendi.' : 'Puanınız kaydedildi. Teşekkürler!', 'success');
     } catch (e) {
       onToast((e as Error).message, 'error');
     } finally {
@@ -99,7 +102,13 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
       >
         <div className="no-scrollbar flex-1 overflow-y-auto overscroll-contain">
           <div className="relative">
-            <img src={placePhoto(place)} alt={place.name} className="h-48 w-full bg-card object-cover" />
+            {/* Mobilde listeden açılınca kartın fotoğrafı buraya büyüyerek dönüşür (view-transition-name: tn-photo) */}
+            <img
+              src={placePhoto(place)}
+              alt={place.name}
+              className="h-48 w-full bg-card object-cover"
+              style={desktop ? undefined : ({ viewTransitionName: 'tn-photo' } as React.CSSProperties)}
+            />
             {place.photoCredit && <PhotoCreditLine credit={place.photoCredit} />}
             <button
               type="button"

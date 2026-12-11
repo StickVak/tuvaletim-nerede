@@ -1,4 +1,5 @@
-import { ListFilter, MapPin, Settings as SettingsIcon, Siren } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { MapPin, Settings as SettingsIcon, Siren } from 'lucide-react';
 import type { Filters, PlaceView } from '../types';
 import ToiletListItem from './ToiletListItem';
 import SearchBox from './SearchBox';
@@ -21,10 +22,12 @@ interface Props {
   onRouteIds: Set<string>;
   onOpenProfile: () => void;
   onOpenSettings: () => void;
+  /** Liste boşken gösterilecek içerik (yükleniyor iskeleti, sonuç yok, yükleme hatası) */
+  empty: ReactNode;
 }
 
 export default function Sidebar({
-  places, filters, onFiltersChange, query, onQueryChange, selectedId, hasLocation, onSelect, onEmergency, onRoute, onToggleFavorite, onRouteIds, onOpenProfile, onOpenSettings,
+  places, filters, onFiltersChange, query, onQueryChange, selectedId, hasLocation, onSelect, onEmergency, onRoute, onToggleFavorite, onRouteIds, onOpenProfile, onOpenSettings, empty,
 }: Props) {
   const list = useListLimit(places, `${query}|${JSON.stringify(filters)}`);
   return (
@@ -71,11 +74,7 @@ export default function Sidebar({
 
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">
         {places.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-10 text-center">
-            <ListFilter size={30} className="text-ink-muted/60" />
-            <p className="mt-3 font-bold">Sonuç bulunamadı</p>
-            <p className="mt-1 text-sm text-ink-muted">Aramayı veya filtreleri değiştirmeyi deneyin.</p>
-          </div>
+          empty
         ) : (
           <>
             <ul className="space-y-2.5">

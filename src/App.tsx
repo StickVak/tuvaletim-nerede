@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type L from 'leaflet';
-import { Check, Crosshair, ListFilter, MapPin, Settings as SettingsIcon, Siren, X } from 'lucide-react';
+import { Check, Crosshair, MapPin, Settings as SettingsIcon, Siren, X } from 'lucide-react';
 import type { Filters, LatLng, Place, PlaceDraft, PlaceView, ReportType, RouteState, ToastMessage } from './types';
 import { api } from './api';
 import { usePlaces } from './hooks/usePlaces';
@@ -33,6 +33,11 @@ import Toasts from './components/Toasts';
 import InstallBanner from './components/InstallBanner';
 import { readAuthReturn, stripAuthParams } from './lib/authReturn';
 import LocationBanner from './components/LocationBanner';
+import LocationPrime from './components/LocationPrime';
+import Celebration, { type CelebrationData } from './components/Celebration';
+import { EmptyResults, ListSkeleton, LoadError } from './components/ListStates';
+import { useOnline } from './hooks/useOnline';
+import { haptic, morphTransition } from './lib/motion';
 import AuthModal from './components/AuthModal';
 import AccountButton from './components/AccountButton';
 import ProfileModal from './components/ProfileModal';
@@ -59,7 +64,7 @@ export default function App() {
   // ---------- Veriler (Express API) ----------
   const auth = useAuth();
   const [theme, setTheme] = useTheme();
-  const { places, error: placesError, replace: replacePlace } = usePlaces(auth.user?.id ?? null);
+  const { places, error: placesError, replace: replacePlace, refresh: refreshPlaces } = usePlaces(auth.user?.id ?? null);
   const loading = places === undefined;
 
   // ---------- Kalıcı tercihler ----------
@@ -81,10 +86,35 @@ export default function App() {
   const routeReq = useRef(0);
 
   const toast = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
+    if (tone === 'error') haptic('warning');
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, text, tone }]);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3800);
   }, []);
+
+  const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+
+  // Başarı kutlaması (puan, varış değerlendirmesi, mekan önerisi)
+  const [celebration, setCelebration] = useState<CelebrationData | null>(null);
+  const celebrate = useCallback((c: Omit<CelebrationData, 'id'>) => {
+    haptic('success');
+    setCelebration({ ...c, id: Date.now() });
+  }, []);
+  const endCelebration = useCallback(() => setCelebration(null), []);
+
+  // Bağlantı: koptuğunda bildir, geri gelince listeyi tazele
+  const online = useOnline();
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (!online) {
+      wasOffline.current = true;
+      toast('İnternet bağlantısı yok. Harita önbellekten gösteriliyor.', 'error');
+    } else if (wasOffline.current) {
+      wasOffline.current = false;
+      toast('Bağlantı geri geldi.', 'success');
+      void refreshPlaces();
+    }
+  }, [online, toast, refreshPlaces]);
 
   // Google ile girişten dönüş (?auth=google / ?auth_error=…): bildirim göster, adres çubuğunu temizle.
   // Oturumun kendisi AuthProvider'ın açılıştaki sessiz tazelemesiyle (güvenilir cihaz çerezi) açılır.
@@ -109,6 +139,7 @@ export default function App() {
   // GPS yoksa kullanıcının haritada elle işaretlediği konum (yalnızca bu oturum)
   const [manualLocation, setManualLocation] = useState<LatLng | null>(null);
   const [remarking, setRemarking] = useState(false);
+  const [locationDeclined, setLocationDeclined] = useState(false);
   const located = gps.position ?? manualLocation;
   const userLat = located?.lat;
   const userLng = located?.lng;
@@ -205,18 +236,24 @@ export default function App() {
   const heights = snapHeights(H);
 
   // ---------- Eylemler ----------
+  /** photo: listeden seçimde kartın fotoğrafı — mobilde ayrıntı sayfasının fotoğrafına dönüşerek açılır */
   const selectPlace = useCallback(
-    (id: string) => {
+    (id: string, photo?: HTMLElement | null) => {
       const t = views.find((x) => x.id === id);
       if (!t) return;
-      setSelectedId(id);
-      if (!desktop) setSheetSnap('peek');
-      setFly({
-        key: Date.now(),
-        center: t,
-        zoom: 17,
-        offset: desktop ? [(SIDEBAR_SPACE + DETAIL_WIDTH + 16) / 2, 0] : [0, -H * 0.38],
-      });
+      haptic('select');
+      const open = () => {
+        setSelectedId(id);
+        if (!desktop) setSheetSnap('peek');
+        setFly({
+          key: Date.now(),
+          center: t,
+          zoom: 17,
+          offset: desktop ? [(SIDEBAR_SPACE + DETAIL_WIDTH + 16) / 2, 0] : [0, -H * 0.38],
+        });
+      };
+      if (!desktop && photo) morphTransition(open, photo);
+      else open();
     },
     [views, desktop, H],
   );
@@ -279,6 +316,7 @@ export default function App() {
   };
 
   const startEmergency = () => {
+    haptic('heavy');
     if (!user) return promptLocation();
     const target = pickEmergency(views);
     if (!target) {
@@ -296,6 +334,7 @@ export default function App() {
   /** Favori: iyimser güncelleme, hata olursa geri alınır */
   const toggleFavorite = async (p: Place) => {
     if (!auth.requireAuth()) return;
+    haptic('tap');
     replacePlace({ ...p, isFavorite: !p.isFavorite });
     try {
       await api(`/favorites/${p.id}`, { method: p.isFavorite ? 'DELETE' : 'PUT' });
@@ -310,6 +349,7 @@ export default function App() {
     try {
       const updated = await api<Place>(`/places/${id}/reports`, { method: 'POST', body: { type } });
       replacePlace(updated);
+      haptic('success');
       toast(
         type === 'closed' && updated.status.closed
           ? 'Teşekkürler! Mekan geçici olarak kapalı işaretlendi.'
@@ -370,30 +410,26 @@ export default function App() {
     try {
       await api('/pending', { method: 'POST', body: draft });
       closeAdd();
-      toast('Teşekkürler! Mekanınız incelendikten sonra haritada yayınlanacak.', 'success');
+      celebrate({ title: 'Önerin alındı!', text: 'Mekan incelendikten sonra haritada yayınlanacak.' });
     } catch (e) {
       toast((e as Error).message, 'error');
     }
   };
 
   // ---------- Ortak parçalar ----------
-  const emptyState = (
-    <div className="flex flex-col items-center px-8 py-10 text-center">
-      <ListFilter size={30} className="text-ink-muted/60" />
-      <p className="mt-3 font-bold">{loading ? 'Veriler yükleniyor…' : 'Sonuç bulunamadı'}</p>
-      {!loading && (
-        <button
-          type="button"
-          onClick={() => {
-            setFilters(DEFAULT_FILTERS);
-            setQuery('');
-          }}
-          className="mt-3 rounded-full bg-brand px-4 py-2 text-sm font-bold text-onbrand"
-        >
-          Filtreleri temizle
-        </button>
-      )}
-    </div>
+  // Liste boşken: yükleniyor (iskelet), yüklenemedi (bağlantı), sonuç yok (filtreleri temizle)
+  const clearFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+    setQuery('');
+  };
+  const emptyState = loading ? (
+    placesError ? (
+      <LoadError message={placesError} offline={!online} onRetry={() => void refreshPlaces()} />
+    ) : (
+      <ListSkeleton />
+    )
+  ) : (
+    <EmptyResults onClear={clearFilters} />
   );
 
   const sortLabel = SORT_LABELS[filters.sort];
@@ -438,6 +474,7 @@ export default function App() {
           onRouteIds={onRouteIds}
           onOpenProfile={() => setProfileOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          empty={emptyState}
         />
       )}
 
@@ -476,6 +513,10 @@ export default function App() {
         <BottomSheet
           snap={picking ? 'hidden' : sheetSnap}
           onSnapChange={setSheetSnap}
+          onRefresh={async () => {
+            await refreshPlaces();
+            haptic('success');
+          }}
           containerHeight={H}
           header={
             <div className="flex items-end justify-between px-5 pb-3 pt-1">
@@ -502,11 +543,11 @@ export default function App() {
             </button>
           }
         >
-          <div className="px-4 pb-3">
-            <SearchBox value={query} onChange={setQuery} />
+          <div className="px-4 pb-3 pt-1.5">
+            <SearchBox value={query} onChange={setQuery} onFocus={() => setSheetSnap('full')} />
           </div>
           {listed.length === 0 ? (
-            emptyState
+            <div className={loading && !placesError ? 'px-4 pb-6' : ''}>{emptyState}</div>
           ) : (
             <div className="px-4 pb-6">
               <ul className="space-y-2.5">
@@ -582,19 +623,40 @@ export default function App() {
       )}
 
       {selected && !picking && !addOpen && (
-        <PlaceDetail key={selected.id} place={selected} desktop={desktop} onClose={closeDetail} onVoted={replacePlace} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onReport={reportStatus} onOpenUser={setViewUserId} onToast={toast} />
+        <PlaceDetail key={selected.id} place={selected} desktop={desktop} onClose={closeDetail} onVoted={replacePlace} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onReport={reportStatus} onOpenUser={setViewUserId} onToast={toast} onCelebrate={celebrate} />
+      )}
+
+      {gps.status === 'prompt' && !picking && !addOpen && !route && !selected && (
+        <LocationPrime
+          desktop={desktop}
+          onAllow={gps.retry}
+          onLater={() => {
+            setLocationDeclined(true);
+            gps.dismiss();
+          }}
+        />
       )}
 
       {markingLocation && !picking && !addOpen && !route && (
         <LocationBanner
           desktop={desktop}
-          title={manualLocation ? 'Konumunuzu yeniden işaretleyin' : gpsUnavailable ? 'Konumunuza erişemedik.' : 'Konumunuz henüz alınamadı.'}
+          title={
+            manualLocation
+              ? 'Konumunuzu yeniden işaretleyin'
+              : locationDeclined
+                ? 'Konumunuzu haritada işaretleyin.'
+                : gpsUnavailable
+                  ? 'Konumunuza erişemedik.'
+                  : 'Konumunuz henüz alınamadı.'
+          }
           onRetry={gps.retry}
           onCancel={remarking ? () => setRemarking(false) : undefined}
         />
       )}
 
-      <Toasts toasts={toasts} desktop={desktop} />
+      <Toasts toasts={toasts} desktop={desktop} onDismiss={dismissToast} />
+
+      {celebration && <Celebration data={celebration} onDone={endCelebration} />}
 
       {/* Mobil tarayıcıda: ana ekrana ekleyip tam ekran kullanma yönlendirmesi (bir iş akışı açıkken gizli) */}
       {!desktop && <InstallBanner hidden={addOpen || picking || Boolean(selected) || Boolean(route) || settingsOpen} />}
@@ -610,7 +672,7 @@ export default function App() {
             replacePlace(updated);
             setArrivalId(null);
             closeRoute();
-            toast(`Katkın için teşekkürler! 💧 Toplam katkın: ${contributions}`, 'success');
+            celebrate({ title: 'Katkın için teşekkürler!', text: 'Değerlendirmen diğer kullanıcılara yol gösterecek.', contributions });
           }}
           onError={(msg) => toast(msg, 'error')}
         />

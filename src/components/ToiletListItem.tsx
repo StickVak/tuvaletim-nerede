@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { AlertTriangle, Heart, Navigation } from 'lucide-react';
 import type { PlaceView } from '../types';
 import { CATEGORIES, placePhoto } from '../lib/categories';
@@ -10,27 +11,31 @@ interface Props {
   active?: boolean;
   /** Aktif rotanın 150 m yakınında */
   onRouteBadge?: boolean;
-  onSelect: (id: string) => void;
+  onSelect: SelectFromList;
   /** Uygulama içi yol tarifi */
   onRoute: (id: string) => void;
   onToggleFavorite: (place: PlaceView) => void;
 }
 
+/** Seçimde kartın fotoğrafı da verilir: ayrıntı sayfasının fotoğrafına dönüşerek açılır (morphTransition) */
+export type SelectFromList = (id: string, photo?: HTMLElement | null) => void;
+
 export default function ToiletListItem({ place, active, onRouteBadge, onSelect, onRoute, onToggleFavorite }: Props) {
   const cat = CATEGORIES[place.category];
+  const photo = useRef<HTMLImageElement>(null);
   return (
     <li>
       <div
         role="button"
         tabIndex={0}
-        onClick={() => onSelect(place.id)}
-        onKeyDown={(e) => e.key === 'Enter' && onSelect(place.id)}
+        onClick={() => onSelect(place.id, photo.current)}
+        onKeyDown={(e) => e.key === 'Enter' && onSelect(place.id, photo.current)}
         className={`flex w-full items-center gap-3 rounded-3xl p-2.5 text-left transition active:scale-[.99] ${
           active ? 'bg-brand-soft ring-2 ring-brand-dark' : 'bg-card hover:bg-line/60'
         }`}
       >
         <div className="relative shrink-0">
-          <img src={placePhoto(place, 'thumb')} alt="" loading="lazy" className="h-[76px] w-[76px] rounded-2xl bg-line object-cover" />
+          <img ref={photo} src={placePhoto(place, 'thumb')} alt="" loading="lazy" className="h-[76px] w-[76px] rounded-2xl bg-line object-cover" />
           <button
             type="button"
             aria-label={place.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
