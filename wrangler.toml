@@ -13,6 +13,8 @@ keep_vars = true
 
 [assets]
 directory = "./dist"
+# Worker kendi statik dosyalarını okur: OSM satır dosyasının manifest'i (worker/index.js → loadOsmStatic)
+binding = "ASSETS"
 not_found_handling = "single-page-application"
 # Yalnızca bu yollar Worker'ı çalıştırır; geri kalan her şey (SPA, JS/CSS, görseller) ücretsiz statik sunumdur
 run_worker_first = [
