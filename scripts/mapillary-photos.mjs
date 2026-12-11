@@ -3,7 +3,7 @@
  * aktarmasından sonra).
  *
  * Görseller Mapillary'nin kapsama karolarından bulunur (vektör karo, z14: her görselin kimliği, konumu, yönü, tarihi,
- * 360° olup olmadığı). Graph API'nin konum (bbox) araması uygulama anahtarlarıyla boş döndüğü için kullanılmaz.
+ * 360° olup olmadığı; 17 haneli kimlikler kayıpsız okunur: scripts/mvt.mjs). Graph API'nin konum (bbox) araması uygulama anahtarlarıyla boş döndüğü için kullanılmaz.
  * Seçim: server/mapillary.js → pickImage (mekana dönük, yakın, 360° değil, yeni). Seçilen görsel Graph API'den
  * doğrulanır (uygulamanın gösterirken kullandığı uç) ve yazarı alınır. Dosyaya yalnızca kimlik + yazar + lisans yazılır.
  *
@@ -11,8 +11,7 @@
  *   MAPILLARY_SAMPLE=200 → deneme: İstanbul/Ankara/İzmir'den 200 mekan, dosya yazılmaz
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { VectorTile } from '@mapbox/vector-tile';
-import Pbf from 'pbf';
+import { decodePoints } from './mvt.mjs';
 import { MAPILLARY_GRAPH, mapillaryCredit, pickImage } from '../server/mapillary.js';
 
 const token = process.env.MAPILLARY_TOKEN;
@@ -70,17 +69,17 @@ async function get(url, opts = {}, parse = 'json') {
 async function tileImages(x, y) {
   const buf = await get(TILE_URL(x, y), {}, 'bytes');
   if (!buf) return buf;
-  const layer = new VectorTile(new Pbf(buf)).layers.image;
-  if (!layer) return [];
-  const out = [];
-  for (let i = 0; i < layer.length; i++) {
-    const f = layer.feature(i);
-    const g = f.toGeoJSON(x, y, Z).geometry;
-    if (g.type !== 'Point') continue;
-    const p = f.properties;
-    out.push({ id: String(p.id), geometry: { coordinates: g.coordinates }, compass_angle: p.compass_angle, captured_at: p.captured_at, is_pano: Boolean(p.is_pano) });
+  let points;
+  try {
+    // Kimlikler 17 haneye ulaşır: kayıpsız çözümleyici (mvt.mjs); bozuk karo bütün çalıştırmayı durdurmaz
+    points = decodePoints(buf, 'image', x, y, Z);
+  } catch (e) {
+    if (logged++ < 5) console.warn(`[mapillary] karo ${x}/${y} çözümlenemedi: ${e.message}`);
+    return undefined;
   }
-  return out;
+  return points.map(({ lng, lat, props: p }) => ({
+    id: String(p.id), geometry: { coordinates: [lng, lat] }, compass_angle: p.compass_angle, captured_at: p.captured_at, is_pano: Boolean(p.is_pano),
+  }));
 }
 
 /** Seçilen görsel uygulamanın kullandığı Graph API ucundan alınabiliyor mu; yazarı */
