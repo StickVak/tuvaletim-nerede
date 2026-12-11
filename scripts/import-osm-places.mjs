@@ -2,12 +2,14 @@
  * Türkiye geneli AVM'leri, Starbucks şubelerini, umumi (belediye) tuvaletleri ve seyreltilmiş camileri OpenStreetMap'ten
  * içe aktarır → server/osm-places.json (GitHub Actions: .github/workflows/osm-import.yml)
  *
- *   NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs [önbellek-klasörü] [--cami-km=1]
+ *   node scripts/import-osm-places.mjs [önbellek-klasörü] [--sehir-km=1.5] [--kirsal-km=5] [--sehir-esik=8]
  *
- * Camiler (on binlerce) seyreltilir: --cami-km kenarlı kare ızgarada her karede en fazla bir cami kalır (varsayılan
- * 1 km); karedeki en belirgin cami seçilir (adı, fotoğrafı, bina olarak çizilmiş olması). Böylece şehirde her yerden
- * ~1 km içinde bir cami bulunur ama her mahalle mescidi listelenmez. Çıktı başlığındaki stats.camiByKm farklı kare
- * boyutlarında kaç cami kalacağını gösterir.
+ * Camiler (Türkiye'de ~48 bin) seyreltilir; her karede en belirgin cami kalır (adı, fotoğrafı, bina olarak çizilmiş,
+ * Wikipedia/tarihi kaydı):
+ * - Şehir: kırsal-km kenarlı karede, 1 km'lik karelere göre en az sehir-esik farklı yerde cami varsa → sehir-km
+ *   karelerde birer cami (varsayılan 1,5 km: şehirde her yerden yakın bir cami).
+ * - Kırsal: yalnızca ADI OLAN camiler, kirsal-km karede bir (varsayılan 5 km; köylerin adsız mescitleri alınmaz).
+ * --sehir-km=0 → seyreltme yok (bütün camiler). Çıktı başlığındaki stats.cami* sayıları gösterir.
  *
  * Adımlar (her biri önbellek klasörüne yazılır; dosya varsa yeniden indirilmez — tazelemek için klasörü silin):
  *   1. kutu-<tür>.json   Overpass, tür tür: AVM, Starbucks, tuvalet (amenity=toilets), cami (Türkiye'yi çevreleyen kutu)
@@ -29,8 +31,11 @@ import { chainOf, sameKind } from '../server/cafeChains.js';
 import { createLocator } from './osm-boundaries.mjs';
 
 const cache = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '.osm-cache';
-const CAMI_KM = Number(process.argv.find((a) => a.startsWith('--cami-km='))?.split('=')[1] ?? 1);
-if (!(CAMI_KM >= 0)) throw new Error('--cami-km 0 ya da pozitif olmalı (0: seyreltme yok)');
+const arg = (name, def) => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? def);
+const SEHIR_KM = arg('sehir-km', 1.5);
+const KIRSAL_KM = arg('kirsal-km', 5);
+const SEHIR_ESIK = arg('sehir-esik', 8);
+if (!(SEHIR_KM >= 0) || !(KIRSAL_KM > 0) || !(SEHIR_ESIK >= 1)) throw new Error('--sehir-km ≥ 0, --kirsal-km > 0, --sehir-esik ≥ 1 olmalı');
 mkdirSync(cache, { recursive: true });
 const OUT = new URL('../server/osm-places.json', import.meta.url);
 const SEED = new URL('../server/seed-places.json', import.meta.url);
@@ -264,6 +269,7 @@ for (const e of pois.elements) {
     id: `osm-${key}`, name, category, chain: cafe ? 'Starbucks' : null, province: province.il, district,
     lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, photo,
     // belirgin cami: adı, fotoğrafı (Wikidata/Commons), bina olarak çizilmiş olması, tarihi/Wikipedia kaydı
+    named: Boolean(t['name:tr'] || t.name),
     quality: (t['name:tr'] || t.name ? 4 : 0) + (photo ? 3 : 0) + (e.type === 'node' ? 0 : 1) + (t.wikipedia || t.wikidata || t.historic ? 2 : 0),
   });
 }
@@ -319,23 +325,45 @@ const afterSeed = kept.filter((p) => {
   return !dup;
 });
 
-/** Camileri seyreltir: km kenarlı karelerde en belirgin bir cami (0: hepsi) */
-function thinMosques(list, km) {
-  if (!km) return list;
+const squareKey = (p, km) => {
   const step = km / 111.32; // derece (enlem)
+  return `${Math.floor(p.lat / step)}:${Math.floor((p.lng * Math.cos((p.lat * Math.PI) / 180)) / step)}`;
+};
+const better = (a, b) => a.quality > b.quality || (a.quality === b.quality && a.id < b.id);
+/** Her karede en belirgin bir kayıt */
+function bestPerSquare(list, km) {
   const best = new Map();
   for (const p of list) {
-    if (p.category !== 'cami') continue;
-    const k = `${Math.floor(p.lat / step)}:${Math.floor((p.lng * Math.cos((p.lat * Math.PI) / 180)) / step)}`;
-    const cur = best.get(k);
-    if (!cur || p.quality > cur.quality || (p.quality === cur.quality && p.id < cur.id)) best.set(k, p);
+    const k = squareKey(p, km);
+    if (!best.has(k) || better(p, best.get(k))) best.set(k, p);
   }
-  const keep = new Set(best.values());
+  return [...best.values()];
+}
+
+/** Camileri seyreltir (şehir / kırsal kuralı, dosya başındaki açıklama); diğer türler aynen kalır */
+function thinMosques(list, { sehirKm, kirsalKm, esik }) {
+  const mosques = list.filter((p) => p.category === 'cami');
+  if (!sehirKm) return list;
+  // Şehir: büyük karede 1 km'lik karelere göre en az "esik" farklı yerde cami
+  const spots = new Map();
+  for (const p of mosques) {
+    const k = squareKey(p, kirsalKm);
+    if (!spots.has(k)) spots.set(k, new Set());
+    spots.get(k).add(squareKey(p, 1));
+  }
+  const urban = (p) => spots.get(squareKey(p, kirsalKm)).size >= esik;
+  const keep = new Set([
+    ...bestPerSquare(mosques.filter(urban), sehirKm),
+    ...bestPerSquare(mosques.filter((p) => !urban(p) && p.named), kirsalKm),
+  ]);
   return list.filter((p) => p.category !== 'cami' || keep.has(p));
 }
-stats.camiAll = afterSeed.filter((p) => p.category === 'cami').length;
-stats.camiByKm = Object.fromEntries([0.5, 1, 2, 3, 5].map((km) => [km, thinMosques(afterSeed, km).filter((p) => p.category === 'cami').length]));
-const final = thinMosques(afterSeed, CAMI_KM);
+const camiCount = (list) => list.filter((p) => p.category === 'cami').length;
+stats.camiAll = camiCount(afterSeed);
+const rule = { sehirKm: SEHIR_KM, kirsalKm: KIRSAL_KM, esik: SEHIR_ESIK };
+const final = thinMosques(afterSeed, rule);
+stats.camiSecenekler = Object.fromEntries([[1, 5], [1.5, 5], [2, 5], [1.5, 10]].map(([sk, kk]) =>
+  [`sehir ${sk} km / kirsal ${kk} km`, camiCount(thinMosques(afterSeed, { sehirKm: sk, kirsalKm: kk, esik: SEHIR_ESIK }))]));
 kept.length = 0;
 kept.push(...final);
 kept.sort((a, b) => a.id.localeCompare(b.id));
@@ -344,7 +372,7 @@ const count = (c) => kept.filter((p) => p.category === c).length;
 const header = {
   source: '© OpenStreetMap katkıcıları (ODbL) — https://www.openstreetmap.org/copyright; fotoğraflar Wikimedia Commons',
   timestamp: pois.osm3s?.timestamp_osm_base ?? null,
-  camiKm: CAMI_KM,
+  cami: { sehirKm: SEHIR_KM, kirsalKm: KIRSAL_KM, sehirEsik: SEHIR_ESIK },
   stats: { ...stats, written: kept.length, cami: count('cami'), avm: count('avm'), kafe: count('kafe'), belediye: count('belediye') },
   fields: ['id', 'name', 'category', 'province', 'district', 'lat', 'lng', 'photo'],
 };

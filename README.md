@@ -289,9 +289,11 @@ NODE_USE_ENV_PROXY=1 node scripts/geocode-turkey-seed.mjs        # diğer iller 
   (`scripts/osm-pbf-to-cache.mjs`), il/ilçeyi sınır çokgenlerinden yerelde bulur ve dosyayı seçilen dala işler (birkaç
   dakika). `main`'e geldiğinde Cloudflare dağıtımı veritabanını eşitler. Yedek yol (genel Overpass sunucuları, yavaş):
   `NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache --cami-km=1`.
-- **Camiler seyreltilir:** `--cami-km` kenarlı karelerde en fazla bir cami (varsayılan 1 km); karedeki en belirgin cami
-  seçilir (adı, fotoğrafı, bina olarak çizilmiş, Wikipedia/tarihi kaydı). Dosya başlığındaki `stats.camiByKm` 0,5/1/2/3/5 km
-  için kaç cami kalacağını gösterir. `0` = hepsi.
+- **Camiler seyreltilir** (Türkiye'de ~48 bin): **şehirde 1,5 km**'lik karelerde birer cami; **kırsalda yalnızca adı olan
+  camiler, 5 km**'de bir (köylerin adsız mescitleri alınmaz). Karedeki en belirgin cami seçilir (adı, fotoğrafı, bina olarak
+  çizilmiş, Wikipedia/tarihi kaydı). Şehir: 5 km'lik karede en az 8 farklı yerde (1 km'lik kare) cami. Ayarlar:
+  `--sehir-km`, `--kirsal-km`, `--sehir-esik` (workflow girdileri `sehir_km`, `kirsal_km`); `stats.camiSecenekler` başka
+  ayarların sonuçlarını gösterir.
 - **Tuvaletler:** `amenity=toilets`; yalnızca müşteriye/izinle açık olanlar ve özel olanlar alınmaz. Tür: *Belediye*.
 - **Kafeler:** yalnızca Starbucks (marka Wikidata Q37158 ya da adı).
 - Seed'deki (İzmir) aynı mekanlar ve aynı türden çok yakın kopyalar elenir.

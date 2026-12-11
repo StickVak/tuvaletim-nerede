@@ -9,10 +9,14 @@ name: OSM mekanları
 on:
   workflow_dispatch:
     inputs:
-      cami_km:
-        description: 'Cami seyreltme karesi (km): her karede en fazla bir cami; 0 = hepsi'
+      sehir_km:
+        description: 'Şehirde cami karesi (km): her karede en belirgin bir cami; 0 = seyreltme yok'
         required: true
-        default: '1'
+        default: '1.5'
+      kirsal_km:
+        description: 'Kırsalda cami karesi (km): yalnızca adı olan camiler, karede bir'
+        required: true
+        default: '5'
 
 permissions:
   contents: write
@@ -44,10 +48,11 @@ jobs:
           node scripts/osm-pbf-to-cache.mjs filtered.geojsonseq .osm-cache "$(cat osm-timestamp.txt)"
       - name: Mekanları derle
         env:
-          CAMI_KM: ${{ inputs.cami_km }}
+          SEHIR_KM: ${{ inputs.sehir_km }}
+          KIRSAL_KM: ${{ inputs.kirsal_km }}
         run: |
-          [[ "$CAMI_KM" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "Geçersiz cami_km: $CAMI_KM"; exit 1; }
-          node scripts/import-osm-places.mjs .osm-cache "--cami-km=$CAMI_KM"
+          for v in "$SEHIR_KM" "$KIRSAL_KM"; do [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "Geçersiz km: $v"; exit 1; }; done
+          node scripts/import-osm-places.mjs .osm-cache "--sehir-km=$SEHIR_KM" "--kirsal-km=$KIRSAL_KM"
       - name: Özet
         run: |
           node -e "const h=JSON.parse(require('fs').readFileSync('server/osm-places.json','utf8'));console.log('Veri tarihi: '+h.timestamp);console.log(JSON.stringify(h.stats,null,2))" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -57,5 +62,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add server/osm-places.json
           if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
-          git commit -m "veri(osm): Türkiye geneli mekanlar güncellendi (cami karesi ${{ inputs.cami_km }} km)"
+          git commit -m "veri(osm): Türkiye geneli mekanlar güncellendi (cami: şehir ${{ inputs.sehir_km }} km, kırsal ${{ inputs.kirsal_km }} km)"
           git push
