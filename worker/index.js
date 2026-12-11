@@ -61,6 +61,34 @@ async function init() {
 let ready = null;
 const outer = express();
 outer.disable('x-powered-by');
+
+/**
+ * Kurulum teşhisi: hangi ayarların eksik olduğunu (yalnızca adları, değerleri asla), veritabanı tablolarının kurulu
+ * olup olmadığını, e-posta ve fotoğraf deposunun durumunu söyler. Uygulama açılamasa da yanıt verir.
+ */
+outer.get('/api/health', async (_req, res) => {
+  const report = { ok: true, settings: 'ok', database: 'ok', mail: null, photos: env.PHOTOS ? 'r2' : 'YOK (PHOTOS bağlaması)' };
+  try {
+    requiredSecrets();
+  } catch (e) {
+    report.ok = false;
+    report.settings = e.message;
+  }
+  try {
+    const row = await env.DB.prepare("SELECT value FROM meta WHERE key = 'places_version'").first();
+    if (!row) throw new Error('meta satırı yok');
+  } catch (e) {
+    report.ok = false;
+    report.database = /no such table/i.test(String(e?.message))
+      ? 'Tablolar kurulmamış: dağıtım komutu "npm run deploy:worker" olmalı (D1 göçleri) ya da "npm run db:cf" elle çalıştırılmalı'
+      : `Veritabanına erişilemedi: ${String(e?.message ?? e).slice(0, 200)}`;
+  }
+  const mailer = createMailer(process.env);
+  report.mail = mailer.configError ? `HATALI: ${mailer.configError}` : mailer.kind === 'console' ? 'YOK (BREVO_API_KEY + MAIL_FROM tanımlayın)' : mailer.kind;
+  if (report.mail !== mailer.kind) report.ok = false;
+  res.set('Cache-Control', 'no-store').status(report.ok ? 200 : 503).json(report);
+});
+
 outer.use(async (req, res, next) => {
   try {
     ready ??= init();
