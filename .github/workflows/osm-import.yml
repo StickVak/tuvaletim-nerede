@@ -43,6 +43,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Bağımlılıkları kur (Mapillary karo çözümleyici)
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Önceki dosyayı sakla (seçilmiş fotoğraflar yeniden sorulmaz)
         run: cp server/osm-places.json previous-osm-places.json 2>/dev/null || true
       - name: osmium kur
