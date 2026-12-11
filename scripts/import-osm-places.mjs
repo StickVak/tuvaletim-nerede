@@ -10,8 +10,8 @@
  * boyutlarında kaç cami kalacağını gösterir.
  *
  * Adımlar (her biri önbellek klasörüne yazılır; dosya varsa yeniden indirilmez — tazelemek için klasörü silin):
- *   1. pois-<tür>.json   Overpass, tür tür: AVM, Starbucks, tuvalet (amenity=toilets), cami (Türkiye sınırı içinde)
- *   2. il-<tür>.json / ilce-<tür>.json   Overpass: her il (admin_level=4) / ilçe (admin_level=6) sınırının içindeki kayıtlar
+ *   1. kutu-<tür>.json   Overpass, tür tür: AVM, Starbucks, tuvalet (amenity=toilets), cami (Türkiye'yi çevreleyen kutu)
+ *   2. sinir-il.json / sinir-ilce.json   il (admin_level=4) ve ilçe (admin_level=6) sınırları; il/ilçe yerelde bulunur
  *   3. wikidata.json   Wikidata P18 görseli — yalnızca öğe gerçekten cami / AVM ise (yanlış bağlantılı görsel girmesin)
  *   4. commons.json   Wikimedia Commons: küçük resim adresi + yazar + lisans (atıf için)
  *
@@ -26,6 +26,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { findDistrict, findProvince, trKey } from '../server/turkey.js';
 import { chainOf, sameKind } from '../server/cafeChains.js';
+import { createLocator } from './osm-boundaries.mjs';
 
 const cache = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '.osm-cache';
 const CAMI_KM = Number(process.argv.find((a) => a.startsWith('--cami-km='))?.split('=')[1] ?? 1);
@@ -33,15 +34,18 @@ if (!(CAMI_KM >= 0)) throw new Error('--cami-km 0 ya da pozitif olmalı (0: seyr
 mkdirSync(cache, { recursive: true });
 const OUT = new URL('../server/osm-places.json', import.meta.url);
 const SEED = new URL('../server/seed-places.json', import.meta.url);
-// Yalnızca alan (area) veritabanı olan sunucular: sorgular "Türkiye sınırı içinde" (area) ile çalışır; alan veritabanı
-// olmayan örnekler (kumi, private.coffee) "open64: No such file" ile hemen hata verir.
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+// Sorgular Türkiye'yi çevreleyen kutuyla yapılır (alan/area veritabanı gerekmez): her genel sunucu çalıştırabilir.
+// Kutudaki komşu ülke kayıtları, Türkiye'deki hiçbir ilin sınırına düşmediği için elenir.
+const OVERPASS = [
+  'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
 const ROUNDS = 8; // sunucular meşgulse (502/504/429) artan beklemeyle yeniden denenir (toplam ~1 saat)
 const QUERY_TIMEOUT_S = 1800; // büyük sorgular yanıtın ilk baytından önce dakikalarca sürer (fetch 5 dk'da keser)
 const UA = 'osm-poi-import/1.0';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const TR = 'area["ISO3166-1"="TR"][admin_level=2]->.tr;';
+const BBOX = '(35.8,25.6,42.2,44.9)'; // güney, batı, kuzey, doğu
 // Türler ayrı ayrı sorgulanır (tek dev sorgu genel sunucularda zaman aşımına düşer) ve ayrı önbelleklenir: yarıda kalan
 // bir çalıştırma, tamamlanan türleri yeniden indirmez. Starbucks: ad/marka/marka Wikidata'sı (Q37158).
 const TYPES = {
@@ -50,9 +54,6 @@ const TYPES = {
   tuvalet: (a) => `nwr${a}["amenity"="toilets"];`,
   cami: (a) => `nwr${a}["amenity"="place_of_worship"]["religion"="muslim"];`,
 };
-const membership = (level, select) =>
-  `[out:json][timeout:${QUERY_TIMEOUT_S}];${TR}rel(area.tr)["boundary"="administrative"]["admin_level"="${level}"];map_to_area->.ds;` +
-  `foreach.ds->.d(.d out tags;(${select('(area.d)')});out ids;);`;
 
 async function cached(name, load) {
   const file = join(cache, name);
@@ -122,29 +123,25 @@ async function overpass(query, valid = (d) => d.elements.length > 0) {
   throw new Error('Overpass sunucularına ulaşılamadı');
 }
 
-/** foreach çıktısı: alan öğesi (tags.name), ardından o alandaki kayıtların kimlikleri → { "w123": "Ad" } */
-function areaNames(data) {
-  const out = {};
-  let name = null;
-  for (const e of data.elements) {
-    if (e.type === 'area') name = e.tags?.name ?? null;
-    else if (name) out[`${e.type[0]}${e.id}`] ??= name;
-  }
-  return out;
-}
 
 const pois = { elements: [], osm3s: null };
-const il = {};
-const ilce = {};
 for (const [type, select] of Object.entries(TYPES)) {
   console.log(`[osm] ${type}: kayıtlar`);
-  const part = await cached(`pois-${type}.json`, () => overpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];${TR}(${select('(area.tr)')});out center tags;`));
+  const part = await cached(`kutu-${type}.json`, () => overpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];(${select(BBOX)});out center tags;`));
   pois.elements.push(...part.elements);
   pois.osm3s ??= part.osm3s;
-  console.log(`[osm] ${type}: ${part.elements.length} kayıt; il/ilçe eşleştirmesi`);
-  Object.assign(il, await cached(`il-${type}.json`, () => overpass(membership(4, select)).then(areaNames)));
-  Object.assign(ilce, await cached(`ilce-${type}.json`, () => overpass(membership(6, select)).then(areaNames)));
+  console.log(`[osm] ${type}: ${part.elements.length} kayıt`);
 }
+
+// İl ve ilçe sınırları bir kez indirilir; her kaydın il/ilçesi yerelde nokta-çokgen ile bulunur (osm-boundaries.mjs)
+console.log('[osm] il sınırları');
+const ilSinir = await cached('sinir-il.json', () =>
+  overpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];rel${BBOX}["boundary"="administrative"]["admin_level"="4"]["ISO3166-2"~"^TR-"];out geom;`, (d) => d.elements.length >= 81));
+console.log('[osm] ilçe sınırları');
+const ilceSinir = await cached('sinir-ilce.json', () =>
+  overpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];rel${BBOX}["boundary"="administrative"]["admin_level"="6"];out geom;`, (d) => d.elements.length >= 900));
+const locate = createLocator(ilSinir.elements, ilceSinir.elements);
+console.log(`[osm] ${ilSinir.elements.length} il, ${ilceSinir.elements.length} ilçe sınırı`);
 
 /** OSM etiketleri → uygulamadaki tür (cami | avm | kafe | belediye) ya da null (alınmaz) */
 function kindOf(t) {
@@ -254,9 +251,11 @@ for (const e of pois.elements) {
   if (unusable(t)) { stats.unusable++; continue; }
   if (category === 'avm' && !(t['name:tr'] || t.name)) { stats.unnamedMall++; continue; }
   if (seedOsm.has(key)) { stats.seed++; continue; }
-  const province = findProvince(il[key]);
-  if (!province || lat == null) { stats.noProvince++; continue; }
-  const district = districtOf(province, ilce[key]);
+  if (lat == null) { stats.noProvince++; continue; }
+  const where = locate(lat, lng);
+  const province = findProvince(where.il);
+  if (!province) { stats.noProvince++; continue; }
+  const district = districtOf(province, where.ilce);
   if (!district) stats.noDistrict++;
   // Kafelere fotoğraf yok: Commons'ta şubenin değil markanın görseli var
   const c = commons[fileOf(t)];
