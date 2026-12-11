@@ -1,4 +1,40 @@
-# Android uygulaması (Google Play) — Trusted Web Activity
+# Android uygulaması (Google Play)
+
+> **Güncel yöntem: Capacitor + AdMob (aşağıdaki ilk bölüm).** Uygulama artık GitHub Actions'ta derlenir; tam ekran AdMob
+> reklamı (her 3 değerlendirmede bir) yalnızca bu yöntemle mümkündür. Eski PWABuilder / TWA anlatımı en altta duruyor.
+
+## Capacitor ile derleme (güncel)
+
+Uygulama (`android/`, `capacitor.config.ts`) canlı siteyi açar: sitedeki her değişiklik uygulamaya yeni APK gerekmeden
+gelir. Yerel tarafta: AdMob reklamı (`src/lib/ads.ts`), Google ile girişin telefonun tarayıcısında yapılması
+(`src/lib/nativeAuth.ts`, `server/appAuth.js`) ve konum izni.
+
+**Bir kez ayarlanacaklar** (depo → Settings → Secrets and variables → Actions):
+
+| Tür | Ad | Değer |
+|---|---|---|
+| Variable | `APP_URL` | `https://tuvaletim-nerede.<hesap>.workers.dev` (sonunda `/` yok) — zorunlu |
+| Variable | `ADMOB_APP_ID` | AdMob → Uygulamalar → uygulama kimliği `ca-app-pub-…~…` (yoksa TEST kimliği, gerçek reklam yok) |
+| Secret | `ANDROID_KEYSTORE_BASE64` | imza anahtarı dosyasının base64 hali (`base64 -w0 signing.keystore`) |
+| Secret | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | anahtarın şifreleri ve takma adı |
+
+İmza anahtarı yoksa test için **hata ayıklama imzalı APK** üretilir (cihaza kurulur, Play'e yüklenemez).
+Reklam birimi sitenin parçasıdır: Cloudflare → tuvaletim-nerede → Settings → **Build** → Variables:
+`VITE_ADMOB_INTERSTITIAL_ID` = `ca-app-pub-…/…` (yoksa Google'ın test reklamı gösterilir).
+
+**Derleme:** GitHub → Actions → **Android uygulaması** → Run workflow → sürüm kodu (her seferinde +1) ve sürüm adı →
+bitince çalıştırmanın sayfasında **Artifacts** → zip içinde `app-*.apk` (cihaza kurulum) ve `app-release.aab` (Play Store).
+
+**Notlar**
+- Önceki (PWABuilder) uygulama yüklüyse yenisini kurmadan önce kaldırın: imza ve paket türü farklı.
+- Zorunlu güncelleme aynen çalışır: başlangıç adresi `/?twa=1&av=<sürüm kodu>` derlemede otomatik verilir.
+- AdMob, Play'de yayınlanmamış uygulamalara sınırlı reklam gönderir; mağaza girişi bağlanınca normale döner.
+- Play Console → Veri güvenliği: "Cihaz veya diğer kimlikler" (reklam kimliği, AdMob) → reklam / pazarlama amacıyla
+  toplanır, paylaşılır. Uygulama reklam içerir: **Evet**.
+
+---
+
+## Eski yöntem: PWABuilder / Trusted Web Activity
 
 Uygulama, sitenin (`https://tuvaletim-nerede.<hesap>.workers.dev`) Play Store paketi olarak yayınlanır. Paketin içinde
 Chrome'un tam ekran görünümü vardır; harita, ekranlar ve bütün özellikler siteden gelir. Bu yüzden:

@@ -154,8 +154,8 @@ Ana serviste `ADMIN_SECRET_KEY` tanımlı değilse yönetim API'si erişilemez o
 
 ### Android uygulaması (Google Play)
 
-Uygulama Play Store'a **Trusted Web Activity (TWA)** olarak çıkar: paket adı `com.tuvaletimnerede.app`, içerik bu siteden
-gelir. Adım adım paketleme, imza parmak izleri (`ANDROID_CERT_FINGERPRINTS` → `/.well-known/assetlinks.json`) ve zorunlu
+Uygulama Play Store'a **Capacitor** kabuğuyla çıkar (`android/`, GitHub Actions → *Android uygulaması*): paket adı
+`com.tuvaletimnerede.app`, içerik bu siteden gelir; her 3 değerlendirmede bir kapatılabilir **AdMob** tam ekran reklamı. Adım adım paketleme, imza parmak izleri (`ANDROID_CERT_FINGERPRINTS` → `/.well-known/assetlinks.json`) ve zorunlu
 güncelleme (yönetim paneli → **Uygulama**) için: [docs/android.md](docs/android.md).
 
 ### Hizmet Şartları ve Gizlilik Politikası

@@ -50,7 +50,8 @@ test('hukuki sayfalar: reklam betikleri ve reklam metni anahtarla birlikte açı
     assert.equal(head(html).includes('adsbygoogle'), ADS_ENABLED);
     assert.equal(html.includes('Google AdSense'), ADS_ENABLED);
     assert.equal(html.includes('Reklam çerezleri'), ADS_ENABLED);
-    if (!ADS_ENABLED) assert.match(html, /reklam, analiz ya da izleme aracı kullanılmaz/);
+    if (!ADS_ENABLED) assert.match(html, /Web sitesinde reklam, analiz ya da izleme aracı kullanılmaz/);
+    assert.match(html, /Google AdMob/, 'Android uygulamasındaki reklam her durumda açıklanır');
   } finally {
     srv.close();
   }

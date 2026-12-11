@@ -13,7 +13,7 @@ import { ADS_ENABLED, AD_HEAD_TAGS } from './adsense.js';
 import { Router } from 'express';
 import { parseSender } from './mailer.js';
 
-export const LEGAL_VERSION = '2026-12-11';
+export const LEGAL_VERSION = '2026-12-11.2';
 const UPDATED_TR = '11 Aralık 2026';
 export const PRIVACY_PATH = '/gizlilik-politikasi';
 export const TERMS_PATH = '/hizmet-sartlari';
@@ -79,7 +79,7 @@ kullanılır; sunucumuza gönderilmez ve saklanmaz. Yol tarifi istediğinizde ba
 koordinatları rota hesaplamak için aşağıda belirtilen açık kaynak rota servisine gönderilir. Mekan eklerken seçtiğiniz
 nokta, mekanın konumu olarak kaydedilir.</p>
 ${ADS_ENABLED ? `<p>Uygulamada reklam gösterimi için <b>Google AdSense</b> kullanılır (bkz. 6. ve 7. bölüm). Bunun dışında analiz/izleme
-aracı kullanılmaz.</p>` : '<p>Uygulamada reklam, analiz ya da izleme aracı kullanılmaz.</p>'}
+aracı kullanılmaz.</p>` : '<p>Web sitesinde reklam, analiz ya da izleme aracı kullanılmaz. <b>Android uygulamasında</b> reklam gösterimi için <b>Google AdMob</b> kullanılır (bkz. 6. ve 7. bölüm).</p>'}
 
 <h2>3. Verileri hangi amaçlarla ve hangi hukuki sebeplere dayanarak işliyoruz?</h2>
 <ul>
@@ -120,6 +120,9 @@ sağlayıcılara aktarılır:</p>
   hesaplanması.</li>
   <li><b>Google Fonts</b> — yazı tipinin yüklenmesi.</li>
   <li><b>Wikimedia Commons</b> ve <b>Mapillary</b> (Meta) — bazı mekanların özgür lisanslı fotoğraflarının yüklenmesi.</li>
+  <li><b>Google AdMob</b> — yalnızca Android uygulamasında, birkaç değerlendirmede bir gösterilen kapatılabilir tam ekran
+  reklamlar. Google, reklamları sunmak, ölçmek ve kötüye kullanımı önlemek için cihazınızın reklam kimliğini, IP
+  adresinizi ve cihaz bilgilerinizi işleyebilir.</li>
 ${ADS_ENABLED ? `  <li><b>Google AdSense</b> — reklam gösterimi. Google ve iş ortakları, reklamları sunmak, ölçmek ve kötüye kullanımı
   önlemek için IP adresinizi, tarayıcı/cihaz bilgilerinizi ve bu ile diğer sitelere yaptığınız ziyaretleri işleyebilir.</li>
 ` : ''}</ul>
@@ -137,6 +140,11 @@ paylaşılabilir.</p>
   ayarları tutulur.</li>
 </ul>
 <p>Yukarıdaki çerezler hizmetin çalışması için zorunludur.</p>
+<p><b>Android uygulamasında reklam kimliği:</b> Google AdMob, size reklam sunmak için Android reklam kimliğini kullanabilir.
+Kişiselleştirilmiş reklamları telefonunuzun <i>Ayarlar → Google → Reklamlar</i> bölümünden kapatabilir ya da reklam
+kimliğinizi silebilirsiniz. Avrupa Ekonomik Alanı ve Birleşik Krallık'taki kullanıcılardan reklam için ayrıca onay istenir.
+Google'ın verileri nasıl kullandığı için <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">bu
+sayfaya</a> bakabilirsiniz.</p>
 ${ADS_ENABLED ? `<p><b>Reklam çerezleri:</b> Google dahil üçüncü taraf sağlayıcılar, bu siteye ve diğer sitelere yaptığınız önceki
 ziyaretlere dayanarak reklam sunmak için çerezler kullanır. Google'ın reklam çerezlerini kullanması, Google'ın ve iş
 ortaklarının bu siteye ve/veya internetteki diğer sitelere yaptığınız ziyaretlere göre size reklam sunmasını sağlar.
