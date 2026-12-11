@@ -55,6 +55,25 @@ async function search(place) {
   return null; // ağ/sunucu hatası: bu çalıştırmada fotoğrafsız kalır
 }
 
+// Deneme modunda referans aramaları: istek biçimi mi, kapsama mı (yanıt gövdesinin başı loglanır)
+if (SAMPLE) {
+  const probes = { Taksim: '28.980,41.030,28.990,41.040', Kizilay: '32.850,39.915,32.860,39.925', Berlin: '13.400,52.515,13.410,52.525' };
+  for (const [name, bbox] of Object.entries(probes)) {
+    for (const mode of ['başlık', 'adres']) {
+      const q = `${MAPILLARY_GRAPH}/images?fields=id,computed_geometry,captured_at&bbox=${bbox}&limit=5${mode === 'adres' ? `&access_token=${encodeURIComponent(token)}` : ''}`;
+      try {
+        const res = await fetch(q, { headers: mode === 'başlık' ? { Authorization: `OAuth ${token}` } : {}, signal: AbortSignal.timeout(20000) });
+        const text = await res.text();
+        let n = '?';
+        try { n = JSON.parse(text).data?.length ?? '-'; } catch { /* JSON değil */ }
+        console.log(`[mapillary] deneme ${name} (anahtar ${mode}): ${res.status}, ${n} görsel · ${text.replace(/access_token=[^&"]+/g, '***').slice(0, 220)}`);
+      } catch (e) {
+        console.log(`[mapillary] deneme ${name} (anahtar ${mode}): ${e.message}`);
+      }
+    }
+  }
+}
+
 const stats = { candidates: 0, reused: 0, found: 0, none: 0, empty: 0, failed: 0 };
 let todo = rows.map((r, i) => [r, i]).filter(([r]) => !r[7]);
 if (SAMPLE) {
