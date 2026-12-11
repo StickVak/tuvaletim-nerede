@@ -7,6 +7,7 @@
  * - Cloudinary (kalıcı mekan/profil fotoğrafları; /api/... uçları oraya yönlendirir)
  * - Google profil fotoğrafları (Google ile girişte avatar_url = *.googleusercontent.com)
  * - Wikimedia Commons (OSM'den içe aktarılan cami/AVM'lerin özgür lisanslı fotoğrafları)
+ * - Mapillary görselleri (*.fbcdn.net; Commons fotoğrafı olmayan mekanların sokak fotoğrafları)
  * - Google AdSense yalnızca açıksa (server/adsense.js → ADS_ENABLED; şu an kapalı)
  * - Yaya rota servisleri (routing.openstreetmap.de, router.project-osrm.org)
  * Google ile giriş tam sayfa yönlendirmeyle yapılır (açılır pencere/iframe yok), CSP'de ayrıca izin gerekmez.
@@ -15,12 +16,14 @@
 import { createHash } from 'node:crypto';
 import { COMMONS_IMAGE_HOSTS } from './osmPlaces.js';
 import { ADSENSE_HOSTS } from './adsense.js';
+import { MAPILLARY_IMAGE_HOSTS } from './mapillary.js';
 
 // Harita karoları: OpenStreetMap (birincil) ve Esri (yalnızca OSM'ye ulaşılamazsa) — src/lib/tiles.ts
 const TILE_HOSTS = ['https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org', 'https://server.arcgisonline.com'];
 const ROUTE_HOSTS = ['https://routing.openstreetmap.de', 'https://router.project-osrm.org'];
 // Wikimedia Commons: OSM'den gelen cami/AVM fotoğrafları (/api/places/:id/photo oraya yönlendirir)
-const IMAGE_HOSTS = ['https://res.cloudinary.com', 'https://*.googleusercontent.com', ...COMMONS_IMAGE_HOSTS];
+// Mapillary (Meta): Commons fotoğrafı olmayan mekanların sokak fotoğrafları (/api/places/:id/photo oraya yönlendirir)
+const IMAGE_HOSTS = ['https://res.cloudinary.com', 'https://*.googleusercontent.com', ...COMMONS_IMAGE_HOSTS, ...MAPILLARY_IMAGE_HOSTS];
 
 /** Satır içi <script> içerikleri için CSP hash kaynakları ('sha256-…') */
 export function inlineScriptHashes(html) {

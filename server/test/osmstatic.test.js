@@ -37,7 +37,7 @@ test('statik OSM dosyası kipi: liste düz OSM satırlarını içermez; değişe
     assert.deepEqual(c.hidden, []);
     // Statik dosyanın satırları API'nin eski kompakt satırlarıyla aynı biçimde (atıf: adres yok, yazar/lisans var)
     const rows = JSON.parse(body);
-    assert.deepEqual(rows[0], ['osm-w1', 'Yeni Cami', 'cami', 'İzmir', 'Konak', 38.4189, 27.1287, { author: 'Ayşe', license: 'CC BY-SA 4.0', licenseUrl: null, page: PHOTO.page }]);
+    assert.deepEqual(rows[0], ['osm-w1', 'Yeni Cami', 'cami', 'İzmir', 'Konak', 38.4189, 27.1287, { author: 'Ayşe', license: 'CC BY-SA 4.0', licenseUrl: null, page: PHOTO.page, source: 'commons' }]);
 
     // Oy alan OSM mekanı tam nesne olarak gelir
     const user = await srv.register('osmoycu');

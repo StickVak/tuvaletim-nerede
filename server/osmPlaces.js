@@ -11,6 +11,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { sameKind } from './cafeChains.js';
+import { MAPILLARY_ID_RE } from './mapillary.js';
 
 /** Aynı mekan sayılacak en yakın mesafe (m): AVM'ler geniş alanlı, camiler değil */
 export const DUPLICATE_RADIUS = { avm: 150, cami: 40, kafe: 40 };
@@ -90,11 +91,15 @@ export async function syncOsmPlaces(db, file) {
 /** Commons görsel adresleri (yönlendirme ve CSP yalnızca bunlara izin verir) */
 export const COMMONS_IMAGE_HOSTS = ['https://upload.wikimedia.org', 'https://thumb.wikimedia.org'];
 
-/** photo_credit sütunu → { url, page, author, license, licenseUrl } ya da null (bozuk/izin dışı adres yok sayılır) */
+/**
+ * photo_credit sütunu → Commons: { url, page, author, license, licenseUrl } · Mapillary: { source: 'mapillary', id, … }
+ * ya da null (bozuk/izin dışı adres ya da kimlik yok sayılır)
+ */
 export function photoCredit(raw) {
   if (!raw) return null;
   try {
     const c = JSON.parse(raw);
+    if (c?.source === 'mapillary') return MAPILLARY_ID_RE.test(String(c.id)) && typeof c.page === 'string' ? c : null;
     if (typeof c?.url !== 'string' || !COMMONS_IMAGE_HOSTS.some((h) => c.url.startsWith(`${h}/`))) return null;
     return c;
   } catch {

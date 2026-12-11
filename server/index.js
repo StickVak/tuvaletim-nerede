@@ -9,6 +9,7 @@ import { CALLBACK_PATH, googleConfig } from './google.js';
 import { legalContact, PRIVACY_PATH, TERMS_PATH } from './legal.js';
 import { errorHandler, inlineScriptHashes } from './security.js';
 import { parseFingerprints } from './android.js';
+import { createMapillary } from './mapillary.js';
 
 try {
   process.loadEnvFile();
@@ -85,6 +86,7 @@ const app = await createApp({
   secret,
   adminKey,
   androidFingerprints: parseFingerprints(process.env.ANDROID_CERT_FINGERPRINTS),
+  mapillary: createMapillary({ token: process.env.MAPILLARY_TOKEN || null }),
 });
 
 // Render gibi bir ters vekil arkasında gerçek istemci IP'si (hız sınırı için), ör. TRUST_PROXY=1

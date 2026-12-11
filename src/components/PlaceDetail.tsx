@@ -346,11 +346,12 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
 
 /** Wikimedia Commons fotoğrafı: yazar + lisans atfı (CC BY / BY-SA lisanslarının şartı) */
 function PhotoCreditLine({ credit }: { credit: PhotoCredit }) {
+  const sourceName = credit.source === 'mapillary' ? 'Mapillary' : 'Wikimedia Commons';
   return (
     <p className="absolute inset-x-0 top-0 truncate bg-gradient-to-b from-black/60 to-transparent pb-5 pl-3 pr-28 pt-1.5 text-[10px] font-medium text-white/90">
       Fotoğraf:{' '}
       <a href={credit.page} target="_blank" rel="noopener noreferrer" className="underline">
-        {credit.author || 'Wikimedia Commons'}
+        {credit.author || sourceName}
       </a>
       {' · '}
       {credit.licenseUrl ? (
@@ -358,7 +359,7 @@ function PhotoCreditLine({ credit }: { credit: PhotoCredit }) {
       ) : (
         credit.license
       )}
-      {' · Wikimedia Commons'}
+      {` · ${sourceName}`}
     </p>
   );
 }

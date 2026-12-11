@@ -9,6 +9,11 @@ name: OSM mekanları
 on:
   workflow_dispatch:
     inputs:
+      islem:
+        description: 'hepsi = OSM verisini yeniden indir + fotoğraflar · foto = yalnızca mevcut mekanlara Mapillary fotoğrafı'
+        type: choice
+        options: [hepsi, foto]
+        default: hepsi
       sehir_km:
         description: 'Şehirde cami karesi (km): her karede en belirgin bir cami; 0 = seyreltme yok'
         required: true
@@ -34,25 +39,36 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Önceki dosyayı sakla (seçilmiş fotoğraflar yeniden sorulmaz)
+        run: cp server/osm-places.json previous-osm-places.json 2>/dev/null || true
       - name: osmium kur
+        if: inputs.islem == 'hepsi'
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - name: Türkiye özütünü indir (Geofabrik)
+        if: inputs.islem == 'hepsi'
         run: |
           curl -fsSL --retry 5 --retry-delay 20 -o turkey.osm.pbf https://download.geofabrik.de/europe/turkey-latest.osm.pbf
           ls -lh turkey.osm.pbf
           osmium fileinfo -g header.option.osmosis_replication_timestamp turkey.osm.pbf | tee osm-timestamp.txt
       - name: Süz ve dönüştür
+        if: inputs.islem == 'hepsi'
         run: |
           osmium tags-filter turkey.osm.pbf nwr/amenity=place_of_worship,toilets,cafe nwr/shop=mall r/boundary=administrative -o filtered.osm.pbf --overwrite
           osmium export filtered.osm.pbf -f geojsonseq -a type,id -o filtered.geojsonseq --overwrite
           node scripts/osm-pbf-to-cache.mjs filtered.geojsonseq .osm-cache "$(cat osm-timestamp.txt)"
       - name: Mekanları derle
+        if: inputs.islem == 'hepsi'
         env:
           SEHIR_KM: ${{ inputs.sehir_km }}
           KIRSAL_KM: ${{ inputs.kirsal_km }}
         run: |
           for v in "$SEHIR_KM" "$KIRSAL_KM"; do [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "Geçersiz km: $v"; exit 1; }; done
           node scripts/import-osm-places.mjs .osm-cache "--sehir-km=$SEHIR_KM" "--kirsal-km=$KIRSAL_KM"
+      # Commons fotoğrafı olmayan mekanlara Mapillary sokak fotoğrafı (Settings → Secrets → Actions → MAPILLARY_TOKEN)
+      - name: Mapillary fotoğrafları
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+        run: node scripts/mapillary-photos.mjs previous-osm-places.json
       - name: Özet
         run: |
           node -e "const h=JSON.parse(require('fs').readFileSync('server/osm-places.json','utf8'));console.log('Veri tarihi: '+h.timestamp);console.log(JSON.stringify(h.stats,null,2))" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -62,5 +78,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add server/osm-places.json
           if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
-          git commit -m "veri(osm): Türkiye geneli mekanlar güncellendi (cami: şehir ${{ inputs.sehir_km }} km, kırsal ${{ inputs.kirsal_km }} km)"
+          if [ "${{ inputs.islem }}" = "foto" ]; then MSG="veri(osm): Mapillary fotoğrafları güncellendi"; else MSG="veri(osm): Türkiye geneli mekanlar güncellendi (cami: şehir ${{ inputs.sehir_km }} km, kırsal ${{ inputs.kirsal_km }} km)"; fi
+          git commit -m "$MSG"
           git push

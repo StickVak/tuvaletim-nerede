@@ -297,6 +297,13 @@ NODE_USE_ENV_PROXY=1 node scripts/geocode-turkey-seed.mjs        # diğer iller 
 - **Tuvaletler:** `amenity=toilets`; yalnızca müşteriye/izinle açık olanlar ve özel olanlar alınmaz. Tür: *Belediye*.
 - **Kafeler:** yalnızca Starbucks (marka Wikidata Q37158 ya da adı).
 - Seed'deki (İzmir) aynı mekanlar ve aynı türden çok yakın kopyalar elenir.
+- **Fotoğraflar:** cami/AVM'lerde Wikimedia Commons (OSM'deki bağlantıdan). Commons fotoğrafı olmayan mekanlara
+  **Mapillary** sokak fotoğrafı seçilir (`scripts/mapillary-photos.mjs`): mekana dönük, yakın (tuvalet/kafe 40 m, cami 60 m,
+  AVM 150 m), 360° olmayan, yeni olanı. Dosyaya yalnızca görsel kimliği + yazar + lisans (CC BY-SA 4.0) yazılır; Mapillary'nin
+  görsel adresleri süreli olduğundan `/api/places/:id/photo` her seferinde kimlikten güncel adresi alır (`server/mapillary.js`).
+  Gerekli: **`MAPILLARY_TOKEN`** (mapillary.com → Developers → uygulama kaydı → *Client Token*, `MLY|…`) hem GitHub'da
+  (Settings → Secrets and variables → Actions) hem Cloudflare'de (Worker → Variables and Secrets). Workflow'da
+  `islem: foto` yalnızca fotoğrafları günceller (OSM verisini yeniden indirmez).
 
 **Cloudflare'de ölçeklenme:** on binlerce düz OSM satırı veritabanından okunmaz. Derlemede `scripts/osm-static.mjs` bunları
 `dist/osm/places-<özet>.json` statik dosyasına yazar (Worker/D1 kotası harcamaz, tarayıcı süresiz önbellekler); API

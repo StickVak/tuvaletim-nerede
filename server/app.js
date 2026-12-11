@@ -16,6 +16,7 @@ import { syncOsmPlaces } from './osmPlaces.js';
 import { legalRoutes } from './legal.js';
 import { usernameKey } from './identity.js';
 import { androidRoutes } from './android.js';
+import { createMapillary } from './mapillary.js';
 import { dirname, join } from 'node:path';
 
 /**
@@ -42,6 +43,7 @@ export async function removeDemoData(db, avatars) {
  * scriptHashes: index.html satır içi betiklerinin CSP hash'leri (inlineScriptHashes()).
  * osmStatic: () => { url, version, read } | null — düz OSM satırlarının statik dosyası (Cloudflare; worker/index.js).
  *   Yoksa kompakt liste satırları veritabanından üretir (Node).
+ * mapillary: createMapillary({ token: MAPILLARY_TOKEN }) — Mapillary sokak fotoğraflarının güncel adresleri.
  * androidFingerprints: Play imza sertifikalarının SHA-256 parmak izleri (assetlinks.json; parseFingerprints()).
  * limits: false → hız sınırı yok (testler); nesne → DEFAULT_LIMITS üzerine yazar.
  *
@@ -53,7 +55,7 @@ export async function createApp({
   dbPath, dbUrl, dbAuthToken, dataDir = dbPath ? dirname(dbPath) : '.', cloudinary = null, google = null, db: givenDb = null, bucket = null,
   startup = true,
   secret, seedFile, osmFile = null, adminKey = '', limits = {}, mailer = createMailer(), contactEmail = null,
-  clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [], androidFingerprints = [], osmStatic = () => null,
+  clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [], androidFingerprints = [], osmStatic = () => null, mapillary = createMapillary(),
 }) {
   if (adminKey && adminKey.length < MIN_ADMIN_KEY_LENGTH) {
     throw new Error(`ADMIN_SECRET_KEY en az ${MIN_ADMIN_KEY_LENGTH} karakter olmalı.`);
@@ -139,7 +141,7 @@ export async function createApp({
   app.use(requireObjectBody);
   app.use(optionalUser(db, secret));
   app.use('/api/auth', authRoutes(db, secret, { limits: limits_, writeLimit, mailer, google }));
-  app.use('/api/places', placeRoutes(db, writeLimit, photos, osmStatic));
+  app.use('/api/places', placeRoutes(db, writeLimit, photos, osmStatic, mapillary));
   app.use('/api/favorites', favoriteRoutes(db, writeLimit));
   app.use('/api/pending', pendingRoutes(db, chain(writeLimit, uploadLimit), photos));
   // Profilden şifre kodu: kullanıcı başına (şifre sıfırlama e-posta sınırıyla aynı: saatte 5)

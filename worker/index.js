@@ -5,7 +5,7 @@
  *
  * Bağlamalar (wrangler.toml): DB = D1 veritabanı, PHOTOS = R2 deposu (mekan/profil fotoğrafları).
  * Gizli değerler (Cloudflare panelinde Settings → Variables and Secrets) process.env'e gelir: AUTH_SECRET,
- * ADMIN_SECRET_KEY, GOOGLE_CLIENT_ID/SECRET, BREVO_API_KEY, MAIL_FROM, CONTACT_EMAIL, APP_URL, ANDROID_CERT_FINGERPRINTS …
+ * ADMIN_SECRET_KEY, GOOGLE_CLIENT_ID/SECRET, BREVO_API_KEY, MAIL_FROM, CONTACT_EMAIL, APP_URL, ANDROID_CERT_FINGERPRINTS, MAPILLARY_TOKEN …
  *
  * Express uygulaması ilk istekte kurulur (Workers'ta modül yüklenirken veritabanına erişilemez) ve yalıtım (isolate)
  * yaşadıkça yeniden kullanılır.
@@ -22,6 +22,7 @@ import { errorHandler } from '../server/security.js';
 import { EXAMPLE_ADMIN_KEY, EXAMPLE_SECRET } from '../server/secret.js';
 import { createDeviceStore } from '../server/devices.js';
 import { parseFingerprints } from '../server/android.js';
+import { createMapillary } from '../server/mapillary.js';
 
 const PORT = 8787;
 
@@ -73,6 +74,7 @@ async function init() {
     secret,
     adminKey,
     androidFingerprints: parseFingerprints(process.env.ANDROID_CERT_FINGERPRINTS),
+    mapillary: createMapillary({ token: process.env.MAPILLARY_TOKEN || null }),
     osmStatic: () => osmStatic,
   });
   app.set('trust proxy', true);

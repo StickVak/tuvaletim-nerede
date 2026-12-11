@@ -27,7 +27,7 @@ function toiletTypeOf(base, votes) {
 /** İstemciye giden atıf (görsel adresi /api/places/:id/photo yönlendirmesinde kalır) */
 export function creditJson(raw) {
   const c = photoCredit(raw);
-  return c ? { author: c.author ?? null, license: c.license, licenseUrl: c.licenseUrl ?? null, page: c.page } : null;
+  return c ? { author: c.author ?? null, license: c.license, licenseUrl: c.licenseUrl ?? null, page: c.page, source: c.source === 'mapillary' ? 'mapillary' : 'commons' } : null;
 }
 
 /**
@@ -331,8 +331,11 @@ export function parseVote(body) {
   };
 }
 
-/** osmStatic: () => { url, version } | null — statik OSM dosyası (Cloudflare), yoksa satırlar veritabanından */
-export function placeRoutes(db, writeLimit, photos, osmStatic = () => null) {
+/**
+ * osmStatic: () => { url, version } | null — statik OSM dosyası (Cloudflare), yoksa satırlar veritabanından.
+ * mapillary: createMapillary() — Mapillary fotoğraflı mekanlarda güncel görsel adresi.
+ */
+export function placeRoutes(db, writeLimit, photos, osmStatic = () => null, mapillary = null) {
   const r = asyncRouter();
   r.param('id', placeIdParam);
   // Kalıcı kapalı mekanlar herkese açık uçlarda yok sayılır
@@ -348,6 +351,13 @@ export function placeRoutes(db, writeLimit, photos, osmStatic = () => null) {
   r.get('/:id/photo', async (req, res) => {
     const row = await db.get('SELECT photo_file, photo_credit FROM places WHERE id = ?', [req.params.id]);
     const credit = !row?.photo_file && photoCredit(row?.photo_credit);
+    if (credit?.source === 'mapillary') {
+      // Mapillary adresleri süreli: her seferinde kimlikten alınır (yalıtım belleğinde 1 saat), tarayıcı 1 saat tutar
+      const url = await mapillary?.thumb(credit.id, req.query.size);
+      if (!url) return res.status(404).json({ error: 'Fotoğraf yok.' });
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.redirect(302, url);
+    }
     if (credit) {
       res.set('Cache-Control', 'public, max-age=86400');
       // ?size=thumb: listedeki küçük resim için Commons'un standart 250 px boyutu (960 px yerine ~10 kat küçük)

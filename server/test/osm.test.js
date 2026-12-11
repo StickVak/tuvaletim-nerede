@@ -48,7 +48,7 @@ test('OSM camileri/AVMleri eklenir; aynı türden yakın seed mekanı varsa kopy
   assert.equal(cami.source, 'osm');
   assert.equal(cami.category, 'cami');
   assert.equal(cami.hasPhoto, true);
-  assert.deepEqual(cami.photoCredit, { author: 'Ayşe', license: 'CC BY-SA 4.0', licenseUrl: PHOTO.licenseUrl, page: PHOTO.page });
+  assert.deepEqual(cami.photoCredit, { author: 'Ayşe', license: 'CC BY-SA 4.0', licenseUrl: PHOTO.licenseUrl, page: PHOTO.page, source: 'commons' });
   const evil = all.find((p) => p.id === 'osm-w5');
   assert.equal(evil.hasPhoto, false);
   assert.equal(evil.photoCredit, null);

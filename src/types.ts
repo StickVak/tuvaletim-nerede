@@ -44,8 +44,10 @@ export interface PhotoCredit {
   author: string | null;
   license: string;
   licenseUrl: string | null;
-  /** Commons dosya sayfası */
+  /** Commons dosya sayfası ya da Mapillary görsel sayfası */
   page: string;
+  /** Fotoğrafın kaynağı (yoksa Wikimedia Commons) */
+  source?: 'commons' | 'mapillary';
 }
 
 export interface Place extends LatLng {

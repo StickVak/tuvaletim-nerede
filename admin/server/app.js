@@ -34,7 +34,7 @@ export function adminHeaders({ production = false } = {}) {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       // Cloudinary: eski kalıcı mekan/profil fotoğrafları (ana sunucu oraya yönlendirir)
-      "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://res.cloudinary.com https://upload.wikimedia.org https://thumb.wikimedia.org",
+      "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://res.cloudinary.com https://upload.wikimedia.org https://thumb.wikimedia.org https://*.fbcdn.net",
       "connect-src 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
@@ -169,11 +169,11 @@ export function createAdminServer({
       // Ana sunucu anahtarı reddetti: iki serviste ADMIN_SECRET_KEY farklı
       return res.status(502).json({ error: 'Ana sunucu yönetici anahtarını reddetti: iki serviste ADMIN_SECRET_KEY aynı olmalı.' });
     }
-    // Fotoğraf Cloudinary'de (ya da OSM mekanında Wikimedia Commons'ta) ise ana sunucu oraya yönlendirir:
+    // Fotoğraf Cloudinary'de (ya da OSM mekanında Wikimedia Commons / Mapillary'de) ise ana sunucu oraya yönlendirir:
     // yalnızca bu adresler tarayıcıya iletilir
     if (upstream.status >= 300 && upstream.status < 400) {
       const location = upstream.headers.get('location') ?? '';
-      if (!/^https:\/\/(res\.cloudinary\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org)\//.test(location)) return res.status(502).json({ error: 'Beklenmeyen yönlendirme.' });
+      if (!/^https:\/\/(res\.cloudinary\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org|[a-z0-9.-]+\.fbcdn\.net)\//i.test(location)) return res.status(502).json({ error: 'Beklenmeyen yönlendirme.' });
       if (upstream.headers.get('cache-control')) res.set('Cache-Control', upstream.headers.get('cache-control'));
       return res.redirect(upstream.status, location);
     }

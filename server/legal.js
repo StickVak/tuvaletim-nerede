@@ -119,10 +119,11 @@ sağlayıcılara aktarılır:</p>
   <li><b>routing.openstreetmap.de</b> ve <b>router.project-osrm.org</b> — yalnızca yol tarifi istediğinizde rota
   hesaplanması.</li>
   <li><b>Google Fonts</b> — yazı tipinin yüklenmesi.</li>
+  <li><b>Wikimedia Commons</b> ve <b>Mapillary</b> (Meta) — bazı mekanların özgür lisanslı fotoğraflarının yüklenmesi.</li>
 ${ADS_ENABLED ? `  <li><b>Google AdSense</b> — reklam gösterimi. Google ve iş ortakları, reklamları sunmak, ölçmek ve kötüye kullanımı
   önlemek için IP adresinizi, tarayıcı/cihaz bilgilerinizi ve bu ile diğer sitelere yaptığınız ziyaretleri işleyebilir.</li>
 ` : ''}</ul>
-<p>Harita, rota, yazı tipi${ADS_ENABLED ? ' ve reklam' : ''} sunucuları içeriği doğrudan tarayıcınıza gönderdiği için IP adresinizi görebilir. Bu
+<p>Harita, rota, yazı tipi, fotoğraf${ADS_ENABLED ? ' ve reklam' : ''} sunucuları içeriği doğrudan tarayıcınıza gönderdiği için IP adresinizi görebilir. Bu
 sağlayıcıların sunucuları yurt dışında bulunabilir; bu nedenle verileriniz KVKK m. 9'da öngörülen şartlara uygun olarak
 yurt dışına aktarılabilir. Yasal bir zorunluluk olması halinde veriler yetkili kamu kurum ve kuruluşlarıyla
 paylaşılabilir.</p>
