@@ -1,6 +1,9 @@
-# Türkiye geneli OSM mekanlarını (AVM, Starbucks, umumi tuvalet, seyreltilmiş camiler) indirip server/osm-places.json'u
-# günceller ve çalıştığı dala işler. Elle çalıştırılır: GitHub → Actions → "OSM mekanları" → Run workflow.
-# Cloudflare dağıtımı dosya değişince D1'i eşitler ve statik listeyi yeniden üretir (scripts/d1-sync.mjs, osm-static.mjs).
+# Türkiye geneli OSM mekanlarını (AVM, Starbucks, umumi tuvalet, seyreltilmiş camiler) üretir: server/osm-places.json
+# Elle çalıştırılır: GitHub → Actions → "OSM mekanları" → Run workflow. Dosyayı çalıştığı dala işler; main'e gelince
+# Cloudflare dağıtımı D1'i eşitler ve statik listeyi yeniden üretir (scripts/d1-sync.mjs, osm-static.mjs).
+#
+# Veri kaynağı: Geofabrik'in günlük Türkiye özütü (tek dosya, hızlı indirme). Genel Overpass sorgu sunucuları yoğun
+# olduğunda saatlerce sürüp zaman aşımına düştüğü için kullanılmaz; süzme ve il/ilçe eşleştirmesi burada yapılır.
 name: OSM mekanları
 
 on:
@@ -16,41 +19,38 @@ permissions:
 
 concurrency:
   group: osm-import
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      # İndirilen parçalar (tür tür kayıtlar, il/ilçe eşleştirmeleri, fotoğraflar) çalıştırmalar arasında saklanır:
-      # sunucular meşgul olup yarıda kalan bir çalıştırma, yeniden başlatılınca kaldığı yerden devam eder.
-      # Tamamen taze veri için: Actions → Caches → osm-cache-* silin.
-      - name: Önbelleği geri yükle
-        uses: actions/cache/restore@v4
-        with:
-          path: .osm-cache
-          key: osm-cache-${{ github.run_id }}
-          restore-keys: osm-cache-
-      - name: OpenStreetMap'ten içe aktar
+      - name: osmium kur
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - name: Türkiye özütünü indir (Geofabrik)
+        run: |
+          curl -fsSL --retry 5 --retry-delay 20 -o turkey.osm.pbf https://download.geofabrik.de/europe/turkey-latest.osm.pbf
+          ls -lh turkey.osm.pbf
+          osmium fileinfo -g header.option.osmosis_replication_timestamp turkey.osm.pbf | tee osm-timestamp.txt
+      - name: Süz ve dönüştür
+        run: |
+          osmium tags-filter turkey.osm.pbf nwr/amenity=place_of_worship,toilets,cafe nwr/shop=mall r/boundary=administrative -o filtered.osm.pbf --overwrite
+          osmium export filtered.osm.pbf -f geojsonseq -a type,id -o filtered.geojsonseq --overwrite
+          node scripts/osm-pbf-to-cache.mjs filtered.geojsonseq .osm-cache "$(cat osm-timestamp.txt)"
+      - name: Mekanları derle
         env:
           CAMI_KM: ${{ inputs.cami_km }}
         run: |
           [[ "$CAMI_KM" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "Geçersiz cami_km: $CAMI_KM"; exit 1; }
           node scripts/import-osm-places.mjs .osm-cache "--cami-km=$CAMI_KM"
-      - name: Önbelleği kaydet
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: .osm-cache
-          key: osm-cache-${{ github.run_id }}
       - name: Özet
         run: |
-          node -e "const h=JSON.parse(require('fs').readFileSync('server/osm-places.json','utf8'));console.log(JSON.stringify(h.stats,null,2))" | tee -a "$GITHUB_STEP_SUMMARY"
+          node -e "const h=JSON.parse(require('fs').readFileSync('server/osm-places.json','utf8'));console.log('Veri tarihi: '+h.timestamp);console.log(JSON.stringify(h.stats,null,2))" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Dala işle
         run: |
           git config user.name "github-actions[bot]"

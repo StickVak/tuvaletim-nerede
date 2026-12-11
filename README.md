@@ -285,8 +285,10 @@ NODE_USE_ENV_PROXY=1 node scripts/geocode-turkey-seed.mjs        # diğer iller 
 **seyreltilmiş camiler**. Veri © OpenStreetMap katkıcıları (ODbL); cami/AVM fotoğrafları Wikimedia Commons'tan (atıflı).
 
 - **Güncelleme:** GitHub → Actions → **OSM mekanları** → *Run workflow* ([`.github/workflows/osm-import.yml`](.github/workflows/osm-import.yml)).
-  İçe aktarma GitHub'ın sunucularında çalışır ve dosyayı seçilen dala işler; `main`'e geldiğinde Cloudflare dağıtımı
-  veritabanını eşitler. Elle: `NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache --cami-km=1`.
+  İçe aktarma GitHub'ın sunucularında çalışır: Geofabrik'in günlük Türkiye özütünü indirir, `osmium` ile süzer
+  (`scripts/osm-pbf-to-cache.mjs`), il/ilçeyi sınır çokgenlerinden yerelde bulur ve dosyayı seçilen dala işler (birkaç
+  dakika). `main`'e geldiğinde Cloudflare dağıtımı veritabanını eşitler. Yedek yol (genel Overpass sunucuları, yavaş):
+  `NODE_USE_ENV_PROXY=1 node scripts/import-osm-places.mjs .osm-cache --cami-km=1`.
 - **Camiler seyreltilir:** `--cami-km` kenarlı karelerde en fazla bir cami (varsayılan 1 km); karedeki en belirgin cami
   seçilir (adı, fotoğrafı, bina olarak çizilmiş, Wikipedia/tarihi kaydı). Dosya başlığındaki `stats.camiByKm` 0,5/1/2/3/5 km
   için kaç cami kalacağını gösterir. `0` = hepsi.
