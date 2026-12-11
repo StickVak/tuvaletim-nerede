@@ -14,6 +14,10 @@ on:
         type: choice
         options: [hepsi, foto]
         default: hepsi
+      ornek:
+        description: 'Mapillary denemesi: yalnızca bu kadar mekan sorulur ve sonuç raporlanır, dosya değişmez (0 = hepsi)'
+        required: true
+        default: '0'
       sehir_km:
         description: 'Şehirde cami karesi (km): her karede en belirgin bir cami; 0 = seyreltme yok'
         required: true
@@ -68,6 +72,7 @@ jobs:
       - name: Mapillary fotoğrafları
         env:
           MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+          MAPILLARY_SAMPLE: ${{ inputs.ornek }}
         run: node scripts/mapillary-photos.mjs previous-osm-places.json
       - name: Özet
         run: |
