@@ -10,8 +10,8 @@
  * boyutlarında kaç cami kalacağını gösterir.
  *
  * Adımlar (her biri önbellek klasörüne yazılır; dosya varsa yeniden indirilmez — tazelemek için klasörü silin):
- *   1. pois.json   Overpass: amenity=place_of_worship + religion=muslim, shop=mall, amenity=toilets, Starbucks (Türkiye)
- *   2. il.json / ilce.json   Overpass: her il (admin_level=4) / ilçe (admin_level=6) sınırının içindeki kayıtlar
+ *   1. pois-<tür>.json   Overpass, tür tür: AVM, Starbucks, tuvalet (amenity=toilets), cami (Türkiye sınırı içinde)
+ *   2. il-<tür>.json / ilce-<tür>.json   Overpass: her il (admin_level=4) / ilçe (admin_level=6) sınırının içindeki kayıtlar
  *   3. wikidata.json   Wikidata P18 görseli — yalnızca öğe gerçekten cami / AVM ise (yanlış bağlantılı görsel girmesin)
  *   4. commons.json   Wikimedia Commons: küçük resim adresi + yazar + lisans (atıf için)
  *
@@ -20,8 +20,10 @@
  * nokta hem alan olarak çizilmiş kopyaları (30 m).
  * Veri © OpenStreetMap katkıcıları (ODbL); görseller Wikimedia Commons'taki özgür lisanslarıyla.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { findDistrict, findProvince, trKey } from '../server/turkey.js';
 import { chainOf, sameKind } from '../server/cafeChains.js';
 
@@ -31,21 +33,25 @@ if (!(CAMI_KM >= 0)) throw new Error('--cami-km 0 ya da pozitif olmalı (0: seyr
 mkdirSync(cache, { recursive: true });
 const OUT = new URL('../server/osm-places.json', import.meta.url);
 const SEED = new URL('../server/seed-places.json', import.meta.url);
-const OVERPASS = [
-  'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-];
-const ROUNDS = 6; // sunucular meşgulse (502/504/429) artan beklemeyle yeniden denenir
+// Yalnızca alan (area) veritabanı olan sunucular: sorgular "Türkiye sınırı içinde" (area) ile çalışır; alan veritabanı
+// olmayan örnekler (kumi, private.coffee) "open64: No such file" ile hemen hata verir.
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const ROUNDS = 8; // sunucular meşgulse (502/504/429) artan beklemeyle yeniden denenir (toplam ~1 saat)
+const QUERY_TIMEOUT_S = 1800; // büyük sorgular yanıtın ilk baytından önce dakikalarca sürer (fetch 5 dk'da keser)
 const UA = 'osm-poi-import/1.0';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const TR = 'area["ISO3166-1"="TR"][admin_level=2]->.tr;';
-// Starbucks: ad/marka/marka Wikidata'sı (Q37158); cafeChains.js ayrıca doğrular
-const SELECT = (a) =>
-  `nwr${a}["amenity"="place_of_worship"]["religion"="muslim"];nwr${a}["shop"="mall"];nwr${a}["amenity"="toilets"];` +
-  `nwr${a}["amenity"="cafe"][~"^(name|brand|brand:wikidata|name:en)$"~"starbucks|Q37158",i];`;
-const membership = (level, select = SELECT) =>
-  `[out:json][timeout:1500];${TR}rel(area.tr)["boundary"="administrative"]["admin_level"="${level}"];map_to_area->.ds;` +
+// Türler ayrı ayrı sorgulanır (tek dev sorgu genel sunucularda zaman aşımına düşer) ve ayrı önbelleklenir: yarıda kalan
+// bir çalıştırma, tamamlanan türleri yeniden indirmez. Starbucks: ad/marka/marka Wikidata'sı (Q37158).
+const TYPES = {
+  avm: (a) => `nwr${a}["shop"="mall"];`,
+  starbucks: (a) => `nwr${a}["amenity"="cafe"][~"^(name|brand|brand:wikidata|name:en)$"~"starbucks|Q37158",i];`,
+  tuvalet: (a) => `nwr${a}["amenity"="toilets"];`,
+  cami: (a) => `nwr${a}["amenity"="place_of_worship"]["religion"="muslim"];`,
+};
+const membership = (level, select) =>
+  `[out:json][timeout:${QUERY_TIMEOUT_S}];${TR}rel(area.tr)["boundary"="administrative"]["admin_level"="${level}"];map_to_area->.ds;` +
   `foreach.ds->.d(.d out tags;(${select('(area.d)')});out ids;);`;
 
 async function cached(name, load) {
@@ -56,33 +62,61 @@ async function cached(name, load) {
   return data;
 }
 
+const run = promisify(execFile);
+
+/** Tek Overpass isteği curl ile (uzun zaman aşımı, HTTPS_PROXY'ye uyar) → { status, text } */
+async function post(url, query) {
+  const qf = join(cache, `.query-${process.pid}.txt`);
+  const of = join(cache, `.out-${process.pid}.json`);
+  writeFileSync(qf, query);
+  try {
+    const { stdout } = await run('curl', ['-sS', '--max-time', String(QUERY_TIMEOUT_S + 120), '-A', UA, '-o', of, '-w', '%{http_code}',
+      '--data-urlencode', `data@${qf}`, url], { maxBuffer: 1 << 20 });
+    return { status: Number(stdout.trim()), text: existsSync(of) ? readFileSync(of, 'utf8') : '' };
+  } finally {
+    rmSync(qf, { force: true });
+    rmSync(of, { force: true });
+  }
+}
+
+const plainText = (t) => t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 200);
+
 /** valid: sonucu kabul et; değilse sıradaki sunucu (alan veritabanı eski bir sunucu hata vermeden boş döner) */
 async function overpass(query, valid = (d) => d.elements.length > 0) {
   for (let round = 1; round <= ROUNDS; round++) {
     for (const url of OVERPASS) {
+      const t0 = Date.now();
       try {
-        const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(1_700_000) });
-        const text = await r.text();
-        if (!r.ok) {
-          console.warn(`[overpass] ${url} → ${r.status} ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 160)}`);
+        const { status, text } = await post(url, query);
+        const took = `${Math.round((Date.now() - t0) / 1000)} sn`;
+        if (status !== 200) {
+          console.warn(`[overpass] ${url} → ${status} (${took}) ${plainText(text)}`);
           continue;
         }
         let data;
         try {
           data = JSON.parse(text);
         } catch {
-          console.warn(`[overpass] ${url} → JSON değil: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 160)}`);
+          console.warn(`[overpass] ${url} → JSON değil (${took}): ${plainText(text)}`);
           continue;
         }
-        if (valid(data)) return data;
+        if (data.remark && /runtime error|timed out|out of memory/i.test(data.remark)) {
+          console.warn(`[overpass] ${url} → sunucu hatası (${took}): ${data.remark.slice(0, 200)}`);
+          continue;
+        }
+        if (valid(data)) {
+          console.log(`[overpass] ${url} → ${data.elements.length} öğe (${took})`);
+          return data;
+        }
         console.warn(`[overpass] ${url} → boş sonuç (alan veritabanı: ${data.osm3s?.timestamp_areas_base ?? '?'})`);
       } catch (e) {
-        console.warn(`[overpass] ${url} → ${e.message}`);
+        console.warn(`[overpass] ${url} → ${String(e.stderr || e.message).trim().slice(0, 200)}`);
       }
     }
     if (round < ROUNDS) {
-      console.warn(`[overpass] tüm sunucular meşgul; ${round} dk sonra yeniden denenecek (${round}/${ROUNDS})`);
-      await sleep(round * 60_000);
+      const wait = Math.min(round * 2, 10);
+      console.warn(`[overpass] sunucular meşgul; ${wait} dk sonra yeniden denenecek (${round}/${ROUNDS})`);
+      await sleep(wait * 60_000);
     }
   }
   throw new Error('Overpass sunucularına ulaşılamadı');
@@ -99,9 +133,18 @@ function areaNames(data) {
   return out;
 }
 
-const pois = await cached('pois.json', () => overpass(`[out:json][timeout:900];${TR}(${SELECT('(area.tr)')});out center tags;`));
-const il = await cached('il.json', () => overpass(membership(4)).then(areaNames));
-const ilce = await cached('ilce.json', () => overpass(membership(6)).then(areaNames));
+const pois = { elements: [], osm3s: null };
+const il = {};
+const ilce = {};
+for (const [type, select] of Object.entries(TYPES)) {
+  console.log(`[osm] ${type}: kayıtlar`);
+  const part = await cached(`pois-${type}.json`, () => overpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];${TR}(${select('(area.tr)')});out center tags;`));
+  pois.elements.push(...part.elements);
+  pois.osm3s ??= part.osm3s;
+  console.log(`[osm] ${type}: ${part.elements.length} kayıt; il/ilçe eşleştirmesi`);
+  Object.assign(il, await cached(`il-${type}.json`, () => overpass(membership(4, select)).then(areaNames)));
+  Object.assign(ilce, await cached(`ilce-${type}.json`, () => overpass(membership(6, select)).then(areaNames)));
+}
 
 /** OSM etiketleri → uygulamadaki tür (cami | avm | kafe | belediye) ya da null (alınmaz) */
 function kindOf(t) {

@@ -21,18 +21,33 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # İndirilen parçalar (tür tür kayıtlar, il/ilçe eşleştirmeleri, fotoğraflar) çalıştırmalar arasında saklanır:
+      # sunucular meşgul olup yarıda kalan bir çalıştırma, yeniden başlatılınca kaldığı yerden devam eder.
+      # Tamamen taze veri için: Actions → Caches → osm-cache-* silin.
+      - name: Önbelleği geri yükle
+        uses: actions/cache/restore@v4
+        with:
+          path: .osm-cache
+          key: osm-cache-${{ github.run_id }}
+          restore-keys: osm-cache-
       - name: OpenStreetMap'ten içe aktar
         env:
           CAMI_KM: ${{ inputs.cami_km }}
         run: |
           [[ "$CAMI_KM" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "Geçersiz cami_km: $CAMI_KM"; exit 1; }
           node scripts/import-osm-places.mjs .osm-cache "--cami-km=$CAMI_KM"
+      - name: Önbelleği kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .osm-cache
+          key: osm-cache-${{ github.run_id }}
       - name: Özet
         run: |
           node -e "const h=JSON.parse(require('fs').readFileSync('server/osm-places.json','utf8'));console.log(JSON.stringify(h.stats,null,2))" | tee -a "$GITHUB_STEP_SUMMARY"
