@@ -3,7 +3,7 @@
 # "Artifacts" altında indirilir.
 #
 # Ayarlar (depo → Settings → Secrets and variables → Actions):
-#   Variables: APP_URL       uygulamanın açtığı site, ör. https://tuvaletim-nerede.<hesap>.workers.dev (zorunlu)
+#   Variables (ya da aynı adla Secrets): APP_URL  uygulamanın açtığı site, ör. https://tuvaletim-nerede.<hesap>.workers.dev (zorunlu)
 #              ADMOB_APP_ID  AdMob uygulama kimliği ca-app-pub-…~… (yoksa Google'ın TEST kimliği: gerçek reklam yok)
 #   Secrets:   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #              (PWABuilder'ın signing.keystore'u; yoksa test için hata ayıklama imzalı APK üretilir, Play'e yüklenemez)
@@ -46,7 +46,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Girdileri denetle
         env:
-          APP_URL: ${{ inputs.app_url || vars.APP_URL }}
+          APP_URL: ${{ inputs.app_url || vars.APP_URL || secrets.APP_URL }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
@@ -55,7 +55,7 @@ jobs:
           [[ "$VERSION_NAME" =~ ^[0-9A-Za-z.\ -]{1,40}$ ]] || { echo "::error::Geçersiz sürüm adı"; exit 1; }
       - name: Web derle ve Capacitor eşitle
         env:
-          CAP_SERVER_URL: ${{ inputs.app_url || vars.APP_URL }}
+          CAP_SERVER_URL: ${{ inputs.app_url || vars.APP_URL || secrets.APP_URL }}
           APP_VERSION_CODE: ${{ inputs.version_code }}
         run: |
           npm run build
@@ -76,7 +76,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID || secrets.ADMOB_APP_ID }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
