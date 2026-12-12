@@ -57,12 +57,26 @@ export async function getMinVersion(db) {
   return Number.isInteger(n) && n >= 1 ? n : 1;
 }
 
-/** Herkese açık uçlar: assetlinks.json ve /api/app/version */
+/**
+ * app-ads.txt (AdMob uygulama incelemesi / yetkili satıcı doğrulaması): yayıncı kimliği reklam biriminden
+ * (ca-app-pub-<16 hane>/…) çıkarılır; Play Store'daki geliştirici web sitesinin kökünde durmalıdır.
+ */
+export function appAdsTxt(admobInterstitialId) {
+  const m = /^ca-app-pub-(\d{16})\//.exec(admobInterstitialId ?? '');
+  return m ? `google.com, pub-${m[1]}, DIRECT, f08c47fec0942fa0\n` : null;
+}
+
+/** Herkese açık uçlar: assetlinks.json, app-ads.txt ve /api/app/version */
 export function androidRoutes(db, { fingerprints = [], admobInterstitialId = null } = {}) {
   const r = asyncRouter();
   r.get('/.well-known/assetlinks.json', (_req, res) => {
     if (!fingerprints.length) return res.status(404).json({ error: 'ANDROID_CERT_FINGERPRINTS tanımlı değil.' });
     res.set('Cache-Control', 'public, max-age=3600').json(assetLinks(fingerprints));
+  });
+  r.get('/app-ads.txt', (_req, res) => {
+    const txt = appAdsTxt(admobInterstitialId);
+    if (!txt) return res.status(404).type('text/plain').send('ADMOB_INTERSTITIAL_ID tanimli degil.\n');
+    res.set('Cache-Control', 'public, max-age=3600').type('text/plain').send(txt);
   });
   r.get('/api/app/version', async (_req, res) => {
     // admobInterstitialId: uygulama reklam birimini buradan alır (null → test birimi); site yeniden derlenmeden değişir

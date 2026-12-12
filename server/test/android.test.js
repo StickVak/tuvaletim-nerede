@@ -33,6 +33,24 @@ test('assetlinks.json: parmak izi varsa paket adı ve izlerle, yoksa 404', async
   }
 });
 
+test('app-ads.txt: yayıncı kimliği reklam biriminden; birim yoksa 404', async () => {
+  const srv = await startServer({ admobInterstitialId: 'ca-app-pub-1234567890123456/0987654321' });
+  try {
+    const res = await fetch(`${srv.url}/app-ads.txt`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/plain/);
+    assert.equal(await res.text(), 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n');
+  } finally {
+    srv.close();
+  }
+  const empty = await startServer();
+  try {
+    assert.equal((await fetch(`${empty.url}/app-ads.txt`)).status, 404);
+  } finally {
+    empty.close();
+  }
+});
+
 test('zorunlu güncelleme: en düşük sürüm varsayılan 1; yalnızca yönetici değiştirir; herkese açık uçta görünür', async () => {
   const srv = await startServer();
   try {

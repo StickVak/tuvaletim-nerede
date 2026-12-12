@@ -19,7 +19,7 @@ not_found_handling = "single-page-application"
 # Yalnızca bu yollar Worker'ı çalıştırır; geri kalan her şey (SPA, JS/CSS, görseller) ücretsiz statik sunumdur
 run_worker_first = [
   "/api/*",
-  "/.well-known/assetlinks.json",
+  "/.well-known/assetlinks.json", "/app-ads.txt",
   "/gizlilik-politikasi", "/hizmet-sartlari",
   "/privacy", "/privacy-policy", "/gizlilik", "/terms", "/terms-of-service", "/kosullar",
 ]
