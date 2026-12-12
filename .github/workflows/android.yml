@@ -46,16 +46,23 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Girdileri denetle
         env:
-          APP_URL: ${{ inputs.app_url || vars.APP_URL || secrets.APP_URL }}
+          RAW_APP_URL: ${{ inputs.app_url || vars.APP_URL || secrets.APP_URL }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          [[ "$APP_URL" =~ ^https://[a-z0-9.-]+$ ]] || { echo "::error::Depo değişkeni APP_URL eksik ya da geçersiz (ör. https://tuvaletim-nerede.hesap.workers.dev, sonunda / olmadan)"; exit 1; }
+          # Adres temizlenir: boşluk/satır sonu, http(s)://, sondaki "/", büyük harf ve yol (ör. /api) atılır; https zorunlu
+          url=$(printf '%s' "$RAW_APP_URL" | tr -d '[:space:]')
+          url=${url%%\?*}
+          [ -n "$url" ] || { echo "::error::APP_URL boş: depo → Settings → Secrets and variables → Actions → Variables → APP_URL"; exit 1; }
+          url=${url#http://}; url=${url#https://}
+          host=$(printf '%s' "$url" | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')
+          [[ "$host" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "::error::APP_URL'deki alan adı geçersiz (yalnızca harf, rakam, nokta, tire)"; exit 1; }
+          echo "Uygulamanın açacağı site: https://$host"
+          echo "CAP_SERVER_URL=https://$host" >> "$GITHUB_ENV"
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::Sürüm kodu pozitif tam sayı olmalı"; exit 1; }
           [[ "$VERSION_NAME" =~ ^[0-9A-Za-z.\ -]{1,40}$ ]] || { echo "::error::Geçersiz sürüm adı"; exit 1; }
       - name: Web derle ve Capacitor eşitle
         env:
-          CAP_SERVER_URL: ${{ inputs.app_url || vars.APP_URL || secrets.APP_URL }}
           APP_VERSION_CODE: ${{ inputs.version_code }}
         run: |
           npm run build
