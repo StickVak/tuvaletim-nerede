@@ -51,8 +51,27 @@ export interface Session {
   expiresAt?: string;
 }
 
+export interface AuthStatus {
+  /** Google Authenticator kurulu mu */
+  configured: boolean;
+  session: boolean;
+}
+
+export interface SetupStart {
+  secret: string;
+  otpauth: string;
+  token: string;
+}
+
 export const auth = {
   me: () => request<Session>('/auth/me', 'GET'),
-  login: (key: string) => request<Session>('/auth/login', 'POST', { key }),
+  status: () => request<AuthStatus>('/auth/status', 'GET'),
+  /** Google Authenticator'daki 6 haneli kod */
+  login: (code: string) => request<Session>('/auth/login', 'POST', { code }),
+  /** Kurulum (ilk kez / telefon kaybolunca): yönetici anahtarıyla QR */
+  setupStart: (key: string) => request<SetupStart>('/auth/setup/start', 'POST', { key }),
+  setupConfirm: (token: string, code: string) => request<Session>('/auth/setup/confirm', 'POST', { token, code }),
+  /** Kullanıcı etkinken oturum süresini uzatır */
+  ping: () => request<{ ok: true }>('/auth/ping', 'POST'),
   logout: () => request<null>('/auth/logout', 'POST'),
 };

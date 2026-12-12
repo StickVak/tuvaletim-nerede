@@ -355,6 +355,26 @@ export function adminRoutes(db, { photos, avatars, osmStatic = () => null }) {
   // Android uygulamasının zorunlu en düşük sürümü
   androidAdminRoutes(r, db);
 
+  /**
+   * Yönetim paneli girişinin (Google Authenticator) şifreli gizli anahtarı. Panel sunucusu şifreler/çözer
+   * (admin/server/totp.js); burada yalnızca şifreli metin saklanır.
+   */
+  r.get('/totp', async (_req, res) => {
+    const row = await db.get("SELECT value, updated_at FROM settings WHERE key = 'admin_totp'");
+    res.set('Cache-Control', 'no-store').json({ secret: row?.value ?? null, updatedAt: row?.updated_at ?? null });
+  });
+  r.put('/totp', async (req, res) => {
+    const v = req.body?.secret;
+    if (typeof v !== 'string' || v.length > 400 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v)) {
+      return res.status(400).json({ error: 'Geçersiz şifreli anahtar.' });
+    }
+    await db.run(
+      "INSERT INTO settings (key, value, updated_at) VALUES ('admin_totp', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+      [v, new Date().toISOString()],
+    );
+    res.status(204).end();
+  });
+
   return r;
 }
 

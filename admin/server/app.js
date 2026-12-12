@@ -1,10 +1,12 @@
 /**
  * Tuvaletim Nerede? — bağımsız yönetim paneli sunucusu.
  *
- * - Giriş: yalnızca ADMIN_SECRET_KEY (kullanıcı hesabı yok). Başarılı girişte imzalı, httpOnly,
- *   SameSite=Strict bir oturum çerezi verilir; anahtar tarayıcıda saklanmaz.
- * - /api/admin/* istekleri ana sunucuya (MAIN_API_URL) X-Admin-Key başlığıyla iletilir.
- *   Ana sunucunun veritabanına başka bir yoldan erişim yoktur (iki Render servisi disk paylaşamaz).
+ * - Giriş: Google Authenticator'daki 6 haneli kod (TOTP). ADMIN_SECRET_KEY yalnızca Authenticator'ı ilk kez kurmak ya
+ *   da telefon kaybolunca yeniden kurmak için istenir. TOTP gizli anahtarı ana veritabanında, ADMIN_SECRET_KEY'den
+ *   türetilen anahtarla şifreli durur (totp.js).
+ * - Oturum: imzalı, httpOnly, SameSite=Strict OTURUM çerezi (Max-Age yok: tarayıcı kapanınca silinir). 10 dakika
+ *   işlem yapılmazsa düşer (her istekte süre uzar), en fazla 12 saat. Sekme kapanınca istemci de oturumu kapatır.
+ * - /api/admin/* istekleri ana sunucuya (MAIN_API_URL ya da Service Binding) X-Admin-Key başlığıyla iletilir.
  * - admin/dist (vite build) statik olarak sunulur.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -12,6 +14,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import express from 'express';
 import { clientIp, rateLimit } from '../../server/ratelimit.js';
+import { decryptSecret, encryptSecret, generateSecret, otpauthUrl, verifyTotp } from './totp.js';
 
 export const COOKIE = 'tn_admin';
 
@@ -43,7 +46,12 @@ export function adminHeaders({ production = false } = {}) {
     ].join('; '),
   };
 }
-export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+/** İşlem yapılmazsa oturum bu sürede düşer (her istekte uzar) */
+export const SESSION_IDLE_MS = 10 * 60 * 1000;
+/** Oturum en fazla bu kadar sürer (sürekli kullanılsa da) */
+export const SESSION_MAX_MS = 12 * 60 * 60 * 1000;
+/** Authenticator kurulumunda QR gösterildikten sonra kodun girilmesi için süre */
+const SETUP_TTL_MS = 10 * 60 * 1000;
 const MIN_KEY = 16;
 const UPSTREAM_TIMEOUT_MS = 90_000; // Render ücretsiz planında ana servis uykudan ~1 dk'da uyanır
 
@@ -64,10 +72,11 @@ function parseCookies(header = '') {
  * mainApiUrl: ana sunucu kökü, ör. https://tuvaletim.onrender.com
  * production: oturum çerezi her zaman Secure + HSTS. clientIpHeader: gerçek istemci IP başlığı (Render: cf-connecting-ip).
  * upstreamFetch: ana sunucuya istek (Cloudflare'de Service Binding: env.MAIN.fetch — internete çıkmadan).
+ * totpNow: Authenticator kodlarının doğrulandığı saat (testlerde ilerletilir).
  */
 export function createAdminServer({
   getKey, mainApiUrl, distDir, appUrl = mainApiUrl, limits = {}, production = false, clientIpHeader = null, geocodeFetch = fetch,
-  upstreamFetch = fetch,
+  upstreamFetch = fetch, totpNow = () => Date.now(),
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -78,9 +87,13 @@ export function createAdminServer({
   const sessionKey = () => createHmac('sha256', getKey()).update('tn-admin-session-v1').digest();
   const sign = (data) => createHmac('sha256', sessionKey()).update(data).digest('base64url');
 
-  function issue() {
-    const body = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_TTL_MS, n: randomBytes(12).toString('base64url') })).toString('base64url');
-    return `${body}.${sign(body)}`;
+  /** Oturum belgesi: exp = son işlemden 10 dk sonra, abs = en geç bitiş, n = oturum kimliği */
+  function issue(prev = null) {
+    const now = Date.now();
+    const abs = prev?.abs ?? now + SESSION_MAX_MS;
+    const p = { exp: Math.min(now + SESSION_IDLE_MS, abs), abs, n: prev?.n ?? randomBytes(12).toString('base64url') };
+    const body = Buffer.from(JSON.stringify(p)).toString('base64url');
+    return { token: `${body}.${sign(body)}`, payload: p };
   }
 
   function verify(token) {
@@ -89,15 +102,68 @@ export function createAdminServer({
     if (!body || !sig || !safeEqual(sig, sign(body))) return null;
     try {
       const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-      if (typeof p.exp !== 'number' || p.exp < Date.now() || revoked.has(p.n)) return null;
+      const now = Date.now();
+      if (typeof p.exp !== 'number' || typeof p.abs !== 'number' || p.exp < now || p.abs < now || revoked.has(p.n)) return null;
       return p;
     } catch {
       return null;
     }
   }
 
-  const cookieAttrs = (req, maxAgeS) =>
-    `Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeS}${req.secure || production ? '; Secure' : ''}`;
+  // Oturum çerezi: Max-Age yok (tarayıcı kapanınca silinir); çıkışta Max-Age=0
+  const cookieAttrs = (req, maxAgeS = null) =>
+    `Path=/; HttpOnly; SameSite=Strict${maxAgeS === null ? '' : `; Max-Age=${maxAgeS}`}${req.secure || production ? '; Secure' : ''}`;
+  const setSession = (req, res, prev = null) => {
+    const { token, payload } = issue(prev);
+    res.set('Set-Cookie', `${COOKIE}=${token}; ${cookieAttrs(req)}`);
+    return payload;
+  };
+
+  // ---------------------------------------------------------------- Authenticator (TOTP) anahtarı
+  // Ana veritabanında şifreli (ADMIN_SECRET_KEY'den türetilen anahtarla); kısa süre bellekte tutulur
+  let totpCache = { at: 0, secret: undefined };
+  let lastStep = -1; // kullanılan son kod adımı: aynı kod ikinci kez geçmez
+  async function upstreamJson(path, init = {}) {
+    const res = await upstreamFetch(new URL(path, mainApiUrl), {
+      ...init,
+      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), 'X-Admin-Key': getKey() },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      redirect: 'manual',
+    });
+    if (!res.ok && res.status !== 204) throw Object.assign(new Error(`ana sunucu ${res.status}`), { status: res.status });
+    return res.status === 204 ? null : res.json();
+  }
+  async function getTotpSecret() {
+    if (totpCache.secret !== undefined && Date.now() - totpCache.at < 30_000) return totpCache.secret;
+    const { secret: blob } = await upstreamJson('/api/admin/totp');
+    const secret = blob ? decryptSecret(blob, getKey()) : null;
+    totpCache = { at: Date.now(), secret };
+    return secret;
+  }
+  async function saveTotpSecret(secret) {
+    await upstreamJson('/api/admin/totp', { method: 'PUT', body: JSON.stringify({ secret: encryptSecret(secret, getKey()) }) });
+    totpCache = { at: Date.now(), secret };
+    lastStep = -1;
+  }
+  const upstreamError = (res, e) =>
+    res.status(502).json({ error: e?.status === 401 ? 'Ana sunucu yönetici anahtarını reddetti: iki serviste ADMIN_SECRET_KEY aynı olmalı.' : 'Ana sunucuya ulaşılamadı. Birkaç saniye sonra tekrar deneyin.' });
+
+  // Kurulum belgesi: QR gösterilen gizli anahtar (şifreli) + bitiş; imzalı, istemcide taşınır
+  const setupSign = (data) => createHmac('sha256', sessionKey()).update(`setup:${data}`).digest('base64url');
+  const issueSetup = (secret) => {
+    const body = Buffer.from(JSON.stringify({ s: encryptSecret(secret, getKey()), e: Date.now() + SETUP_TTL_MS })).toString('base64url');
+    return `${body}.${setupSign(body)}`;
+  };
+  const readSetup = (token) => {
+    const [body, sig] = String(token ?? '').split('.');
+    if (!body || !sig || !safeEqual(sig, setupSign(body))) return null;
+    try {
+      const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+      return typeof p.e === 'number' && p.e >= Date.now() ? decryptSecret(p.s, getKey()) : null;
+    } catch {
+      return null;
+    }
+  };
 
   // Güvenlik başlıkları: çerçeveye alınamaz, arama motorlarına kapalı, yalnızca kendi kaynakları
   const headers = adminHeaders({ production });
@@ -110,15 +176,67 @@ export function createAdminServer({
 
   const L = limits === false ? null : { login: { windowMs: 15 * 60 * 1000, max: 10 }, ...limits };
   const loginLimit = L
-    ? rateLimit(L.login, { name: 'adminLogin', message: 'Çok fazla hatalı anahtar denemesi.', countIf: (s) => s === 401 })
+    ? rateLimit(L.login, { name: 'adminLogin', message: 'Çok fazla hatalı deneme.', countIf: (s) => s === 401 })
     : (_req, _res, next) => next();
-
-  app.post('/auth/login', loginLimit, express.json({ limit: '2kb' }), (req, res) => {
+  const keyReady = (res) => {
     const key = getKey();
-    if (!key || key.length < MIN_KEY) return res.status(503).json({ error: 'Panel yapılandırılmamış: sunucuda ADMIN_SECRET_KEY tanımlı değil.' });
+    if (key && key.length >= MIN_KEY) return true;
+    res.status(503).json({ error: 'Panel yapılandırılmamış: sunucuda ADMIN_SECRET_KEY tanımlı değil.' });
+    return false;
+  };
+  const json = express.json({ limit: '2kb' });
+
+  /** Giriş ekranı: Authenticator kurulu mu, açık oturum var mı */
+  app.get('/auth/status', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!keyReady(res)) return;
+    try {
+      res.json({ configured: Boolean(await getTotpSecret()), session: Boolean(session(req)) });
+    } catch (e) {
+      upstreamError(res, e);
+    }
+  });
+
+  /** Günlük giriş: Authenticator kodu */
+  app.post('/auth/login', loginLimit, json, async (req, res) => {
+    if (!keyReady(res)) return;
+    let secret;
+    try {
+      secret = await getTotpSecret();
+    } catch (e) {
+      return upstreamError(res, e);
+    }
+    if (!secret) return res.status(409).json({ error: 'Google Authenticator henüz kurulmamış.', setup: true });
+    const step = verifyTotp(secret, req.body?.code, { now: totpNow(), afterStep: lastStep });
+    if (step === null) return res.status(401).json({ error: 'Kod hatalı ya da süresi geçmiş. Uygulamadaki güncel kodu girin.' });
+    lastStep = step;
+    setSession(req, res);
+    res.json({ ok: true, appUrl });
+  });
+
+  /** Kurulum 1/2 (ilk kez ya da telefon kaybolunca): yönetici anahtarıyla yeni gizli anahtar + QR içeriği */
+  app.post('/auth/setup/start', loginLimit, json, (req, res) => {
+    if (!keyReady(res)) return;
     const given = req.body?.key;
-    if (typeof given !== 'string' || !given || !safeEqual(given, key)) return res.status(401).json({ error: 'Yönetici anahtarı hatalı.' });
-    res.set('Set-Cookie', `${COOKIE}=${issue()}; ${cookieAttrs(req, SESSION_TTL_MS / 1000)}`);
+    if (typeof given !== 'string' || !given || !safeEqual(given.trim(), getKey())) return res.status(401).json({ error: 'Yönetici anahtarı hatalı.' });
+    const secret = generateSecret();
+    res.set('Cache-Control', 'no-store').json({ secret, otpauth: otpauthUrl(secret), token: issueSetup(secret) });
+  });
+
+  /** Kurulum 2/2: Authenticator'ın ilk kodu doğruysa anahtar kaydedilir ve oturum açılır */
+  app.post('/auth/setup/confirm', loginLimit, json, async (req, res) => {
+    if (!keyReady(res)) return;
+    const secret = readSetup(req.body?.token);
+    if (!secret) return res.status(400).json({ error: 'Kurulumun süresi doldu. Lütfen baştan başlayın.' });
+    const step = verifyTotp(secret, req.body?.code, { now: totpNow() });
+    if (step === null) return res.status(401).json({ error: 'Kod hatalı. Authenticator uygulamasındaki güncel 6 haneli kodu girin.' });
+    try {
+      await saveTotpSecret(secret);
+    } catch (e) {
+      return upstreamError(res, e);
+    }
+    lastStep = step;
+    setSession(req, res);
     res.json({ ok: true, appUrl });
   });
 
@@ -127,12 +245,21 @@ export function createAdminServer({
   app.get('/auth/me', (req, res) => {
     const s = session(req);
     if (!s) return res.status(401).json({ error: 'Oturum yok.' });
-    res.json({ ok: true, expiresAt: new Date(s.exp).toISOString(), appUrl });
+    const p = setSession(req, res, s);
+    res.json({ ok: true, expiresAt: new Date(p.exp).toISOString(), appUrl });
+  });
+
+  /** İstemci kullanıcı etkinken ara ara çağırır: oturum süresi uzar */
+  app.post('/auth/ping', (req, res) => {
+    const s = session(req);
+    if (!s) return res.status(401).json({ error: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.' });
+    const p = setSession(req, res, s);
+    res.json({ ok: true, expiresAt: new Date(p.exp).toISOString() });
   });
 
   app.post('/auth/logout', (req, res) => {
     const s = session(req);
-    if (s) revoked.set(s.n, s.exp);
+    if (s) revoked.set(s.n, s.abs);
     for (const [n, exp] of revoked) if (exp < Date.now()) revoked.delete(n);
     res.set('Set-Cookie', `${COOKIE}=; ${cookieAttrs(req, 0)}`);
     res.status(204).end();
@@ -143,8 +270,10 @@ export function createAdminServer({
    * SameSite=Strict çerezle birlikte iki katmanlı koruma).
    */
   function requireSession(req, res, next) {
-    if (!session(req)) return res.status(401).json({ error: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.' });
+    const s = session(req);
+    if (!s) return res.status(401).json({ error: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.' });
     if (!['GET', 'HEAD'].includes(req.method) && req.get('x-tn-admin') !== '1') return res.status(403).json({ error: 'Geçersiz istek.' });
+    setSession(req, res, s); // her işlem 10 dakikalık süreyi yeniler
     next();
   }
 
