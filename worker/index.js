@@ -21,7 +21,7 @@ import { legalContact } from '../server/legal.js';
 import { errorHandler } from '../server/security.js';
 import { EXAMPLE_ADMIN_KEY, EXAMPLE_SECRET } from '../server/secret.js';
 import { createDeviceStore } from '../server/devices.js';
-import { parseFingerprints } from '../server/android.js';
+import { admobUnitFrom, parseFingerprints } from '../server/android.js';
 import { createMapillary } from '../server/mapillary.js';
 
 const PORT = 8787;
@@ -74,6 +74,7 @@ async function init() {
     secret,
     adminKey,
     androidFingerprints: parseFingerprints(process.env.ANDROID_CERT_FINGERPRINTS),
+    admobInterstitialId: admobUnitFrom(process.env),
     mapillary: createMapillary({ token: process.env.MAPILLARY_TOKEN || null }),
     osmStatic: () => osmStatic,
   });

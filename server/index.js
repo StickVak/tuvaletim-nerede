@@ -8,7 +8,7 @@ import { cloudinaryConfig } from './photos.js';
 import { CALLBACK_PATH, googleConfig } from './google.js';
 import { legalContact, PRIVACY_PATH, TERMS_PATH } from './legal.js';
 import { errorHandler, inlineScriptHashes } from './security.js';
-import { parseFingerprints } from './android.js';
+import { admobUnitFrom, parseFingerprints } from './android.js';
 import { createMapillary } from './mapillary.js';
 
 try {
@@ -86,6 +86,7 @@ const app = await createApp({
   secret,
   adminKey,
   androidFingerprints: parseFingerprints(process.env.ANDROID_CERT_FINGERPRINTS),
+  admobInterstitialId: admobUnitFrom(process.env),
   mapillary: createMapillary({ token: process.env.MAPILLARY_TOKEN || null }),
 });
 

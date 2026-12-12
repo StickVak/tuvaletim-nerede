@@ -15,6 +15,17 @@ export const ANDROID_PACKAGE = 'com.tuvaletimnerede.app';
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
 export const MIN_VERSION_KEY = 'android_min_version';
 export const MAX_VERSION = 2_100_000_000; // Android versionCode üst sınırı
+/** AdMob geçiş reklamı birimi: ca-app-pub-<16 hane>/<10 hane> */
+export const ADMOB_UNIT_RE = /^ca-app-pub-\d{16}\/\d{10}$/;
+
+/** Ortam değişkeninden reklam birimi (Cloudflare → Variables: ADMOB_INTERSTITIAL_ID ya da VITE_ADMOB_INTERSTITIAL_ID) */
+export function admobUnitFrom(env, log = console) {
+  const raw = String(env.ADMOB_INTERSTITIAL_ID ?? env.VITE_ADMOB_INTERSTITIAL_ID ?? '').trim();
+  if (!raw) return null;
+  if (ADMOB_UNIT_RE.test(raw)) return raw;
+  log.warn?.(`[admob] geçersiz reklam birimi yok sayıldı (beklenen ca-app-pub-…/…): ${raw.slice(0, 40)}`);
+  return null;
+}
 
 /** SHA-256 sertifika parmak izi: 32 bayt, iki nokta üst üste ile ayrılmış büyük harfli onaltılık */
 export const FINGERPRINT_RE = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
@@ -47,14 +58,17 @@ export async function getMinVersion(db) {
 }
 
 /** Herkese açık uçlar: assetlinks.json ve /api/app/version */
-export function androidRoutes(db, { fingerprints = [] } = {}) {
+export function androidRoutes(db, { fingerprints = [], admobInterstitialId = null } = {}) {
   const r = asyncRouter();
   r.get('/.well-known/assetlinks.json', (_req, res) => {
     if (!fingerprints.length) return res.status(404).json({ error: 'ANDROID_CERT_FINGERPRINTS tanımlı değil.' });
     res.set('Cache-Control', 'public, max-age=3600').json(assetLinks(fingerprints));
   });
   r.get('/api/app/version', async (_req, res) => {
-    res.set('Cache-Control', 'no-store').json({ android: { minVersion: await getMinVersion(db), package: ANDROID_PACKAGE, storeUrl: PLAY_STORE_URL } });
+    // admobInterstitialId: uygulama reklam birimini buradan alır (null → test birimi); site yeniden derlenmeden değişir
+    res.set('Cache-Control', 'no-store').json({
+      android: { minVersion: await getMinVersion(db), package: ANDROID_PACKAGE, storeUrl: PLAY_STORE_URL, admobInterstitialId },
+    });
   });
   return r;
 }

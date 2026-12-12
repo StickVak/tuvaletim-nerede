@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
-import { ANDROID_PACKAGE, parseFingerprints } from '../android.js';
+import { ANDROID_PACKAGE, admobUnitFrom, parseFingerprints } from '../android.js';
 
 const FP = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0')).join(':');
 
@@ -60,5 +60,25 @@ test('zorunlu güncelleme: en düşük sürüm varsayılan 1; yalnızca yönetic
     assert.equal((await srv.req('GET', '/api/app/version')).body.android.minVersion, 2);
   } finally {
     srv.close();
+  }
+});
+
+test('AdMob reklam birimi: ortam değişkeninden (iki ad da), biçim denetimi; /api/app/version ile uygulamaya', async () => {
+  const unit = 'ca-app-pub-2901668175171580/5773730414';
+  assert.equal(admobUnitFrom({ VITE_ADMOB_INTERSTITIAL_ID: ` ${unit} ` }), unit);
+  assert.equal(admobUnitFrom({ ADMOB_INTERSTITIAL_ID: unit }), unit);
+  assert.equal(admobUnitFrom({}), null);
+  for (const bad of ['ca-app-pub-2901668175171580~3347511713', 'abc', 'ca-app-pub-1/2']) assert.equal(admobUnitFrom({ ADMOB_INTERSTITIAL_ID: bad }, {}), null, bad);
+  const srv = await startServer({ admobInterstitialId: unit });
+  try {
+    assert.equal((await srv.req('GET', '/api/app/version')).body.android.admobInterstitialId, unit);
+  } finally {
+    srv.close();
+  }
+  const none = await startServer();
+  try {
+    assert.equal((await none.req('GET', '/api/app/version')).body.android.admobInterstitialId, null);
+  } finally {
+    none.close();
   }
 });

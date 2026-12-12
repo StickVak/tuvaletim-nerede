@@ -3,8 +3,9 @@
  * yapmaz. Her 3 değerlendirmede bir, kutlama ekranı kapandıktan sonra kapatılabilir bir reklam gösterilir
  * (Google Play: reklam doğal bir geçişte, işlem bittikten sonra çıkar; beklenmedik anda değil).
  *
- * Reklam birimi: VITE_ADMOB_INTERSTITIAL_ID (Cloudflare derleme değişkeni). Tanımlı değilse Google'ın TEST birimi
- * kullanılır (gerçek reklam ve gelir yok; geliştirme için güvenli). Reklam önceden yüklenir: sırası gelince beklemeden açılır.
+ * Reklam birimi sunucudan gelir (/api/app/version → android.admobInterstitialId; Cloudflare değişkeni
+ * ADMOB_INTERSTITIAL_ID ya da VITE_ADMOB_INTERSTITIAL_ID): site yeniden derlenmeden değiştirilebilir. Gelmezse derleme
+ * değişkeni, o da yoksa Google'ın TEST birimi (gerçek reklam ve gelir yok). Reklam önceden yüklenir.
  */
 import { Capacitor } from '@capacitor/core';
 import { AdMob, AdmobConsentStatus } from '@capacitor-community/admob';
@@ -12,8 +13,24 @@ import { countEvaluation } from './adCounter';
 
 /** Google'ın herkese açık test reklam birimi (gerçek reklam göstermez) */
 export const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
-const AD_ID: string = (import.meta.env.VITE_ADMOB_INTERSTITIAL_ID as string | undefined)?.trim() || TEST_INTERSTITIAL_ID;
-const TESTING = AD_ID === TEST_INTERSTITIAL_ID;
+const BUILD_AD_ID = (import.meta.env.VITE_ADMOB_INTERSTITIAL_ID as string | undefined)?.trim() || null;
+const UNIT_RE = /^ca-app-pub-\d{16}\/\d{10}$/;
+let AD_ID: string = BUILD_AD_ID || TEST_INTERSTITIAL_ID;
+let TESTING = AD_ID === TEST_INTERSTITIAL_ID;
+
+/** Sunucudaki reklam birimi (yoksa derleme değişkeni / test birimi kalır) */
+async function loadAdUnit() {
+  try {
+    const res = await fetch('/api/app/version', { cache: 'no-store' });
+    const id = ((await res.json()) as { android?: { admobInterstitialId?: unknown } }).android?.admobInterstitialId;
+    if (typeof id === 'string' && UNIT_RE.test(id)) {
+      AD_ID = id;
+      TESTING = false;
+    }
+  } catch {
+    /* çevrimdışı: eldeki birimle devam */
+  }
+}
 
 let ready: Promise<boolean> | null = null;
 let loaded = false;
@@ -36,6 +53,7 @@ export function initAds(): Promise<boolean> {
   if (!native()) return Promise.resolve(false);
   ready ??= (async () => {
     try {
+      await loadAdUnit();
       await AdMob.initialize({ initializeForTesting: TESTING });
       // AB/Birleşik Krallık kullanıcıları için zorunlu rıza (UMP); Türkiye'de genelde gerekmez
       const info = await AdMob.requestConsentInfo().catch(() => null);

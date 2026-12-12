@@ -55,7 +55,7 @@ export async function createApp({
   dbPath, dbUrl, dbAuthToken, dataDir = dbPath ? dirname(dbPath) : '.', cloudinary = null, google = null, db: givenDb = null, bucket = null,
   startup = true,
   secret, seedFile, osmFile = null, adminKey = '', limits = {}, mailer = createMailer(), contactEmail = null,
-  clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [], androidFingerprints = [], osmStatic = () => null, mapillary = createMapillary(),
+  clientIpHeader = null, secureCookies = false, production = false, scriptHashes = [], androidFingerprints = [], admobInterstitialId = null, osmStatic = () => null, mapillary = createMapillary(),
 }) {
   if (adminKey && adminKey.length < MIN_ADMIN_KEY_LENGTH) {
     throw new Error(`ADMIN_SECRET_KEY en az ${MIN_ADMIN_KEY_LENGTH} karakter olmalı.`);
@@ -133,7 +133,7 @@ export async function createApp({
   app.use(securityHeaders({ scriptHashes, production }));
   app.use(legalRoutes({ contactEmail })); // /gizlilik-politikasi, /hizmet-sartlari (herkese açık düz HTML)
   app.use('/api', apiLimit);
-  app.use(androidRoutes(db, { fingerprints: androidFingerprints })); // /.well-known/assetlinks.json, /api/app/version
+  app.use(androidRoutes(db, { fingerprints: androidFingerprints, admobInterstitialId })); // /.well-known/assetlinks.json, /api/app/version
   // Gövde sınırı: fotoğraf taşıyan uçlar dışında 100 KB (büyük gövdeyle bellek/CPU tüketimi engellenir)
   app.use(['/api/pending', '/api/admin'], express.json({ limit: '7mb' }));
   app.use('/api/profile/avatar', express.json({ limit: '3mb' }));
