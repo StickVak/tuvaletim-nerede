@@ -1,5 +1,5 @@
-import { FileText, HeartHandshake, Info, Monitor, Moon, Palette, ShieldCheck, Star, Sun, X } from 'lucide-react';
-import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
+import { FileText, HeartHandshake, Trash2, Info, Monitor, Moon, Palette, ShieldCheck, Star, Sun, X } from 'lucide-react';
+import { DELETION_URL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import type { ThemeSetting } from '../hooks/useTheme';
 import Logo from './Logo';
 
@@ -98,6 +98,7 @@ export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount,
               {[
                 { href: TERMS_URL, label: 'Hizmet Şartları', icon: FileText },
                 { href: PRIVACY_URL, label: 'Gizlilik Politikası', icon: ShieldCheck },
+                { href: DELETION_URL, label: 'Hesap ve veri silme', icon: Trash2 },
               ].map((l, i) => (
                 <a
                   key={l.href}

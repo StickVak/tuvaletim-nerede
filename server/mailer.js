@@ -34,6 +34,8 @@ const verificationMessage = (code) =>
   codeMessage(code, { subjectLabel: 'doğrulama kodunuz', purpose: 'Hesabınızı oluşturmak için doğrulama kodunuz', minutes: 10, label: 'doğrulama kodu' });
 const passwordResetMessage = (code) =>
   codeMessage(code, { subjectLabel: 'şifre sıfırlama kodunuz', purpose: 'Şifrenizi sıfırlamak için kodunuz', minutes: 15, label: 'şifre sıfırlama kodu' });
+const deletionMessage = (code) =>
+  codeMessage(code, { subjectLabel: 'silme onay kodunuz', purpose: 'Hesabınızı ya da verilerinizi silmeyi onaylamak için kodunuz', minutes: 15, label: 'silme onay kodu' });
 
 /** Hata türleri: timeout | network | rate_limit | provider | config */
 export class MailError extends Error {
@@ -174,6 +176,7 @@ export function createMailer(env = process.env, opts = {}) {
     ...m,
     sendVerificationCode: (to, code) => m.send(to, verificationMessage(code)),
     sendPasswordResetCode: (to, code) => m.send(to, passwordResetMessage(code)),
+    sendDeletionCode: (to, code) => m.send(to, deletionMessage(code)),
   };
 }
 

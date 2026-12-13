@@ -21,8 +21,15 @@ export async function startServer({ seed = [], limits = false, adminKey = ADMIN_
   const resetOutbox = [];
   /** failMail(hata): sıradaki gönderim bu hatayla başarısız olur (kod yine de 'gönderilmiş' sayılabilir: deliveredAnyway) */
   const failures = [];
+  /** Gönderilen hesap/veri silme onay kodları */
+  const deleteOutbox = [];
   const mailer = {
     kind: 'test',
+    sendDeletionCode: async (to, code) => {
+      const f = failures.shift();
+      if (f) throw f.error;
+      deleteOutbox.push({ to, code });
+    },
     sendPasswordResetCode: async (to, code) => {
       const f = failures.shift();
       if (f) throw f.error;
@@ -108,6 +115,7 @@ export async function startServer({ seed = [], limits = false, adminKey = ADMIN_
     register,
     outbox,
     resetOutbox,
+    deleteOutbox,
     /** Son şifre sıfırlama kodu (gönderim yanıttan sonra yapıldığı için kısa süre beklenir) */
     lastResetCode: async (email) => {
       for (let i = 0; i < 50; i++) {

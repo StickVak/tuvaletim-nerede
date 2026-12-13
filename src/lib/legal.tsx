@@ -1,6 +1,7 @@
 /** Hizmet Şartları ve Gizlilik Politikası: sunucuda düz HTML sayfalar (server/legal.js) */
 export const PRIVACY_URL = '/gizlilik-politikasi';
 export const TERMS_URL = '/hizmet-sartlari';
+export const DELETION_URL = '/hesap-silme';
 export const TERMS_REQUIRED = "Devam etmek için Hizmet Şartları'nı ve Gizlilik Politikası'nı kabul etmelisiniz.";
 
 const link = 'font-bold text-ink underline underline-offset-2';

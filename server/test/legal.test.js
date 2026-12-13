@@ -17,7 +17,8 @@ test('Gizlilik Politikası ve Hizmet Şartları: herkese açık düz HTML (JS ge
   try {
     for (const [path, title, must] of [
       ['/gizlilik-politikasi', 'Gizlilik Politikası', ['KVKK', 'Sınırlı Kullanım', 'openid', 'Cloudflare', 'Cloudinary', 'tn_device', 'Hizmet Şartları']],
-      ['/hizmet-sartlari', 'Hizmet Şartları', ['olduğu gibi', 'Gizlilik Politikası', 'Türkiye Cumhuriyeti', 'dış cephesini']],
+      ['/hizmet-sartlari', 'Hizmet Şartları', ['olduğu gibi', 'Gizlilik Politikası', 'Türkiye Cumhuriyeti', 'dış cephesini', '/hesap-silme']],
+      ['/hesap-silme', 'Hesap ve veri silme', ['Verilerimi sil', 'Hesabımı sil', 'anonimleştirilerek', '30 gün']],
     ]) {
       const res = await fetch(srv.url + path);
       assert.equal(res.status, 200, path);
@@ -30,7 +31,7 @@ test('Gizlilik Politikası ve Hizmet Şartları: herkese açık düz HTML (JS ge
       assert.ok(html.includes('mailto:destek@ornek.com'), 'iletişim adresi');
       for (const m of must) assert.ok(html.includes(m), `${path}: "${m}"`);
     }
-    for (const [from, to] of [['/privacy', '/gizlilik-politikasi'], ['/terms', '/hizmet-sartlari']]) {
+    for (const [from, to] of [['/privacy', '/gizlilik-politikasi'], ['/terms', '/hizmet-sartlari'], ['/delete-account', '/hesap-silme']]) {
       const res = await fetch(srv.url + from, { redirect: 'manual' });
       assert.equal(res.status, 301);
       assert.equal(res.headers.get('location'), to);

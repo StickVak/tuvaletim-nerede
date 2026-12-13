@@ -22,6 +22,8 @@ interface AuthState {
   logout: () => Promise<void>;
   /** Tüm cihazlardan çıkış: tüm güvenilir cihazlar ve oturumlar iptal edilir */
   logoutAll: () => Promise<void>;
+  /** Hesap sunucuda silindikten sonra: yerel oturumu temizler (çerez sunucuda silinir) */
+  forgetSession: () => void;
   /** Girişli değilse giriş penceresini açar ve false döner */
   requireAuth: () => boolean;
   /** Profil güncellenince oturumdaki kullanıcıyı yeniler */
@@ -106,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, ready, authMode, openAuth, closeAuth, login, sendCode, register, logout, logoutAll, requireAuth, updateUser: setUser }}>
+    <AuthContext.Provider value={{ user, ready, authMode, openAuth, closeAuth, login, sendCode, register, logout, logoutAll, forgetSession: clearLocal, requireAuth, updateUser: setUser }}>
       {children}
     </AuthContext.Provider>
   );

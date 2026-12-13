@@ -5,6 +5,7 @@
  * herkese açık, doğrudan okunabilir sayfalar olarak ister. Adresler:
  *   /gizlilik-politikasi  (/privacy → yönlendirme)
  *   /hizmet-sartlari      (/terms   → yönlendirme)
+ *   /hesap-silme          (/delete-account → yönlendirme; Google Play veri silme adresi)
  *
  * İletişim adresi: CONTACT_EMAIL, yoksa MAIL_FROM'daki gönderen adresi.
  * Metin değiştiğinde LEGAL_VERSION güncellenir; kullanıcının kabul ettiği sürüm users.terms_version'da saklanır.
@@ -13,10 +14,12 @@ import { ADS_ENABLED, AD_HEAD_TAGS } from './adsense.js';
 import { Router } from 'express';
 import { parseSender } from './mailer.js';
 
-export const LEGAL_VERSION = '2026-12-11.2';
-const UPDATED_TR = '11 Aralık 2026';
+export const LEGAL_VERSION = '2026-12-13';
+const UPDATED_TR = '13 Aralık 2026';
 export const PRIVACY_PATH = '/gizlilik-politikasi';
 export const TERMS_PATH = '/hizmet-sartlari';
+/** Hesap ve veri silme (Google Play "Veri silme" bölümüne girilen herkese açık adres) */
+export const DELETION_PATH = '/hesap-silme';
 const APP_NAME = 'Tuvaletim Nerede?';
 
 /** Hukuki sayfalarda gösterilecek iletişim e-postası ya da null */
@@ -157,9 +160,10 @@ kapatabilirsiniz; Google'ın verileri nasıl kullandığı için
   <li>Hesap bilgileri ve katkılarınız, hesabınız silinene kadar saklanır.</li>
   <li>E-posta doğrulama kodları en fazla 10 dakika; güvenilir cihaz kayıtları süresi dolana ya da iptal edilene kadar
   (sonrasında düzenli olarak temizlenir).</li>
-  <li>Hesabınız silindiğinde puanlarınız, yorumlarınız, favorileriniz, durum bildirimleriniz ve cihaz kayıtlarınız silinir.
-  Eklediğiniz ve yayınlanmış mekanlar, haritanın bütünlüğü için sizinle ilişkisi kaldırılarak (anonimleştirilerek)
-  haritada kalabilir.</li>
+  <li>Hesabınız silindiğinde hesap bilgileriniz (kullanıcı adı, e-posta, şifre özeti, profil fotoğrafı), puanlarınız,
+  yorumlarınız, favorileriniz, durum bildirimleriniz, onay bekleyen önerileriniz ve cihaz kayıtlarınız hemen ve kalıcı
+  olarak silinir. Eklediğiniz ve yayınlanmış mekanlar, haritanın bütünlüğü için sizinle ilişkisi kaldırılarak
+  (anonimleştirilerek) haritada kalabilir. Ayrıntılar: <a href="${DELETION_PATH}">Hesap ve veri silme</a>.</li>
 </ul>
 
 <h2>9. Güvenlik</h2>
@@ -174,7 +178,8 @@ düzeltilmesini, silinmesini veya yok edilmesini isteme, bu işlemlerin aktarıl
 otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle
 zarara uğramanız halinde zararın giderilmesini talep etme haklarına sahipsiniz.</p>
 <p>Kullanıcı adınızı, görünen adınızı, biyografinizi ve profil fotoğrafınızı profil sayfanızdan kendiniz
-değiştirebilirsiniz. <b>Hesabınızın ve verilerinizin silinmesi</b> dahil diğer talepleriniz için kayıtlı e-posta
+değiştirebilirsiniz. <b>Hesabınızı ya da yalnızca verilerinizi</b> Uygulamada Profil → Hesap ve veriler bölümünden
+kendiniz, anında silebilirsiniz (<a href="${DELETION_PATH}">nasıl yapılır</a>). Diğer talepleriniz için kayıtlı e-posta
 adresinizden ${contact} adresine yazmanız yeterlidir; talebiniz en geç 30 gün içinde ücretsiz olarak sonuçlandırılır.
 Başvurunuza yanıt alamamanız veya yanıtı yetersiz bulmanız halinde Kişisel Verileri Koruma Kurulu'na şikâyette
 bulunabilirsiniz.</p>
@@ -262,7 +267,8 @@ içeriğinden ya da üçüncü taraf hizmetlerden doğan dolaylı zararlardan so
 ve tüketici mevzuatı kapsamındaki emredici haklarınız saklıdır.</p>
 
 <h2>9. Hesabın sonlandırılması</h2>
-<p>Dilediğiniz zaman Uygulamayı kullanmayı bırakabilir ve ${contact} adresine yazarak hesabınızın silinmesini
+<p>Dilediğiniz zaman Uygulamayı kullanmayı bırakabilir ve hesabınızı Uygulamada Profil → Hesap ve veriler bölümünden
+kendiniz silebilirsiniz (<a href="${DELETION_PATH}">nasıl yapılır</a>) ya da ${contact} adresine yazarak silinmesini
 isteyebilirsiniz. Hesabınız silindiğinde hangi verilerin silindiği <a href="${PRIVACY_PATH}">Gizlilik Politikası</a>'nda
 açıklanmıştır.</p>
 
@@ -278,6 +284,42 @@ saklıdır.</p>
 
 <h2>12. İletişim</h2>
 <p>Sorularınız için: ${contact}.</p>`;
+}
+
+function deletionBody(email) {
+  const contact = contactHtml(email);
+  return `<p class="lead">${APP_NAME} hesabınızı ya da yalnızca katkılarınızı istediğiniz zaman, kimseye sormadan,
+Uygulamanın içinden silebilirsiniz. İşlem anında gerçekleşir ve geri alınamaz.</p>
+
+<h2>Uygulamadan silme</h2>
+<ol>
+  <li>Uygulamada (ya da bu sitede) oturum açın ve sağ üstteki profil simgenize dokunun.</li>
+  <li><b>Hesap ve veriler</b> bölümüne inin.</li>
+  <li><b>Verilerimi sil</b> ya da <b>Hesabımı sil</b> seçeneğini seçin.</li>
+  <li>Şifrenizi girin. Hesabınızı Google ile açtıysanız e-postanıza gelen 6 haneli onay kodunu girin.</li>
+</ol>
+
+<h2>Verilerimi sil</h2>
+<p>Hesabınız ve girişiniz kalır; şunlar silinir:</p>
+<ul>
+  <li>Puanlarınız ve yorumlarınız</li>
+  <li>Favorileriniz</li>
+  <li>Durum bildirimleriniz (kapalı, kalabalık vb.)</li>
+  <li>Onay bekleyen mekan önerileriniz ve fotoğrafları</li>
+  <li>Profil fotoğrafınız ve hakkımda yazınız</li>
+</ul>
+
+<h2>Hesabımı sil</h2>
+<p>Yukarıdakilere ek olarak kullanıcı adınız, e-posta adresiniz, şifre özetiniz, Google hesabı bağlantınız, oturum açık
+cihaz kayıtlarınız ve doğrulama kodlarınız kalıcı olarak silinir; tüm cihazlarda oturumunuz kapanır.</p>
+
+<h2>Saklanan veriler</h2>
+<p>Eklediğiniz ve yönetici onayıyla yayınlanmış mekanlar, haritanın bütünlüğü için sizinle ilişkisi kaldırılarak
+(anonimleştirilerek) haritada kalabilir. Silinen veriler yedeklerde tutulmaz.</p>
+
+<h2>Uygulamaya erişemiyorsanız</h2>
+<p>Hesabınıza kayıtlı e-posta adresinizden ${contact} adresine “Hesabımı silin” konulu bir e-posta gönderin. Talebiniz
+en geç 30 gün içinde ücretsiz olarak sonuçlandırılır.</p>`;
 }
 
 function page({ title, path, body }) {
@@ -311,7 +353,7 @@ ${AD_HEAD_TAGS}<meta name="color-scheme" content="light dark" />
   h3 { margin:18px 0 4px; font-size:16px; }
   p, li { color:var(--soft); }
   b { color:var(--ink); }
-  ul { padding-left:20px; }
+  ul, ol { padding-left:20px; }
   li { margin:6px 0; }
   a { color:var(--link); }
   code { font-size:.9em; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:1px 5px; }
@@ -327,22 +369,25 @@ ${AD_HEAD_TAGS}<meta name="color-scheme" content="light dark" />
 <p class="updated">Son güncelleme: ${UPDATED_TR}</p>
 ${body}
 </article></main>
-<footer><a href="${PRIVACY_PATH}">Gizlilik Politikası</a> · <a href="${TERMS_PATH}">Hizmet Şartları</a> · ${APP_NAME}</footer>
+<footer><a href="${PRIVACY_PATH}">Gizlilik Politikası</a> · <a href="${TERMS_PATH}">Hizmet Şartları</a> · <a href="${DELETION_PATH}">Hesap ve veri silme</a> · ${APP_NAME}</footer>
 </body>
 </html>`;
 }
 
-/** /gizlilik-politikasi ve /hizmet-sartlari sayfaları (+ /privacy, /terms kısa adresleri) */
+/** /gizlilik-politikasi, /hizmet-sartlari ve /hesap-silme sayfaları (+ kısa adresler) */
 export function legalRoutes({ contactEmail = null } = {}) {
   const r = Router();
   const privacy = page({ title: 'Gizlilik Politikası', path: PRIVACY_PATH, body: privacyBody(contactEmail) });
   const terms = page({ title: 'Hizmet Şartları', path: TERMS_PATH, body: termsBody(contactEmail) });
+  const deletion = page({ title: 'Hesap ve veri silme', path: DELETION_PATH, body: deletionBody(contactEmail) });
   const send = (html) => (_req, res) => {
     res.set({ 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
     res.type('html').send(html);
   };
   r.get(PRIVACY_PATH, send(privacy));
   r.get(TERMS_PATH, send(terms));
+  r.get(DELETION_PATH, send(deletion));
+  r.get(['/delete-account', '/hesabimi-sil', '/veri-silme'], (_req, res) => res.redirect(301, DELETION_PATH));
   r.get(['/privacy', '/privacy-policy', '/gizlilik'], (_req, res) => res.redirect(301, PRIVACY_PATH));
   r.get(['/terms', '/terms-of-service', '/kosullar'], (_req, res) => res.redirect(301, TERMS_PATH));
   return r;

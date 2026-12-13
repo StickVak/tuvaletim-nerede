@@ -8,6 +8,7 @@ import { joinedLabel, relTime } from '../lib/time';
 import Avatar from './Avatar';
 import ModalShell from './ModalShell';
 import PasswordSection from './PasswordSection';
+import DeleteSection from './DeleteSection';
 
 const input = 'w-full rounded-2xl border-2 border-transparent bg-card px-4 py-2.5 text-sm font-medium text-ink outline-none focus:border-brand-dark';
 /** GET /api/auth/devices */
@@ -29,11 +30,13 @@ interface Props {
   onOpenPlace: (id: string) => void;
   onOpenPublic: (userId: number) => void;
   onToast: (text: string, tone?: 'success' | 'info' | 'error') => void;
+  /** "Verilerimi sil" sonrası: mekan listesindeki oylarım/favorilerim tazelensin */
+  onDataDeleted?: () => void;
 }
 
 /** Kendi profilim: istatistikler, ad/biyografi, şifre, fotoğraf, etkinlik geçmişi */
-export default function ProfileModal({ onClose, onOpenPlace, onOpenPublic, onToast }: Props) {
-  const { updateUser, logout, logoutAll } = useAuth();
+export default function ProfileModal({ onClose, onOpenPlace, onOpenPublic, onToast, onDataDeleted }: Props) {
+  const { updateUser, logout, logoutAll, forgetSession } = useAuth();
   const [devices, setDevices] = useState<TrustedDevice[] | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const [p, setP] = useState<MyProfile | null>(null);
@@ -295,6 +298,22 @@ export default function ProfileModal({ onClose, onOpenPlace, onOpenPublic, onToa
               <LogOut size={15} /> Tüm cihazlardan çıkış yap
             </button>
           )}
+
+          <DeleteSection
+            hasPassword={p.user.hasPassword !== false}
+            onDeleted={(scope) => {
+              if (scope === 'account') {
+                forgetSession();
+                onToast('Hesabınız ve tüm verileriniz silindi.', 'success');
+                onClose();
+                return;
+              }
+              onToast('Verileriniz silindi. Hesabınız açık kalmaya devam ediyor.', 'success');
+              onDataDeleted?.();
+              updateUser({ ...p.user, avatarUrl: null });
+              load().catch(() => undefined);
+            }}
+          />
         </div>
       )}
     </ModalShell>

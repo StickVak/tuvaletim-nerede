@@ -706,7 +706,7 @@ export default function App() {
       <AuthModal onWelcome={(name) => toast(`Hoş geldin, ${name}!`, 'success')} />
 
       {profileOpen && auth.user && (
-        <ProfileModal onClose={() => setProfileOpen(false)} onOpenPlace={openPlaceFromProfile} onOpenPublic={setViewUserId} onToast={toast} />
+        <ProfileModal onClose={() => setProfileOpen(false)} onOpenPlace={openPlaceFromProfile} onOpenPublic={setViewUserId} onToast={toast} onDataDeleted={() => void refreshPlaces()} />
       )}
       {viewUserId !== null && <UserProfileModal userId={viewUserId} onClose={() => setViewUserId(null)} onOpenPlace={openPlaceFromProfile} />}
 

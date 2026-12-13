@@ -10,8 +10,9 @@ export const RESET_TTL_MS = 15 * 60 * 1000;
 export const RESET_RESEND_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
-export function createResetCodes(db, secret) {
-  const hash = (userId, code) => createHmac('sha256', secret).update(`password-reset:${userId}:${code}`).digest('hex');
+export function createResetCodes(db, secret, { purpose = 'password-reset' } = {}) {
+  // purpose özete katılır: hesap silme kodu şifre değiştirmede (ya da tersi) kullanılamaz
+  const hash = (userId, code) => createHmac('sha256', secret).update(`${purpose}:${userId}:${code}`).digest('hex');
   const drop = (userId) => db.run('DELETE FROM password_resets WHERE user_id = ?', [userId]);
 
   return {
