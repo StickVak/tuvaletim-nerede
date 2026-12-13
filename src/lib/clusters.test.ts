@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildClusterIndex, CLUSTER_MAX_ZOOM, visibleItems } from './clusters.ts';
+import { buildClusterIndex, clusterBadge, CLUSTER_MAX_ZOOM, visibleItems } from './clusters.ts';
 
 // Türkiye kutusunda 48 bin rastgele (ama tekrarlanabilir) nokta
 let seed = 1;
@@ -33,4 +33,14 @@ test('kümenin açılacağı yakınlaştırma, küme seviyesinden büyüktür', 
   const c = visibleItems(index, places, TR, 6).find((it) => it.kind === 'cluster');
   assert.ok(c && c.kind === 'cluster');
   assert.ok(index.getClusterExpansionZoom(c.id) > 6);
+});
+
+test('küme baloncuğu: sayıya göre 4 boy, binler kısaltılır', () => {
+  assert.deepEqual(clusterBadge(2), { size: 26, label: '2', tier: 1 });
+  assert.deepEqual(clusterBadge(57), { size: 30, label: '57', tier: 2 });
+  assert.deepEqual(clusterBadge(999), { size: 34, label: '999', tier: 3 });
+  assert.equal(clusterBadge(1250).label, '1,3B');
+  assert.equal(clusterBadge(1000).label, '1B');
+  assert.equal(clusterBadge(12400).label, '12B');
+  assert.equal(clusterBadge(12400).size, 38);
 });

@@ -3,7 +3,7 @@ import L from 'leaflet';
 import { MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import type { LatLng, PlaceView } from '../types';
 import { toiletIcon, userIcon } from '../lib/mapIcons';
-import { buildClusterIndex, CLUSTER_MAX_ZOOM, CLUSTER_MIN_ZOOM, visibleItems } from '../lib/clusters';
+import { buildClusterIndex, clusterBadge, CLUSTER_MAX_ZOOM, CLUSTER_MIN_ZOOM, visibleItems } from '../lib/clusters';
 import BaseTiles from './BaseTiles';
 import { reducedMotion } from '../lib/motion';
 
@@ -65,7 +65,7 @@ function Controller({ fly, onReady }: { fly: FlyCommand | null; onReady?: (map: 
 }
 
 /**
- * Pinleri uzaklaştırınca kümeleyen katman (sarı-siyah sayı baloncukları). Kümeleme Supercluster indeksiyle yapılır ve
+ * Pinleri uzaklaştırınca kümeleyen katman (sakin, sayıya göre boyutlanan baloncuklar). Kümeleme Supercluster indeksiyle yapılır ve
  * haritaya yalnızca görünen alandaki kümeler/pinler eklenir (48 bin pinin hepsi için işaretçi oluşturulmaz).
  */
 function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { places: PlaceView[]; onRouteIds: Set<string>; picking: boolean; onSelect: (id: string) => void; onPick: (p: LatLng) => void }) {
@@ -103,8 +103,11 @@ function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { place
       return m;
     };
     const clusterMarker = (id: number, count: number, lat: number, lng: number) => {
+      const b = clusterBadge(count);
       const m = L.marker([lat, lng], {
-        icon: L.divIcon({ html: `<div class="tn-cluster"><span>${count}</span></div>`, className: '', iconSize: [44, 44] }),
+        icon: L.divIcon({ html: `<div class="tn-cluster t${b.tier}" style="width:${b.size}px;height:${b.size}px"><span>${b.label}</span></div>`, className: '', iconSize: [b.size, b.size] }),
+        title: `${count} mekan`,
+        keyboard: true,
       });
       // Tıklanınca kümenin ayrıldığı seviyeye yakınlaş
       m.on('click', () => map.flyTo([lat, lng], Math.min(index.getClusterExpansionZoom(id), CLUSTER_MAX_ZOOM + 1), { duration: 0.5 }));
