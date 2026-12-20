@@ -15,6 +15,8 @@ interface Props {
   onQueryChange: (q: string) => void;
   selectedId: string | null;
   hasLocation: boolean;
+  /** Çevrimdışı: son kaydedilen liste ve zamanı */
+  staleLabel?: string | null;
   onSelect: (id: string) => void;
   onEmergency: () => void;
   onRoute: (id: string) => void;
@@ -27,7 +29,7 @@ interface Props {
 }
 
 export default function Sidebar({
-  places, filters, onFiltersChange, query, onQueryChange, selectedId, hasLocation, onSelect, onEmergency, onRoute, onToggleFavorite, onRouteIds, onOpenProfile, onOpenSettings, empty,
+  places, staleLabel, filters, onFiltersChange, query, onQueryChange, selectedId, hasLocation, onSelect, onEmergency, onRoute, onToggleFavorite, onRouteIds, onOpenProfile, onOpenSettings, empty,
 }: Props) {
   const list = useListLimit(places, `${query}|${JSON.stringify(filters)}`);
   return (
@@ -65,7 +67,7 @@ export default function Sidebar({
         </div>
 
         <p className="mt-4 flex items-center justify-between gap-2 pb-2 text-xs font-semibold text-ink-muted">
-          <span>{places.length.toLocaleString('tr-TR')} mekan listeleniyor</span>
+          <span>{staleLabel ?? `${places.length.toLocaleString('tr-TR')} mekan listeleniyor`}</span>
           <span className="flex items-center gap-1 font-medium">
             <MapPin size={12} className={hasLocation ? 'text-blue-600' : ''} /> {hasLocation ? 'Konumunuz belirlendi' : 'Konum bekleniyor'}
           </span>

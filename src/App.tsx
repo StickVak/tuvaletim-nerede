@@ -66,7 +66,9 @@ export default function App() {
   // ---------- Veriler (Express API) ----------
   const auth = useAuth();
   const [theme, setTheme] = useTheme();
-  const { places, error: placesError, replace: replacePlace, refresh: refreshPlaces } = usePlaces(auth.user?.id ?? null);
+  const { places, error: placesError, staleAt, replace: replacePlace, refresh: refreshPlaces } = usePlaces(auth.user?.id ?? null);
+  // Çevrimdışı / sunucuya ulaşılamadı: son kaydedilen liste gösteriliyor
+  const staleLabel = staleAt ? `Çevrimdışı · son güncelleme ${new Date(staleAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : null;
   const loading = places === undefined;
 
   // ---------- Kalıcı tercihler ----------
@@ -132,7 +134,7 @@ export default function App() {
   useEffect(() => {
     if (!online) {
       wasOffline.current = true;
-      toast('İnternet bağlantısı yok. Harita önbellekten gösteriliyor.', 'error');
+      toast('İnternet bağlantısı yok. Son kaydedilen liste ve harita gösteriliyor.', 'error');
     } else if (wasOffline.current) {
       wasOffline.current = false;
       toast('Bağlantı geri geldi.', 'success');
@@ -181,8 +183,9 @@ export default function App() {
   }, [gps.position, desktop]);
 
   useEffect(() => {
-    if (placesError) toast(placesError, 'error');
-  }, [placesError, toast]);
+    // Çevrimdışıyken bağlantı bildirimi zaten gösterildi: ikinci kırmızı bildirim yok
+    if (placesError && online) toast(placesError, 'error');
+  }, [placesError, online, toast]);
 
   // İl / ilçe filtresi seçilince haritayı oraya götür: eşleşen mekanların sınırına, yoksa il merkezine
   const locationFilterKey = `${filters.province ?? ''}|${filters.district ?? ''}`;
@@ -496,6 +499,7 @@ export default function App() {
       {/* ---------------- MASAÜSTÜ ---------------- */}
       {desktop && !picking && (
         <Sidebar
+          staleLabel={staleLabel}
           places={listed}
           filters={filters}
           onFiltersChange={setFilters}
@@ -559,8 +563,12 @@ export default function App() {
               <div>
                 <h2 className="text-lg font-extrabold leading-tight">Yakındaki Tuvaletler</h2>
                 <p className="mt-0.5 text-xs font-medium text-ink-muted">
-                  {listed.length.toLocaleString('tr-TR')} sonuç · {sortLabel}
-                  {filterCount > 0 && ` · ${filterCount} filtre`}
+                  {staleLabel ?? (
+                    <>
+                      {listed.length.toLocaleString('tr-TR')} sonuç · {sortLabel}
+                      {filterCount > 0 && ` · ${filterCount} filtre`}
+                    </>
+                  )}
                 </p>
               </div>
               <span className="flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-bold text-ink-soft">
