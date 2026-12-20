@@ -6,7 +6,8 @@ name = "tuvaletim-nerede"
 main = "worker/index.js"
 compatibility_date = "2025-12-01"
 compatibility_flags = ["nodejs_compat"]
-workers_dev = true
+# Site yalnızca özel alan adında (Cloudflare panelinden eklendi): https://tuvaletim.foxycoding.com — workers.dev kapalı
+workers_dev = false
 preview_urls = false
 # Paneldeki değişken/gizli değerler dağıtımda silinmesin
 keep_vars = true
