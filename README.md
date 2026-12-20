@@ -96,7 +96,7 @@ tarayıcı ─► tuvaletim-admin (Worker) ──Service Binding (internete çı
    - *Build variables:* `NODE_VERSION` = `22`
    - Dağıtım komutu sırayla: site derlemesi → D1 göçleri → başlangıç mekanları → `wrangler deploy`.
 3. Ana Worker → **Settings → Variables and Secrets** (tür: *Secret*): `AUTH_SECRET`, `ADMIN_SECRET_KEY` (Render'dan
-   geliyorsanız oradaki değerlerin **aynısı**, böylece oturumlar düşmez), `APP_URL` (ör. `https://tuvaletim-nerede.<hesap>.workers.dev`),
+   geliyorsanız oradaki değerlerin **aynısı**, böylece oturumlar düşmez), `APP_URL` (ör. `https://tuvaletim.foxycoding.com`),
    `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`, `CONTACT_EMAIL`.
    Eksik zorunlu değer varsa API `500` döner ve Worker logunda `Eksik ayar: …` yazar.
 4. İkinci Worker (aynı depo): *Project name* `tuvaletim-admin`, *Deploy command* `npm run deploy:admin`,

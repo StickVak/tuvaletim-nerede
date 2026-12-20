@@ -3,7 +3,7 @@
 # "Artifacts" altında indirilir.
 #
 # Ayarlar (depo → Settings → Secrets and variables → Actions):
-#   Variables (ya da aynı adla Secrets): APP_URL  uygulamanın açtığı site, ör. https://tuvaletim-nerede.<hesap>.workers.dev (zorunlu)
+#   Variables (ya da aynı adla Secrets): APP_URL  uygulamanın açtığı site, ör. https://tuvaletim.foxycoding.com (zorunlu)
 #              ADMOB_APP_ID  AdMob uygulama kimliği ca-app-pub-…~… (yoksa Google'ın TEST kimliği: gerçek reklam yok)
 #   Secrets:   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #              (PWABuilder'ın signing.keystore'u; yoksa test için hata ayıklama imzalı APK üretilir, Play'e yüklenemez)

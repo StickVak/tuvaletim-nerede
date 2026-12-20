@@ -3,7 +3,7 @@
  *
  * Ana uygulamaya istekler Service Binding (env.MAIN) ile gider: internete çıkmaz, ana Worker'ın adresini bilmek
  * gerekmez. Gizli değer: ADMIN_SECRET_KEY (ana Worker'dakiyle AYNI). İsteğe bağlı değişken: MAIN_APP_URL
- * (paneldeki "Uygulamayı aç" bağlantısı, ör. https://tuvaletim-nerede.<hesap>.workers.dev).
+ * (paneldeki "Uygulamayı aç" bağlantısı, ör. https://tuvaletim.foxycoding.com).
  */
 import { httpServerHandler } from 'cloudflare:node';
 import { env } from 'cloudflare:workers';

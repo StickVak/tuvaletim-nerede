@@ -4,7 +4,7 @@
  * girişi ve uygulama bağlantısı (com.tuvaletimnerede.app://auth) vardır.
  *
  * Derleme: .github/workflows/android.yml (CAP_SERVER_URL ve APP_VERSION_CODE oradan gelir). Elle:
- *   CAP_SERVER_URL=https://tuvaletim-nerede.<hesap>.workers.dev APP_VERSION_CODE=2 npx cap sync android
+ *   CAP_SERVER_URL=https://tuvaletim.foxycoding.com APP_VERSION_CODE=2 npx cap sync android
  */
 import type { CapacitorConfig } from '@capacitor/cli';
 

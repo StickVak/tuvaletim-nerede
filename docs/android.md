@@ -13,7 +13,7 @@ gelir. Yerel tarafta: AdMob reklamı (`src/lib/ads.ts`), Google ile girişin tel
 
 | Tür | Ad | Değer |
 |---|---|---|
-| Variable | `APP_URL` | `https://tuvaletim-nerede.<hesap>.workers.dev` (sonunda `/` yok) — zorunlu |
+| Variable | `APP_URL` | `https://tuvaletim.foxycoding.com` (sonunda `/` yok) — zorunlu |
 | Variable | `ADMOB_APP_ID` | AdMob → Uygulamalar → uygulama kimliği `ca-app-pub-…~…` (yoksa TEST kimliği, gerçek reklam yok) |
 | Secret | `ANDROID_KEYSTORE_BASE64` | imza anahtarı dosyasının base64 hali (`base64 -w0 signing.keystore`) |
 | Secret | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | anahtarın şifreleri ve takma adı |
@@ -36,7 +36,7 @@ bitince çalıştırmanın sayfasında **Artifacts** → zip içinde `app-*.apk`
 
 ## Eski yöntem: PWABuilder / Trusted Web Activity
 
-Uygulama, sitenin (`https://tuvaletim-nerede.<hesap>.workers.dev`) Play Store paketi olarak yayınlanır. Paketin içinde
+Uygulama, sitenin (`https://tuvaletim.foxycoding.com`) Play Store paketi olarak yayınlanır. Paketin içinde
 Chrome'un tam ekran görünümü vardır; harita, ekranlar ve bütün özellikler siteden gelir. Bu yüzden:
 
 - Sitede yaptığınız her değişiklik (Cloudflare dağıtımı) uygulamada **anında** görünür; Play güncellemesi gerekmez.
@@ -55,7 +55,7 @@ Chrome'un tam ekran görünümü vardır; harita, ekranlar ve bütün özellikle
    - **Package ID:** `com.tuvaletimnerede.app`
    - **App name:** `Tuvaletim Nerede?` · **Launcher name:** `Tuvaletim`
    - **App version:** `1.0.0` · **App version code:** `1`
-   - **Host:** `tuvaletim-nerede.<hesap>.workers.dev` · **Start URL:** `/?twa=1&av=1`
+   - **Host:** `tuvaletim.foxycoding.com` · **Start URL:** `/?twa=1&av=1`
    - **Theme color / Background color:** `#FFFFFF` · **Display mode:** Standalone
    - **Location delegation:** açık (yakındaki tuvaletler için konum izni Android'in kendi penceresiyle sorulur)
    - **Notification delegation:** kapalı · **Include source code:** açabilirsiniz (ileride Bubblewrap ile devam etmek için)
