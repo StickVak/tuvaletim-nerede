@@ -2,7 +2,10 @@
  * Uygulama kabuğu: network-first (çevrimdışıyken önbellekten)
  * Harita karoları: cache-first (gezilen bölgeler çevrimdışı da görünür) */
 const APP_CACHE = 'tn-app-v7';
-const TILE_CACHE = 'tn-tiles-v6';
+// v7: karolar artık CORS ile (crossOrigin) istenir; eski opak yanıtlı önbellek silinir
+const TILE_CACHE = 'tn-tiles-v7';
+// Uygulamanın kendi çevrimdışı mekan listesi (src/hooks/usePlaces.ts) — güncellemede silinmez
+const DATA_CACHE = 'tn-data-v1';
 const MAX_TILES = 400;
 
 self.addEventListener('install', (event) => {
@@ -14,7 +17,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => ![APP_CACHE, TILE_CACHE].includes(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => ![APP_CACHE, TILE_CACHE, DATA_CACHE].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -36,7 +39,8 @@ self.addEventListener('fetch', (event) => {
         const hit = await cache.match(request);
         if (hit) return hit;
         const res = await fetch(request);
-        if (res.ok || res.type === 'opaque') {
+        // Opak yanıt saklanmaz: Chromium her birini kotada ~7 MB sayar (yüzlerce karo = GB'larca)
+        if (res.ok) {
           cache.put(request, res.clone());
           trimTiles();
         }

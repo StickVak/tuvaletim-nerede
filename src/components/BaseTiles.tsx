@@ -52,6 +52,8 @@ export default function BaseTiles({ compact = false }: { compact?: boolean }) {
           maxZoom={provider.maxZoom}
           attribution={provider.attribution}
           referrerPolicy={TILE_REFERRER_POLICY}
+          // CORS ile iste: servis çalışanı karoyu opak değil normal yanıt olarak önbelleğe alır (OSM ve Esri izin veriyor)
+          crossOrigin="anonymous"
           errorTileUrl={BLANK_TILE}
           eventHandlers={handlers}
         />
