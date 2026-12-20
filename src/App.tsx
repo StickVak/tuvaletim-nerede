@@ -7,7 +7,7 @@ import { usePlaces } from './hooks/usePlaces';
 import { useAuth } from './hooks/useAuth';
 import { distanceMeters, emergencyReason, pickEmergency, toView } from './lib/geo';
 import { TURKEY_BOUNDS, TURKEY_CENTER, TURKEY_ZOOM, findProvince, matchesLocation } from './lib/turkey';
-import { applyFilters, matchesCategory, SORT_LABELS, sortPlaces } from './lib/filters';
+import { applyFilters, matchesCategory, matchesSearch, normalizeSearch, searchTerms, SORT_LABELS, sortPlaces } from './lib/filters';
 import { CATEGORIES } from './lib/categories';
 import { placesOnRoute } from './lib/corridor';
 import { fetchWalkingRoute, WALK_SPEED_MPS } from './lib/route';
@@ -24,6 +24,7 @@ import PlaceDetail from './components/PlaceDetail';
 import EmergencyCard from './components/EmergencyCard';
 import RouteCard from './components/RouteCard';
 import ArrivalModal from './components/ArrivalModal';
+import AddIntro from './components/AddIntro';
 import SettingsDrawer from './components/SettingsDrawer';
 import AddToiletModal from './components/AddToiletModal';
 import Sidebar from './components/Sidebar';
@@ -35,7 +36,7 @@ import { readAuthReturn, stripAuthParams } from './lib/authReturn';
 import LocationBanner from './components/LocationBanner';
 import LocationPrime from './components/LocationPrime';
 import Celebration, { type CelebrationData } from './components/Celebration';
-import { EmptyResults, ListSkeleton, LoadError } from './components/ListStates';
+import { EmptyResults, NoLocationHint, ListSkeleton, LoadError } from './components/ListStates';
 import { useOnline } from './hooks/useOnline';
 import { haptic, morphTransition } from './lib/motion';
 import { initAds, recordEvaluation, showAdIfDue } from './lib/ads';
@@ -49,10 +50,6 @@ const DEFAULT_FILTERS: Filters = { sort: 'distance', chips: [], category: '', pr
 /** Masaüstü: kenar panel (16 + 400 + 16) */
 const SIDEBAR_SPACE = 432;
 const DETAIL_WIDTH = 400;
-
-function normalize(s: string) {
-  return s.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
-}
 
 export default function App() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -219,18 +216,19 @@ export default function App() {
   const searchKeys = useMemo(
     () =>
       searching
-        ? new Map((places ?? []).map((t) => [t.id, normalize([t.name, CATEGORIES[t.category]?.label, t.district, t.province, t.address].filter(Boolean).join(' '))]))
+        ? new Map((places ?? []).map((t) => [t.id, normalizeSearch([t.name, CATEGORIES[t.category]?.label, t.district, t.province, t.address].filter(Boolean).join(' '))]))
         : null,
     [places, searching],
   );
 
   const listed = useMemo(() => {
-    const q = normalize(query.trim());
+    const terms = searchTerms(query);
     let items = routeFilter(applyFilters(views, filters.chips)).filter(
       (t) => matchesCategory(t, filters.category) && matchesLocation(t, filters.province, filters.district),
     );
     // Arama tür adını da kapsar ("cami", "restoran")
-    if (q && searchKeys) items = items.filter((t) => searchKeys.get(t.id)?.includes(q));
+    // Kelimeler ayrı ayrı (VE) eşleşir: "kordon konak", "tuvalet kordon"
+    if (terms.length && searchKeys) items = items.filter((t) => matchesSearch(searchKeys.get(t.id), terms));
     return sortPlaces(items, filters.sort);
   }, [views, filters, query, searchKeys, route, routeOnly, onRouteIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -403,8 +401,10 @@ export default function App() {
     setRouteOnly(false);
   };
 
+  const [addIntro, setAddIntro] = useState(false);
   const openAdd = () => {
-    if (!auth.requireAuth()) return;
+    // Girişsiz: önce ne yapılacağını gösteren kısa önizleme, oradan girişe
+    if (!auth.user) return setAddIntro(true);
     closeRoute();
     setSelectedId(null);
     setDraftLocation(null);
@@ -459,7 +459,18 @@ export default function App() {
     <EmptyResults onClear={clearFilters} />
   );
 
-  const sortLabel = SORT_LABELS[filters.sort];
+  const noLocationHint =
+    !user && !searching && !filters.province && !loading ? (
+      <NoLocationHint province={filters.province ?? ''} onProvince={(province) => setFilters({ ...filters, province, district: '' })} onMark={() => setRemarking(true)} />
+    ) : null;
+  // Konum yokken "En Yakın" sıralaması aslında alfabetik
+  const sortLabel = !user && filters.sort === 'distance' ? 'Alfabetik' : SORT_LABELS[filters.sort];
+  const nearbyCount = user ? listed.filter((t) => t.distance !== null && t.distance <= 2000).length : 0;
+  // "2 km içinde 31 tuvalet" (konum varken ve arama yokken); aksi halde toplam sonuç
+  const countLabel =
+    user && !searching && !filters.province
+      ? `2 km içinde ${nearbyCount.toLocaleString('tr-TR')} tuvalet`
+      : `${listed.length.toLocaleString('tr-TR')} sonuç`;
   const filterCount = filters.chips.length + (filters.category ? 1 : 0) + (filters.province ? 1 : 0) + (filters.district ? 1 : 0);
 
   return (
@@ -499,6 +510,7 @@ export default function App() {
       {/* ---------------- MASAÜSTÜ ---------------- */}
       {desktop && !picking && (
         <Sidebar
+          notice={noLocationHint}
           staleLabel={staleLabel}
           places={listed}
           filters={filters}
@@ -562,10 +574,10 @@ export default function App() {
             <div className="flex items-end justify-between px-5 pb-3 pt-1">
               <div>
                 <h2 className="text-lg font-extrabold leading-tight">Yakındaki Tuvaletler</h2>
-                <p className="mt-0.5 text-xs font-medium text-ink-muted">
+                <p className="mt-0.5 text-xs font-medium text-ink-muted" role="status" aria-live="polite">
                   {staleLabel ?? (
                     <>
-                      {listed.length.toLocaleString('tr-TR')} sonuç · {sortLabel}
+                      {countLabel} · {sortLabel}
                       {filterCount > 0 && ` · ${filterCount} filtre`}
                     </>
                   )}
@@ -590,6 +602,7 @@ export default function App() {
           <div id="tuvalet-listesi" tabIndex={-1} aria-label="Tuvalet listesi" className="px-4 pb-3 pt-1.5 outline-none">
             <SearchBox value={query} onChange={setQuery} onFocus={() => setSheetSnap('full')} />
           </div>
+          {noLocationHint && <div className="px-4">{noLocationHint}</div>}
           {listed.length === 0 ? (
             <div className={loading && !placesError ? 'px-4 pb-6' : ''}>{emptyState}</div>
           ) : (
@@ -668,6 +681,7 @@ export default function App() {
           routeOnly={routeOnly}
           onToggleRouteOnly={setRouteOnly}
           onFinish={() => setArrivalId(route.placeId)}
+          near={Boolean(gps.position && distanceMeters(gps.position, routePlace) <= 100)}
         />
       )}
 
@@ -709,6 +723,16 @@ export default function App() {
 
       {/* Mobil tarayıcıda: ana ekrana ekleyip tam ekran kullanma yönlendirmesi (bir iş akışı açıkken gizli) */}
       {!desktop && <InstallBanner hidden={addOpen || picking || Boolean(selected) || Boolean(route) || settingsOpen} />}
+
+      {addIntro && !auth.user && (
+        <AddIntro
+          onClose={() => setAddIntro(false)}
+          onContinue={() => {
+            setAddIntro(false);
+            auth.openAuth('login');
+          }}
+        />
+      )}
 
       {arrivalPlace && (
         <ArrivalModal

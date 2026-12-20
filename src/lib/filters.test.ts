@@ -89,3 +89,14 @@ test('"Şifresiz / Herkese Açık" filtresi erişimi bilinmeyen (null) ve şifre
   const items = [place('acik', { publicAccess: true }), place('sifreli', { publicAccess: false }), place('bilinmiyor', { publicAccess: null })];
   assert.deepEqual(applyFilters(items, ['public'], MON_10).map((p) => p.id), ['acik']);
 });
+
+test('çok kelimeli arama: kelimeler ayrı eşleşir, genel kelimeler daraltmaz, Türkçe katlama', async () => {
+  const { matchesSearch, normalizeSearch, searchTerms } = await import('./filters.ts');
+  const key = normalizeSearch('Kordon Belediye WC Belediye Konak İzmir');
+  assert.ok(matchesSearch(key, searchTerms('tuvalet kordon')));
+  assert.ok(matchesSearch(key, searchTerms('konak  KORDON')));
+  assert.ok(matchesSearch(key, searchTerms('izmir')));
+  assert.ok(!matchesSearch(key, searchTerms('kordon ankara')));
+  assert.deepEqual(searchTerms('Tuvalet'), ['tuvalet']);
+  assert.ok(matchesSearch(normalizeSearch('Çarşı Camii'), searchTerms('carsi cami')));
+});

@@ -213,7 +213,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               onClick={() => onRoute(place.id)}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ink py-3.5 text-[15px] font-bold text-surface transition hover:opacity-90 active:scale-[.98]"
             >
-              <Navigation size={18} className="text-brand" fill="currentColor" />
+              <Navigation size={18} className="text-brand dark:text-surface" fill="currentColor" />
               Yol Tarifi{place.distance !== null && ` · ${formatDistanceWalk(place.distance)}`}
             </button>
             <a

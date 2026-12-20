@@ -105,7 +105,7 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
           aria-label={`${place.name} için yol tarifi`}
         >
           <span className="flex flex-1 items-center">
-            <Navigation size={18} className="text-brand" fill="currentColor" />
+            <Navigation size={18} className="text-brand dark:text-surface" fill="currentColor" />
           </span>
           Yol Tarifi
         </button>

@@ -290,7 +290,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                   disabled={googleBusy}
                   className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-surface py-3 text-[15px] font-bold text-ink ring-1 ring-line transition hover:bg-card disabled:opacity-60"
                 >
-                  {googleBusy ? <Loader2 size={18} className="animate-spin" /> : <GoogleLogo />} Google ile Giriş Yap
+                  {googleBusy ? <Loader2 size={18} className="animate-spin" /> : <GoogleLogo />} Google ile devam et
                 </button>
                 {/* Girişte Google yeni hesap da açabilir: devam etmek şartların kabulüdür (kayıtta ayrıca onay kutusu var) */}
                 {!isRegister && (
@@ -307,14 +307,14 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
 
             <div className={`${googleOn ? 'mt-3' : 'mt-4'} space-y-3`}>
               <div>
+                <label htmlFor="auth-username" className="mb-1 block px-1 text-xs font-bold text-ink-soft">{isRegister ? 'Kullanıcı adı' : 'Kullanıcı adı veya e-posta'}</label>
                 <input
+                  id="auth-username"
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);
                     if (fieldError?.field === 'username') setFieldError(null);
                   }}
-                  placeholder={isRegister ? 'Kullanıcı adı' : 'Kullanıcı adı veya e-posta'}
-                  aria-label={isRegister ? 'Kullanıcı adı' : 'Kullanıcı adı veya e-posta'}
                   aria-invalid={fieldError?.field === 'username'}
                   aria-describedby={fieldError?.field === 'username' ? 'username-error' : undefined}
                   autoComplete="username"
@@ -327,7 +327,9 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
               </div>
               {isRegister && (
                 <div>
+                  <label htmlFor="auth-email" className="mb-1 block px-1 text-xs font-bold text-ink-soft">E-posta</label>
                   <input
+                    id="auth-email"
                     type="email"
                     required
                     value={email}
@@ -335,8 +337,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                       setEmail(e.target.value);
                       if (fieldError?.field === 'email') setFieldError(null);
                     }}
-                    placeholder="E-posta"
-                    aria-label="E-posta"
+                    placeholder="ornek@eposta.com"
                     aria-invalid={fieldError?.field === 'email'}
                     aria-describedby={fieldError?.field === 'email' ? 'email-error' : undefined}
                     autoComplete="email"
@@ -350,13 +351,13 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                   )}
                 </div>
               )}
-              <div className="relative">
+              <label htmlFor="auth-password" className="mb-1 block px-1 text-xs font-bold text-ink-soft">{isRegister ? 'Şifre (en az 6 karakter)' : 'Şifre'}</label>
+              <div className="relative !mt-0">
                 <input
+                  id="auth-password"
                   type={show ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isRegister ? 'Şifre (en az 6 karakter)' : 'Şifre'}
-                  aria-label="Şifre"
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   className={`${input} pr-12`}
                 />

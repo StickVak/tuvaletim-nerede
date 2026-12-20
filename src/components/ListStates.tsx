@@ -1,5 +1,6 @@
 import { RotateCw, SearchX, WifiOff } from 'lucide-react';
 import Logo from './Logo';
+import { PROVINCES } from '../lib/turkey';
 
 /** Liste yüklenirken: kart taslakları üzerinde ışık geçer (iskelet / shimmer) */
 export function ListSkeleton({ count = 4 }: { count?: number }) {
@@ -54,6 +55,34 @@ export function LoadError({ message, offline, onRetry }: { message?: string | nu
       <button type="button" onClick={onRetry} className="mt-4 flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-bold text-onbrand active:scale-95">
         <RotateCw size={15} /> Tekrar dene
       </button>
+    </div>
+  );
+}
+
+/** Konum yokken listenin üstünde: liste alfabetik; bir il seçin ya da haritada konumunuza dokunun */
+export function NoLocationHint({ province, onProvince, onMark }: { province: string; onProvince: (province: string) => void; onMark: () => void }) {
+  return (
+    <div className="mb-3 rounded-2xl bg-card p-3 text-sm ring-1 ring-line" role="note">
+      <p className="font-bold text-ink">Konumunuz bilinmiyor</p>
+      <p className="mt-0.5 text-ink-soft">Liste şimdilik alfabetik. Yakındakileri görmek için bir il seçin ya da haritada konumunuzu işaretleyin.</p>
+      <div className="mt-2 flex gap-2">
+        <select
+          value={province}
+          onChange={(e) => onProvince(e.target.value)}
+          aria-label="İl seçin"
+          className="min-w-0 flex-1 cursor-pointer rounded-xl bg-surface px-3 py-2 text-sm font-bold text-ink ring-1 ring-line"
+        >
+          <option value="">İl seçin</option>
+          {PROVINCES.map((p) => (
+            <option key={p.plaka} value={p.il}>
+              {p.il}
+            </option>
+          ))}
+        </select>
+        <button type="button" onClick={onMark} className="shrink-0 rounded-xl bg-brand px-3 py-2 text-sm font-bold text-onbrand">
+          Konumumu işaretle
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import { Flag, Footprints, Info, Loader2, Navigation } from 'lucide-react';
+import { ExternalLink, Flag, Footprints, Info, Loader2, Navigation, Star } from 'lucide-react';
 import { Toggle } from './FilterPanel';
 import type { PlaceView, RouteState } from '../types';
-import { formatDistance, WALK_LABEL_MAX_M } from '../lib/geo';
+import { externalMapsUrl, formatDistance, WALK_LABEL_MAX_M } from '../lib/geo';
 
 interface Props {
   place: PlaceView;
@@ -13,10 +13,12 @@ interface Props {
   onToggleRouteOnly: (v: boolean) => void;
   /** Rotayı Bitir → varış penceresi */
   onFinish: () => void;
+  /** Hedefe 100 m'den yakın: varış düğmesi öne çıkar */
+  near?: boolean;
 }
 
 /** Uygulama içi yol tarifi: mesafe, tahmini yürüme süresi, Rotayı Bitir */
-export default function RouteCard({ place, route, desktop, onRouteCount, routeOnly, onToggleRouteOnly, onFinish }: Props) {
+export default function RouteCard({ place, route, desktop, onRouteCount, routeOnly, onToggleRouteOnly, onFinish, near }: Props) {
   const minutes = Math.max(1, Math.round(route.duration / 60));
   return (
     <div
@@ -61,14 +63,34 @@ export default function RouteCard({ place, route, desktop, onRouteCount, routeOn
           <input type="checkbox" className="sr-only" checked={routeOnly} onChange={(e) => onToggleRouteOnly(e.target.checked)} />
         </label>
       )}
-      <div className="px-4 pb-4">
-        <button
-          type="button"
-          onClick={onFinish}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-night py-3 text-sm font-bold text-white transition hover:opacity-90"
-        >
-          <Flag size={16} /> Rotayı Bitir
-        </button>
+      <div className="space-y-2 px-4 pb-4">
+        {near && (
+          <button
+            type="button"
+            onClick={onFinish}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand py-3 text-base font-extrabold text-onbrand transition hover:bg-brand-dark"
+          >
+            <Star size={17} fill="currentColor" aria-hidden="true" /> Vardınız mı? Nasıldı?
+          </button>
+        )}
+        <div className="flex gap-2">
+          <a
+            href={externalMapsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-2.5 text-sm font-bold text-ink-soft ring-1 ring-line hover:text-ink"
+          >
+            <ExternalLink size={15} aria-hidden="true" /> Haritalar'da aç
+          </a>
+          {/* Bitirmek ikincil eylem: yanlışlıkla basılıp rota kaybolmasın */}
+          <button
+            type="button"
+            onClick={onFinish}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-2.5 text-sm font-bold text-ink-soft ring-1 ring-line hover:text-ink"
+          >
+            <Flag size={15} aria-hidden="true" /> Rotayı bitir
+          </button>
+        </div>
       </div>
       {route.approximate && !route.loading && (
         <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-xs text-ink-muted">

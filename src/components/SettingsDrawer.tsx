@@ -42,12 +42,12 @@ export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount,
         <div className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-5 pb-8">
           <section className="grid grid-cols-2 gap-2">
             <div className="rounded-2xl bg-brand-soft p-3">
-              <div className="text-2xl font-extrabold">{placeCount}</div>
+              <div className="text-2xl font-extrabold">{placeCount.toLocaleString('tr-TR')}</div>
               <div className="text-xs font-semibold text-ink-soft">Kayıtlı tuvalet</div>
             </div>
             <div className="rounded-2xl bg-card p-3">
               <div className="flex items-center gap-1 text-2xl font-extrabold">
-                {myVoteCount} <Star size={16} className="text-brand-dark" fill="currentColor" />
+                {myVoteCount.toLocaleString('tr-TR')} <Star size={16} className="text-brand-dark" fill="currentColor" />
               </div>
               <div className="text-xs font-semibold text-ink-soft">Oy verdiğiniz mekan</div>
             </div>

@@ -24,6 +24,9 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
   const minutes = Math.max(1, Math.round(route.duration / 60));
   return (
     <div
+      role="region"
+      aria-label={`Acil: ${place.name}`}
+      aria-live="polite"
       className={`absolute z-40 animate-slide-down overflow-hidden rounded-[28px] bg-surface shadow-float ring-1 ring-line ${
         desktop ? 'left-[432px] top-4 w-[420px]' : 'inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))]'
       }`}

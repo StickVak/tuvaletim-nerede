@@ -121,3 +121,24 @@ export const CHIP_LABELS: Record<FilterChip, string> = {
 export function matchesCategory(place: { category: ToiletCategory }, category?: string) {
   return !category || !isCategory(category) || place.category === category;
 }
+
+/** Türkçe katlama: küçük harf (tr), aksanlar ve ı → i ("Çarşı" → "carsi") */
+export function normalizeSearch(s: string): string {
+  return s.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+}
+
+/** Her mekan tuvalet olduğundan bu kelimeler aramayı daraltmaz ("tuvalet kordon" = "kordon") */
+const GENERIC_WORDS = new Set(['tuvalet', 'tuvaleti', 'tuvaletler', 'wc', 'lavabo', 'umumi', 'yakin', 'yakinda', 'en']);
+
+/** Aramayı kelimelere böler (katlanmış); boşsa hiçbir şey aranmaz */
+export function searchTerms(query: string): string[] {
+  const words = normalizeSearch(query).split(/[\s,.;:/-]+/).filter(Boolean);
+  const meaningful = words.filter((w) => !GENERIC_WORDS.has(w));
+  // Yalnızca genel kelime yazıldıysa ("tuvalet") onu yine ara
+  return meaningful.length ? meaningful : words;
+}
+
+/** Tüm kelimeler (VE) mekanın arama metninde geçiyor mu */
+export function matchesSearch(key: string | undefined, terms: string[]): boolean {
+  return !terms.length || (key !== undefined && terms.every((t) => key.includes(t)));
+}

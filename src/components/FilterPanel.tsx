@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, Check } from 'lucide-react';
+import { ArrowDownWideNarrow, Check, ChevronDown, Heart } from 'lucide-react';
 import type { FilterChip, Filters, SortMode } from '../types';
 import { CHIP_LABELS, SORT_LABELS } from '../lib/filters';
 import LocationSelect from './LocationSelect';
@@ -12,9 +12,30 @@ export function Toggle({ on, tone = 'green' }: { on: boolean; tone?: 'green' | '
   );
 }
 
+const NEED_CHIPS: FilterChip[] = ['free', 'accessible', 'baby', 'open'];
+const MORE_CHIPS: FilterChip[] = ['public', 'alafranga', 'alaturka'];
+
+function Chip({ chip, on, onToggle }: { chip: FilterChip; on: boolean; onToggle: (c: FilterChip) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onToggle(chip)}
+      className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+        on ? 'bg-brand text-onbrand' : 'bg-card text-ink-soft ring-1 ring-line hover:text-ink'
+      }`}
+    >
+      {on && <Check size={12} strokeWidth={3} />}
+      {CHIP_LABELS[chip]}
+    </button>
+  );
+}
+
 export default function FilterPanel({ filters, onChange, compact }: { filters: Filters; onChange: (f: Filters) => void; compact?: boolean }) {
   const toggle = (c: FilterChip) =>
     onChange({ ...filters, chips: filters.chips.includes(c) ? filters.chips.filter((x) => x !== c) : [...filters.chips, c] });
+  // "Daha fazla" bölümünde seçili bir şey varsa açık başlar
+  const moreActive = Boolean(filters.category || filters.province) || MORE_CHIPS.some((c) => filters.chips.includes(c));
   return (
     <div>
       <label className="flex items-center gap-2 rounded-2xl bg-card px-3 py-2 text-sm font-semibold text-ink">
@@ -33,7 +54,17 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
           ))}
         </select>
       </label>
-      <label className="mt-2 flex items-center gap-2 rounded-2xl bg-card px-3 py-2 text-sm font-semibold text-ink">
+      {/* İhtiyaç: en sık kullanılan filtreler önde */}
+      <div className={`mt-2 flex flex-wrap gap-1.5 ${compact ? '' : 'px-0.5'}`} role="group" aria-label="İhtiyaç">
+        {NEED_CHIPS.map((c) => (
+          <Chip key={c} chip={c} on={filters.chips.includes(c)} onToggle={toggle} />
+        ))}
+      </div>
+      <details className="group mt-2" open={moreActive || undefined}>
+        <summary className="flex cursor-pointer list-none items-center gap-1 px-1 py-1 text-xs font-bold text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
+          <ChevronDown size={14} className="transition group-open:rotate-180" aria-hidden="true" /> Daha fazla: tür, bölge, tuvalet tipi
+        </summary>
+      <label className="mt-1 flex items-center gap-2 rounded-2xl bg-card px-3 py-2 text-sm font-semibold text-ink">
         <span className="sr-only">Mekan türü</span>
         <select
           value={filters.category ?? ''}
@@ -76,25 +107,29 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
           className="w-full cursor-pointer rounded-2xl bg-card px-3 py-2 text-sm font-bold text-ink outline-none disabled:cursor-not-allowed disabled:text-ink-muted"
         />
       </div>
-      <div className={`mt-2 flex flex-wrap gap-1.5 ${compact ? '' : 'px-0.5'}`} role="group" aria-label="Filtreler">
-        {(Object.keys(CHIP_LABELS) as FilterChip[]).map((c) => {
-          const on = filters.chips.includes(c);
-          return (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(c)}
-              className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                on ? 'bg-brand text-onbrand' : 'bg-card text-ink-soft ring-1 ring-line hover:text-ink'
-              }`}
-            >
-              {on && <Check size={12} strokeWidth={3} />}
-              {CHIP_LABELS[c]}
-            </button>
-          );
-        })}
-      </div>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Tuvalet tipi ve giriş">
+          {MORE_CHIPS.map((c) => (
+            <Chip key={c} chip={c} on={filters.chips.includes(c)} onToggle={toggle} />
+          ))}
+        </div>
+      </details>
+      {/* Favoriler bir filtre değil, ayrı bir görünüm */}
+      <button
+        type="button"
+        aria-pressed={filters.chips.includes('favorites')}
+        onClick={() => toggle('favorites')}
+        className={`mt-2 flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-sm font-bold transition ${
+          filters.chips.includes('favorites') ? 'bg-ink text-surface' : 'bg-card text-ink hover:bg-line/60'
+        }`}
+      >
+        <Heart size={15} className="text-red-500" fill={filters.chips.includes('favorites') ? 'currentColor' : 'none'} aria-hidden="true" />
+        Yalnızca favorilerim
+      </button>
+      {filters.chips.includes('accessible') && (
+        <p className="mt-2 px-1 text-xs font-medium text-ink-soft" role="note">
+          Engelli erişimi bilgisi henüz az yerde var. Bildiğiniz bir yeri eklerken ya da puanlarken işaretleyin.
+        </p>
+      )}
       {filters.chips.includes('open') && (
         <p className="mt-2 px-1 text-xs font-medium text-ink-soft" role="note">
           Çalışma saati yalnızca az sayıda yerde biliniyor; bu filtre saati bilinmeyen yerleri gizler.

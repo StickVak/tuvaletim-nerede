@@ -10,6 +10,7 @@
  * - Mapillary görselleri (*.fbcdn.net; Commons fotoğrafı olmayan mekanların sokak fotoğrafları)
  * - Google AdSense yalnızca açıksa (server/adsense.js → ADS_ENABLED; şu an kapalı)
  * - Yaya rota servisleri (routing.openstreetmap.de, router.project-osrm.org)
+ * - Cloudflare Web Analytics (Cloudflare'in eklediği beacon betiği ve ölçüm gönderimi)
  * Google ile giriş tam sayfa yönlendirmeyle yapılır (açılır pencere/iframe yok), CSP'de ayrıca izin gerekmez.
  * index.html'deki satır içi tema betiği hash'iyle izinlidir (unsafe-inline yok).
  */
@@ -20,6 +21,9 @@ import { MAPILLARY_IMAGE_HOSTS } from './mapillary.js';
 
 // Harita karoları: OpenStreetMap (birincil) ve Esri (yalnızca OSM'ye ulaşılamazsa) — src/lib/tiles.ts
 const TILE_HOSTS = ['https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org', 'https://server.arcgisonline.com'];
+// Cloudflare Web Analytics: betik static.cloudflareinsights.com, ölçümler cloudflareinsights.com'a gönderilir
+const ANALYTICS_SCRIPT_HOSTS = ['https://static.cloudflareinsights.com'];
+const ANALYTICS_CONNECT_HOSTS = ['https://cloudflareinsights.com'];
 const ROUTE_HOSTS = ['https://routing.openstreetmap.de', 'https://router.project-osrm.org'];
 // Wikimedia Commons: OSM'den gelen cami/AVM fotoğrafları (/api/places/:id/photo oraya yönlendirir)
 // Mapillary (Meta): Commons fotoğrafı olmayan mekanların sokak fotoğrafları (/api/places/:id/photo oraya yönlendirir)
@@ -38,12 +42,12 @@ export function inlineScriptHashes(html) {
 export function appCsp({ scriptHashes = [], upgrade = false } = {}) {
   return [
     "default-src 'self'",
-    `script-src 'self' ${[...scriptHashes, ...ADSENSE_HOSTS].join(' ')}`,
+    `script-src 'self' ${[...scriptHashes, ...ANALYTICS_SCRIPT_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
     // React/Leaflet style özniteliklerini kullanır; stil enjeksiyonu betik çalıştıramaz
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src 'self' data: blob: ${[...TILE_HOSTS, ...IMAGE_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
-    `connect-src 'self' ${[...TILE_HOSTS, ...ROUTE_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
+    `connect-src 'self' ${[...TILE_HOSTS, ...ROUTE_HOSTS, ...ANALYTICS_CONNECT_HOSTS, ...ADSENSE_HOSTS].join(' ')}`,
     ADSENSE_HOSTS.length ? `frame-src ${ADSENSE_HOSTS.join(' ')}` : "frame-src 'none'",
     "worker-src 'self'",
     "manifest-src 'self'",
