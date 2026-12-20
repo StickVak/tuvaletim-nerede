@@ -700,7 +700,8 @@ export default function App() {
         />
       )}
 
-      {markingLocation && !picking && !addOpen && !route && (
+      {/* Liste tam açıkken (mobil) uyarı aramayı kapatmasın: aynı bilgi listenin üstünde de var */}
+      {markingLocation && !picking && !addOpen && !route && (desktop || sheetSnap !== 'full') && (
         <LocationBanner
           desktop={desktop}
           title={
