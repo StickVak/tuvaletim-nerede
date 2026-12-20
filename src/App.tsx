@@ -25,6 +25,8 @@ import EmergencyCard from './components/EmergencyCard';
 import RouteCard from './components/RouteCard';
 import ArrivalModal from './components/ArrivalModal';
 import AddIntro from './components/AddIntro';
+import PlayBadge from './components/PlayBadge';
+import { showPlayBadge } from './lib/play';
 import SettingsDrawer from './components/SettingsDrawer';
 import AddToiletModal from './components/AddToiletModal';
 import Sidebar from './components/Sidebar';
@@ -403,6 +405,7 @@ export default function App() {
   };
 
   const [addIntro, setAddIntro] = useState(false);
+  const playSoon = () => toast(t('Android uygulaması çok yakında Google Play\'de. Şimdilik buradan kullanmaya devam et!'), 'info');
   // Ayar: Acil engelli erişimli tuvaleti tercih etsin
   const [preferAccessible, setPreferAccessible] = usePersistentState('tn.acil.erisilebilir', false);
   const openAdd = () => {
@@ -511,6 +514,11 @@ export default function App() {
       />
 
       {/* ---------------- MASAÜSTÜ ---------------- */}
+      {desktop && !picking && showPlayBadge() && (
+        <div className="absolute right-4 top-4 z-20">
+          <PlayBadge variant="full" onSoon={playSoon} />
+        </div>
+      )}
       {desktop && !picking && (
         <Sidebar
           notice={noLocationHint}
@@ -545,6 +553,7 @@ export default function App() {
           >
             <SettingsIcon size={21} />
           </button>
+          {showPlayBadge() && <PlayBadge variant="compact" onSoon={playSoon} />}
           <div className="ml-auto">
             <AccountButton variant="bar" onOpenProfile={() => setProfileOpen(true)} />
           </div>

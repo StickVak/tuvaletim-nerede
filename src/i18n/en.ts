@@ -544,6 +544,12 @@ const en: Record<string, string> = {
   "Çok fazla şifre sıfırlama isteği.": "Too many password reset requests.",
   "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.": "The server couldn't be reached. Check your connection.",
   "Beklenmeyen bir hata oluştu.": "Something went wrong.",
+  // Google Play rozeti
+  "Google Play'den indir": "Get it on Google Play",
+  "Android uygulaması Google Play'de yakında": "Android app coming soon to Google Play",
+  "İNDİRİN": "GET IT ON",
+  "ÇOK YAKINDA": "COMING SOON",
+  "Android uygulaması çok yakında Google Play'de. Şimdilik buradan kullanmaya devam et!": "The Android app is coming soon to Google Play. Keep using it here for now!",
 };
 
 export default en;
