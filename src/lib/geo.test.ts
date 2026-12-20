@@ -48,3 +48,16 @@ test('yürüme süresi yalnızca 2 km içinde gösterilir', () => {
   assert.equal(formatDistanceWalk(350), '350 m · 4 dk yürüme');
   assert.equal(formatDistanceWalk(26400), '26,4 km');
 });
+
+test('acil gerekçesi: daha yakın ücretli atlandıysa söyler', async () => {
+  const { emergencyReason } = await import('./geo.ts');
+  const mk = (id: string, distance: number, isPaid: boolean) =>
+    ({ id, distance, status: { closed: false }, stats: { isPaid, fee: isPaid ? 'paid' : 'free', voteCount: 0, rating: 0 } }) as unknown as PlaceView;
+  const paid = mk('p', 110, true);
+  const free = mk('f', 300, false);
+  const r = emergencyReason([paid, free], free);
+  assert.equal(r.text, "En yakın ücretsiz tuvalet · 110 m uzaktaki ücretli yer atlandı");
+  assert.equal(r.skipped?.id, 'p');
+  assert.equal(emergencyReason([free], free).skipped, null);
+  assert.match(emergencyReason([paid], paid).text, /ücretsiz tuvalet yok/);
+});

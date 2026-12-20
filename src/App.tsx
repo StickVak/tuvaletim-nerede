@@ -5,7 +5,7 @@ import type { Filters, LatLng, Place, PlaceDraft, PlaceView, ReportType, RouteSt
 import { api } from './api';
 import { usePlaces } from './hooks/usePlaces';
 import { useAuth } from './hooks/useAuth';
-import { distanceMeters, pickEmergency, toView } from './lib/geo';
+import { distanceMeters, emergencyReason, pickEmergency, toView } from './lib/geo';
 import { TURKEY_BOUNDS, TURKEY_CENTER, TURKEY_ZOOM, findProvince, matchesLocation } from './lib/turkey';
 import { applyFilters, matchesCategory, SORT_LABELS, sortPlaces } from './lib/filters';
 import { CATEGORIES } from './lib/categories';
@@ -202,7 +202,7 @@ export default function App() {
   // ---------- Görünüm modeli ----------
   const views: PlaceView[] = useMemo(() => (places ?? []).map((p) => toView(p, user)), [places, user]);
 
-  // Aktif rotaya 150 m yakın diğer tuvaletler ("Rota Üzerinde 📍")
+  // Aktif rotaya 150 m yakın diğer tuvaletler ("Yolunuzun üstünde")
   const [routeOnly, setRouteOnly] = useState(false);
   const onRouteIds = useMemo(
     () => (route && !route.loading ? placesOnRoute(views, route.points, route.placeId) : new Set<string>()),
@@ -638,6 +638,11 @@ export default function App() {
           desktop={desktop}
           onClose={closeRoute}
           onGo={() => setRoute((r) => (r ? { ...r, mode: 'navigate' } : r))}
+          reason={emergencyReason(views, routePlace)}
+          onShowSkipped={() => {
+            const skipped = emergencyReason(views, routePlace).skipped;
+            if (skipped) void startRoute(skipped, 'emergency');
+          }}
           onDetails={() => {
             const id = routePlace.id;
             closeRoute();

@@ -21,7 +21,7 @@ export function toiletIcon(category: ToiletCategory, fee: FeeType, state: PinSta
       : closed
         ? '<span class="tn-pin-free tn-pin-closed">Kapalı</span>'
         : onRoute
-          ? '<span class="tn-pin-free tn-pin-route">Rota 📍</span>'
+          ? '<span class="tn-pin-free tn-pin-route">Yolda</span>'
         : fee === 'free'
           ? '<span class="tn-pin-free">Ücretsiz</span>'
           : '';

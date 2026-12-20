@@ -22,19 +22,30 @@ export function PriceBadge({ stats, size = 'sm' }: { stats: Pick<PlaceStats, 'is
   );
 }
 
+/** Renkli özellik rozetleri: engelli erişimi, bebek bakımı */
 export function FeatureIcons({ place }: { place: Pick<Place, 'accessible' | 'babyChanging'> }) {
   if (!place.accessible && !place.babyChanging) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-ink-muted">
-      {place.accessible && <Accessibility size={13} aria-label="Engelli erişimi" />}
-      {place.babyChanging && <Baby size={13} aria-label="Bebek bakım ünitesi" />}
+    <span className="inline-flex items-center gap-1">
+      {place.accessible && (
+        <span className="inline-flex items-center rounded-full bg-blue-100 px-1.5 py-0.5 text-blue-800" title="Engelli erişimi">
+          <Accessibility size={13} aria-hidden="true" />
+          <span className="sr-only">Engelli erişimi</span>
+        </span>
+      )}
+      {place.babyChanging && (
+        <span className="inline-flex items-center rounded-full bg-pink-100 px-1.5 py-0.5 text-pink-800" title="Bebek bakım ünitesi">
+          <Baby size={13} aria-hidden="true" />
+          <span className="sr-only">Bebek bakım ünitesi</span>
+        </span>
+      )}
     </span>
   );
 }
 
-/** `4,3 (12 oy)` ya da `Henüz puanlanmadı` */
+/** `4,3 (12 oy)`; oy yoksa hiçbir şey (boş "0 oy" satırı gösterilmez) */
 export function RatingText({ stats }: { stats: PlaceStats }) {
-  if (!stats.voteCount) return <span className="text-xs font-medium text-ink-muted">Henüz puanlanmadı · 0 oy</span>;
+  if (!stats.voteCount) return null;
   return (
     <span className="text-xs font-bold text-ink">
       {stats.rating.toFixed(1).replace('.', ',')} <span className="font-medium text-ink-muted">({stats.voteCount} oy)</span>

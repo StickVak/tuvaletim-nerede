@@ -1,8 +1,8 @@
 import { useRef } from 'react';
-import { AlertTriangle, Heart, Navigation } from 'lucide-react';
+import { AlertTriangle, Heart, Navigation, Route } from 'lucide-react';
 import type { PlaceView } from '../types';
 import { CATEGORIES, placePhoto } from '../lib/categories';
-import { formatDistanceWalk } from '../lib/geo';
+import { formatDistance, formatWalk } from '../lib/geo';
 import StarRating from './StarRating';
 import { FeatureIcons, PriceBadge, RatingText } from './Badges';
 
@@ -22,7 +22,9 @@ export type SelectFromList = (id: string, photo?: HTMLElement | null) => void;
 
 export default function ToiletListItem({ place, active, onRouteBadge, onSelect, onRoute, onToggleFavorite }: Props) {
   const cat = CATEGORIES[place.category];
-  const photo = useRef<HTMLImageElement>(null);
+  const photo = useRef<HTMLDivElement>(null);
+  const CatIcon = cat.icon;
+  const walk = place.distance !== null ? formatWalk(place.distance) : null;
   return (
     <li>
       <div
@@ -35,7 +37,16 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
         }`}
       >
         <div className="relative shrink-0">
-          <img ref={photo} src={placePhoto(place, 'thumb')} alt="" loading="lazy" className="h-[76px] w-[76px] rounded-2xl bg-line object-cover" />
+          <div ref={photo} className="h-[76px] w-[76px] overflow-hidden rounded-2xl bg-line">
+            {place.hasPhoto ? (
+              <img src={placePhoto(place, 'thumb')} alt="" loading="lazy" className="h-full w-full object-cover" />
+            ) : (
+              // Fotoğraf yoksa yer tutucu görsel yerine tür simgesi
+              <span className="flex h-full w-full items-center justify-center" style={{ background: `linear-gradient(135deg, ${cat.from}, ${cat.to})` }}>
+                <CatIcon size={30} strokeWidth={2.2} className="text-black/70" aria-hidden="true" />
+              </span>
+            )}
+          </div>
           <button
             type="button"
             aria-label={place.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
@@ -44,37 +55,44 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
               e.stopPropagation();
               onToggleFavorite(place);
             }}
-            className="absolute -left-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface shadow-float"
+            className="absolute -left-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface shadow-float before:absolute before:-inset-2 before:content-['']"
           >
             <Heart size={14} className={place.isFavorite ? 'text-red-500' : 'text-ink-muted'} fill={place.isFavorite ? 'currentColor' : 'none'} />
           </button>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-start gap-2">
+            <h3 className="min-w-0 flex-1 truncate text-[15px] font-bold leading-tight text-ink">{place.name}</h3>
+            {place.distance !== null && <span className="shrink-0 text-base font-extrabold leading-tight text-ink">{formatDistance(place.distance)}</span>}
+          </div>
+          <div className="mt-1 flex items-center gap-1.5">
             <PriceBadge stats={place.stats} />
-            <span className="truncate text-xs font-semibold text-ink-muted">
-              {cat.label}
-              {place.district || place.province ? ` · ${[place.district, place.province].filter(Boolean).join(', ')}` : ''}
-            </span>
             <FeatureIcons place={place} />
           </div>
-          <h3 className="mt-1 truncate text-[15px] font-bold leading-tight text-ink">{place.name}</h3>
+          <p className="mt-1 truncate text-xs font-semibold text-ink-muted">
+            {cat.label}
+            {place.district || place.province ? ` · ${[place.district, place.province].filter(Boolean).join(', ')}` : ''}
+          </p>
           {onRouteBadge && (
-            <p className="mt-1 inline-flex items-center rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">Rota Üzerinde 📍</p>
+            <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">
+              <Route size={12} aria-hidden="true" /> Yolunuzun üstünde
+            </p>
           )}
           {place.status.closed && (
             <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-orange-600 px-2 py-0.5 text-xs font-bold text-white">
               <AlertTriangle size={11} /> Geçici Olarak Kapalı Bildirildi
             </p>
           )}
-          <div className="mt-1 flex items-center gap-1.5">
-            {place.stats.voteCount > 0 && <StarRating value={place.stats.rating} size={12} />}
-            <RatingText stats={place.stats} />
-          </div>
-          {place.distance !== null && (
-            <p className="mt-0.5 truncate text-xs font-medium text-ink-muted">
-              {formatDistanceWalk(place.distance)}
-            </p>
+          {(place.stats.voteCount > 0 || walk) && (
+            <div className="mt-1 flex items-center gap-1.5">
+              {place.stats.voteCount > 0 && (
+                <>
+                  <StarRating value={place.stats.rating} size={12} />
+                  <RatingText stats={place.stats} />
+                </>
+              )}
+              {walk && <span className="truncate text-xs font-medium text-ink-muted">{place.stats.voteCount > 0 ? '· ' : ''}{walk}</span>}
+            </div>
           )}
         </div>
         <button

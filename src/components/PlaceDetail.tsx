@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Accessibility, AlertTriangle, Baby, CheckCircle2, Clock, Heart, KeyRound, LogIn, MapPin, MessageSquareText, Navigation, PackageX, Send, Sofa, Sparkles, Toilet, Users, Wallet, Wrench, X } from 'lucide-react';
+import { Accessibility, AlertTriangle, Baby, CheckCircle2, ChevronDown, Clock, ExternalLink, Heart, KeyRound, LogIn, MapPin, MessageSquareText, Navigation, PackageX, Send, Sofa, Sparkles, Toilet, Users, Wallet, Wrench, X } from 'lucide-react';
 import type { Fee, PhotoCredit, Place, PlaceView, ReportType, ToiletType, Vote } from '../types';
 import { relTime } from '../lib/time';
 import Avatar from './Avatar';
 import { api } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import { CATEGORIES, placePhoto, voteFeeLabel } from '../lib/categories';
-import { formatDistanceWalk, formatScore } from '../lib/geo';
+import { externalMapsUrl, formatDistanceWalk, formatScore } from '../lib/geo';
 import StarRating from './StarRating';
 import { PriceBadge } from './Badges';
 import FeeVoteInput, { parsePrice } from './FeeVoteInput';
@@ -37,6 +37,24 @@ const REPORTS: { type: ReportType; label: string; icon: typeof Wrench }[] = [
   { type: 'open', label: 'Şu An Açık / Sorun Yok', icon: CheckCircle2 },
 ];
 
+/** Bilgi satırı: başlık solda, değer sağda; bilinmeyen değer için "Biliyor musun? Ekle" (puanlama formuna götürür) */
+function InfoRow({ icon: Icon, label, children, onAdd }: { icon: typeof Sparkles; label: string; children?: React.ReactNode; onAdd?: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <span className="flex items-center gap-2 text-sm font-semibold text-ink-soft"><Icon size={16} aria-hidden="true" /> {label}</span>
+      {children ? (
+        <span className="text-right text-sm font-bold text-ink">{children}</span>
+      ) : onAdd ? (
+        <button type="button" onClick={onAdd} className="text-right text-sm font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300">
+          Biliyor musun? Ekle
+        </button>
+      ) : (
+        <span className="text-right text-sm font-medium text-ink-muted">Bilgi yok</span>
+      )}
+    </div>
+  );
+}
+
 function ScoreBar({ label, icon: Icon, value }: { label: string; icon: typeof Sparkles; value: number }) {
   return (
     <div>
@@ -54,6 +72,7 @@ function ScoreBar({ label, icon: Icon, value }: { label: string; icon: typeof Sp
 export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute, onToggleFavorite, onReport, onOpenUser, onToast, onCelebrate }: Props) {
   const dialogRef = useDialogFocus<HTMLDivElement>({ trap: !desktop });
   const auth = useAuth();
+  const goToVote = () => document.getElementById('puan-ver')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const cat = CATEGORIES[place.category];
   const CatIcon = cat.icon;
   const mine = place.myVote;
@@ -176,40 +195,18 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               )}
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="rounded-2xl bg-card p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><Wallet size={14} /> Ücret</div>
-                <div className="mt-1.5"><PriceBadge stats={stats} size="md" /></div>
-              </div>
-              <div className="rounded-2xl bg-card p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><Clock size={14} /> Saatler</div>
-                <div className="mt-1.5 text-sm font-bold text-ink">{place.hours ?? 'Bilinmiyor'}</div>
-              </div>
+            <div className="mt-3 divide-y divide-line overflow-hidden rounded-3xl bg-card">
+              <InfoRow icon={Accessibility} label="Engelli erişimi">{place.accessible ? 'Var' : undefined}</InfoRow>
+              <InfoRow icon={KeyRound} label="Giriş" onAdd={auth.user ? goToVote : undefined}>
+                {place.publicAccess == null ? undefined : place.publicAccess ? 'Şifresiz' : 'Şifreli (müşteriye)'}
+              </InfoRow>
+              <InfoRow icon={Wallet} label="Ücret"><PriceBadge stats={stats} size="md" /></InfoRow>
+              <InfoRow icon={Clock} label="Saatler">{place.hours ?? undefined}</InfoRow>
+              <InfoRow icon={Toilet} label="Tuvalet tipi" onAdd={auth.user ? goToVote : undefined}>
+                {place.toiletType ? TOILET_TYPE_LABEL[place.toiletType] : undefined}
+              </InfoRow>
+              {place.babyChanging && <InfoRow icon={Baby} label="Bebek bakım ünitesi">Var</InfoRow>}
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <div className="rounded-2xl bg-card p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><Toilet size={14} /> Tuvalet tipi</div>
-                <div className="mt-1.5 text-sm font-bold text-ink">{place.toiletType ? TOILET_TYPE_LABEL[place.toiletType] : 'Bilinmiyor'}</div>
-              </div>
-              <div className="rounded-2xl bg-card p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><KeyRound size={14} /> Erişim</div>
-                <div className="mt-1.5 text-sm font-bold text-ink">{place.publicAccess == null ? 'Bilinmiyor' : place.publicAccess ? 'Şifresiz / herkese açık' : 'Müşteriye şifreli'}</div>
-              </div>
-            </div>
-            {(place.accessible || place.babyChanging) && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {place.accessible && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-300">
-                    <Accessibility size={14} /> Engelli erişimi
-                  </span>
-                )}
-                {place.babyChanging && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-500/10 px-3 py-1.5 text-xs font-semibold text-pink-600 dark:text-pink-300">
-                    <Baby size={14} /> Bebek bakım ünitesi
-                  </span>
-                )}
-              </div>
-            )}
 
             <button
               type="button"
@@ -219,24 +216,44 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               <Navigation size={18} className="text-brand" fill="currentColor" />
               Yol Tarifi{place.distance !== null && ` · ${formatDistanceWalk(place.distance)}`}
             </button>
+            <a
+              href={externalMapsUrl(place)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-sm font-bold text-ink-soft ring-1 ring-line transition hover:text-ink"
+            >
+              <ExternalLink size={15} aria-hidden="true" /> Haritalar'da aç
+            </a>
 
-            <section className="mt-5" aria-label="Durum bildir">
-              <h3 className="text-sm font-extrabold text-ink">Şu an durum nasıl?</h3>
-              <div className="mt-2 grid grid-cols-1 gap-1.5">
-                {REPORTS.map((r) => (
-                  <button
-                    key={r.type}
-                    type="button"
-                    onClick={() => onReport(place.id, r.type)}
-                    className="flex items-center gap-2 rounded-2xl bg-card px-3.5 py-2.5 text-left text-sm font-semibold text-ink ring-1 ring-line transition hover:ring-orange-500"
-                  >
-                    <r.icon size={16} className={r.type === 'open' ? 'text-green-600' : 'text-orange-600'} /> {r.label}
-                  </button>
-                ))}
-              </div>
+            <section className="mt-5" aria-label="Şu anki durum">
+              <h3 className="text-sm font-extrabold text-ink">Şu anki durum</h3>
+              <p className="mt-1 text-sm text-ink-soft">
+                {place.status.closed || place.status.noSupplies > 0 || place.status.crowded > 0
+                  ? 'Son 3 saatteki bildirimler yukarıda.'
+                  : 'Son 3 saatte sorun bildirilmedi.'}
+              </p>
+              {/* Bildirim düğmeleri ikincil: yanlışlıkla basılmasın diye kapalı başlar */}
+              <details className="group mt-2 rounded-2xl ring-1 ring-line">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-bold text-ink [&::-webkit-details-marker]:hidden">
+                  Bir sorun mu var? Durum bildir
+                  <ChevronDown size={16} className="transition group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="grid grid-cols-1 gap-1.5 px-2 pb-2">
+                  {REPORTS.map((r) => (
+                    <button
+                      key={r.type}
+                      type="button"
+                      onClick={() => onReport(place.id, r.type)}
+                      className="flex items-center gap-2 rounded-2xl bg-card px-3.5 py-2.5 text-left text-sm font-semibold text-ink ring-1 ring-line transition hover:ring-orange-500"
+                    >
+                      <r.icon size={16} className={r.type === 'open' ? 'text-green-600' : 'text-orange-600'} /> {r.label}
+                    </button>
+                  ))}
+                </div>
+              </details>
             </section>
 
-            <section className="mt-6 rounded-3xl border-2 border-brand bg-brand/10 p-4" aria-label="Puan ver">
+            <section id="puan-ver" className="mt-6 scroll-mt-4 rounded-3xl border-2 border-brand bg-brand/10 p-4" aria-label="Puan ver">
               <h3 className="text-base font-extrabold text-ink">{mine ? 'Oyunuz' : 'Bu tuvaleti puanla'}</h3>
               {!auth.user ? (
                 <button type="button" onClick={() => auth.openAuth('login')} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand py-3 text-sm font-extrabold text-onbrand">

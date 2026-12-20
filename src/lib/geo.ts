@@ -56,3 +56,34 @@ export function pickEmergency(places: PlaceView[], radiusM = 2000): PlaceView | 
   const score = (p: PlaceView) => 0.7 * (1 - p.distance! / maxD) + 0.3 * (p.stats.voteCount ? (p.stats.rating - 1) / 4 : 0.5);
   return free.reduce((best, p) => (score(p) > score(best) ? p : best));
 }
+
+/** Dış harita uygulamasında yürüyüş yol tarifi (Android'de Google Haritalar uygulaması açılır) */
+export function externalMapsUrl(p: LatLng): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lng.toFixed(6)}&travelmode=walking`;
+}
+
+export interface EmergencyReason {
+  /** Kartta gösterilen gerekçe, ör. "En yakın ücretsiz · 110 m'deki ücretli atlandı" */
+  text: string;
+  /** Seçilenden daha yakın ama ücretsiz olmadığı için atlanan yer */
+  skipped: PlaceView | null;
+}
+
+/** ACİL seçiminin gerekçesi (pickEmergency ile aynı kurallar: kapalı bildirilenler sayılmaz) */
+export function emergencyReason(places: PlaceView[], target: PlaceView, radiusM = 2000): EmergencyReason {
+  const known = places.filter((p) => p.distance !== null && !p.status.closed).sort((a, b) => a.distance! - b.distance!);
+  const nearest = known[0];
+  const td = target.distance ?? 0;
+  if (target.stats.isPaid) {
+    const freeNear = known.some((p) => !p.stats.isPaid && p.distance! <= radiusM);
+    const kind = target.stats.fee === 'customers' ? 'müşterilere açık' : 'ücretli';
+    return { text: freeNear ? `Daha yakın ama ${kind}` : `${formatDistance(radiusM)} içinde ücretsiz tuvalet yok · en yakın yer seçildi`, skipped: null };
+  }
+  const nearestFree = known.find((p) => !p.stats.isPaid);
+  const base = nearestFree && nearestFree.id !== target.id ? 'Yakın ve iyi puanlı ücretsiz tuvalet' : 'En yakın ücretsiz tuvalet';
+  if (nearest && nearest.id !== target.id && nearest.stats.isPaid && nearest.distance! < td) {
+    const kind = nearest.stats.fee === 'customers' ? 'müşterilere açık yer' : 'ücretli yer';
+    return { text: `${base} · ${formatDistance(nearest.distance!)} uzaktaki ${kind} atlandı`, skipped: nearest };
+  }
+  return { text: base, skipped: null };
+}

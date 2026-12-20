@@ -55,7 +55,7 @@ export default function RouteCard({ place, route, desktop, onRouteCount, routeOn
         <label className="mx-4 mb-3 flex cursor-pointer items-center gap-3 rounded-2xl bg-card px-3.5 py-2.5">
           <span className="flex-1 text-sm">
             <b className="block">Yol Üstündekileri Göster</b>
-            <span className="text-xs text-ink-muted" data-testid="on-route-count">Rota Üzerinde 📍 {onRouteCount} tuvalet daha</span>
+            <span className="text-xs text-ink-muted" data-testid="on-route-count">Yolunuzun üstünde {onRouteCount} tuvalet daha</span>
           </span>
           <Toggle on={routeOnly} tone="ink" />
           <input type="checkbox" className="sr-only" checked={routeOnly} onChange={(e) => onToggleRouteOnly(e.target.checked)} />

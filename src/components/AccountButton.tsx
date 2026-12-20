@@ -1,12 +1,29 @@
-import { LogOut } from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import Avatar from './Avatar';
 
-/** Girişsiz: Giriş Yap + Kayıt Ol · Girişli: kullanıcı adı + Çıkış Yap */
+/**
+ * Mobil üst çubuk (bar): tek yuvarlak profil düğmesi — girişsizse giriş penceresini (oradan kayıt), girişliyse profili açar;
+ * çıkış profil penceresinde. Masaüstü yan panel: Giriş Yap + Kayıt Ol · kullanıcı adı + Çıkış Yap.
+ */
 export default function AccountButton({ variant, onOpenProfile }: { variant: 'bar' | 'sidebar'; onOpenProfile: () => void }) {
   const { user, openAuth, logout } = useAuth();
   const bar = variant === 'bar';
   const pill = bar ? 'h-10 rounded-full px-3.5 text-xs shadow-float' : 'h-10 rounded-2xl px-4 text-sm';
+
+  if (bar) {
+    return (
+      <button
+        type="button"
+        onClick={() => (user ? onOpenProfile() : openAuth('login'))}
+        aria-label={user ? 'Profilim' : 'Giriş yap ya da kayıt ol'}
+        title={user ? 'Profilim' : 'Giriş yap ya da kayıt ol'}
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink shadow-float transition active:scale-95"
+      >
+        {user ? <Avatar name={user.displayName} url={user.avatarUrl} size={38} /> : <UserRound size={22} />}
+      </button>
+    );
+  }
 
   if (!user) {
     return (

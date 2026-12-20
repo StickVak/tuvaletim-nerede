@@ -1,6 +1,6 @@
-import { Footprints, Info, Navigation, Siren, X } from 'lucide-react';
+import { ExternalLink, Footprints, Info, Navigation, Siren, X } from 'lucide-react';
 import type { PlaceView, RouteState } from '../types';
-import { formatDistance, WALK_LABEL_MAX_M } from '../lib/geo';
+import { externalMapsUrl, formatDistance, WALK_LABEL_MAX_M, type EmergencyReason } from '../lib/geo';
 import { placePhoto } from '../lib/categories';
 import StarRating from './StarRating';
 import { PriceBadge, RatingText } from './Badges';
@@ -13,9 +13,13 @@ interface Props {
   onDetails: () => void;
   /** Uygulama içi rotayı başlatır (rota bilgi kartına geçer) */
   onGo: () => void;
+  /** Neden bu tuvalet seçildi */
+  reason: EmergencyReason | null;
+  /** Atlanan daha yakın (ücretli) yere geç */
+  onShowSkipped: () => void;
 }
 
-export default function EmergencyCard({ place, route, desktop, onClose, onDetails, onGo }: Props) {
+export default function EmergencyCard({ place, route, desktop, onClose, onDetails, onGo, reason, onShowSkipped }: Props) {
   const distance = route.distance;
   const minutes = Math.max(1, Math.round(route.duration / 60));
   return (
@@ -53,6 +57,17 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
         </div>
       </div>
 
+      {reason && (
+        <div className="-mt-1 px-4 pb-3" role="status">
+          <p className="text-sm font-semibold text-ink-soft">{reason.text}</p>
+          {reason.skipped && (
+            <button type="button" onClick={onShowSkipped} className="mt-1 text-sm font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300">
+              Daha yakın olanı göster
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex gap-2 px-4 pb-4">
         <button
           type="button"
@@ -65,6 +80,14 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
           Detay
         </button>
       </div>
+      <a
+        href={externalMapsUrl(place)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-center gap-1.5 border-t border-line px-4 py-2.5 text-sm font-bold text-ink-soft hover:text-ink"
+      >
+        <ExternalLink size={15} aria-hidden="true" /> Haritalar'da aç
+      </a>
 
       {route.approximate && !route.loading && (
         <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-xs text-ink-muted">
