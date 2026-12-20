@@ -5,6 +5,7 @@ import StarRating from '../../src/components/StarRating';
 import { CATEGORIES } from '../../src/lib/categories';
 import { ConfirmDialog, EmptyState, PageHeader, relTime } from './ui';
 import { REPORT_LABEL, type Act, type AdminUser, type AdminUserDetail } from './types';
+import { voteFeeLabel } from '../../src/lib/categories';
 
 /** Kullanıcı aktivitelerini ve raporlarını denetleme */
 export default function UsersPage({ users, act }: { users: AdminUser[]; act: Act }) {
@@ -106,7 +107,7 @@ function UserDetail({ id, act, onClose }: { id: number; act: Act; onClose: () =>
                         <StarRating value={(v.cleanliness + v.comfort) / 2} size={11} />
                       </div>
                       {v.comment && <p className="mt-0.5 text-sm text-ink-soft">{v.comment}</p>}
-                      <p className="mt-0.5 text-[11px] text-ink-muted">{v.isPaid ? `Ücretli${v.priceAmount ? ` ${v.priceAmount} ₺` : ''}` : 'Ücretsiz'} · {relTime(v.updatedAt)}</p>
+                      <p className="mt-0.5 text-[11px] text-ink-muted">{voteFeeLabel(v)} · {relTime(v.updatedAt)}</p>
                     </div>
                     <button type="button" aria-label="Oyu sil" title="Oyu sil" onClick={() => void run(() => api(`/admin/votes/${v.id}`, { method: 'DELETE' }), 'Oy silindi.')}
                       className="rounded-lg p-1.5 text-ink-muted hover:bg-red-500/10 hover:text-red-600"><Trash2 size={15} /></button>

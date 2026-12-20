@@ -1,5 +1,6 @@
 import { PASSWORD_LENGTH, PASSWORD_MAX, cleanText, intIdParam, optionalText, validPassword } from '../validate.js';
 import { asyncRouter } from '../async.js';
+import { feeName } from '../fee.js';
 import { hashPassword, publicUser, requireUser, verifyPassword } from '../auth.js';
 import { contributionsOf } from './places.js';
 import { PhotoError } from '../photos.js';
@@ -37,7 +38,8 @@ const reviewJson = (v) => ({
   placeName: v.place_name,
   cleanliness: v.cleanliness,
   comfort: v.comfort,
-  isPaid: !!v.is_paid,
+  isPaid: feeName(v.is_paid) === 'paid',
+  fee: feeName(v.is_paid),
   priceAmount: v.price_amount,
   comment: v.comment,
   updatedAt: v.updated_at,
@@ -68,7 +70,7 @@ export function profileRoutes(db, { avatars, photos = null, writeLimit, uploadLi
       contributionsOf(db, id),
     ]);
     const activity = [
-      ...votes.map((v) => at(v, 'vote', { cleanliness: v.cleanliness, comfort: v.comfort, isPaid: !!v.is_paid, priceAmount: v.price_amount, comment: v.comment })),
+      ...votes.map((v) => at(v, 'vote', { cleanliness: v.cleanliness, comfort: v.comfort, isPaid: feeName(v.is_paid) === 'paid', fee: feeName(v.is_paid), priceAmount: v.price_amount, comment: v.comment })),
       ...reports.map((s) => at(s, 'report', { reportType: s.report_type })),
       ...favorites.map((f) => at(f, 'favorite')),
       ...places.map((p) => at(p, 'place')),

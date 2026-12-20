@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Clock3, Loader2, MapPin, RotateCcw, Save, X } from 'lucide-react';
-import type { ToiletCategory, ToiletType } from '../../src/types';
+import type { Fee, ToiletCategory, ToiletType } from '../../src/types';
 import { CATEGORIES, CATEGORY_ORDER } from '../../src/lib/categories';
 import StarRating from '../../src/components/StarRating';
 import type { AdminPending } from './types';
@@ -15,7 +15,7 @@ export interface PendingChanges extends LocationValue {
   babyChanging: boolean;
   publicAccess: boolean | null;
   toiletType: ToiletType | null;
-  isPaid: boolean;
+  fee: Fee;
   priceAmount: number | null;
 }
 
@@ -23,7 +23,7 @@ const fromPending = (p: AdminPending): PendingChanges => ({
   name: p.name, category: p.category, province: p.province, district: p.district, address: p.address,
   lat: p.lat, lng: p.lng, hours: p.hours, accessible: p.accessible, babyChanging: p.babyChanging,
   publicAccess: p.publicAccess ?? null, toiletType: p.vote.toiletType ?? null,
-  isPaid: p.vote.isPaid, priceAmount: p.vote.isPaid ? p.vote.priceAmount : null,
+  fee: p.vote.fee ?? (p.vote.isPaid ? 'paid' : 'free'), priceAmount: p.vote.isPaid ? p.vote.priceAmount : null,
 });
 
 /** Kaydetmeden önce istemci tarafı kontrol (sunucu da aynılarını doğrular) — hata metni ya da null */
@@ -31,7 +31,7 @@ function validate(f: PendingChanges): string | null {
   if (f.name.trim().length < 3) return 'Mekan adı en az 3 karakter olmalı.';
   if (!f.province || !f.district) return 'İl ve ilçe seçin.';
   if (!Number.isFinite(f.lat) || !Number.isFinite(f.lng)) return 'Geçerli bir konum seçin.';
-  if (f.isPaid && f.priceAmount !== null && (f.priceAmount < 0 || f.priceAmount > 1000)) return 'Ücret 0-1000 ₺ arasında olmalı.';
+  if (f.fee === 'paid' && f.priceAmount !== null && (f.priceAmount < 0 || f.priceAmount > 1000)) return 'Ücret 0-1000 ₺ arasında olmalı.';
   return null;
 }
 
@@ -75,7 +75,7 @@ export default function PendingCard({
     }
     setError('');
     syncAfterSave.current = true;
-    const ok = await onSave({ ...form, name: form.name.trim(), priceAmount: form.isPaid ? form.priceAmount : null });
+    const ok = await onSave({ ...form, name: form.name.trim(), priceAmount: form.fee === 'paid' ? form.priceAmount : null });
     if (!ok) syncAfterSave.current = false;
     return ok;
   };
@@ -122,16 +122,17 @@ export default function PendingCard({
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-ink-soft">Ücret</span>
-              <select value={form.isPaid ? '1' : '0'} onChange={(e) => set('isPaid', e.target.value === '1')} className={inputCls} aria-label="Ücret">
-                <option value="0">Ücretsiz</option>
-                <option value="1">Ücretli</option>
+              <select value={form.fee} onChange={(e) => set('fee', e.target.value as Fee)} className={inputCls} aria-label="Ücret">
+                <option value="free">Ücretsiz</option>
+                <option value="paid">Ücretli</option>
+                <option value="customers">Müşterilere açık</option>
               </select>
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-ink-soft">Tutar (₺)</span>
               <input
-                type="number" min={0} max={1000} step="0.5" disabled={!form.isPaid}
-                value={form.isPaid ? (form.priceAmount ?? '') : ''}
+                type="number" min={0} max={1000} step="0.5" disabled={form.fee !== 'paid'}
+                value={form.fee === 'paid' ? (form.priceAmount ?? '') : ''}
                 onChange={(e) => set('priceAmount', e.target.value === '' ? null : Number(e.target.value))}
                 className={`${inputCls} disabled:opacity-50`} aria-label="Tutar"
               />

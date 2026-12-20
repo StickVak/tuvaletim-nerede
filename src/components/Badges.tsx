@@ -1,11 +1,25 @@
 import { Accessibility, Baby } from 'lucide-react';
 import type { Place, PlaceStats } from '../types';
-import { feeLabel } from '../lib/categories';
+import { feeLabel, feeOf } from '../lib/categories';
 
-export function PriceBadge({ stats, size = 'sm' }: { stats: Pick<PlaceStats, 'isPaid' | 'avgPrice'>; size?: 'sm' | 'md' }) {
-  const cls = size === 'md' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[10px]';
-  const tone = stats.isPaid ? 'bg-brand-soft text-ink' : 'bg-green-100 text-green-700';
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full font-bold ${tone} ${cls}`}>{feeLabel(stats)}</span>;
+const FEE_TONE = { free: 'bg-green-100 text-green-800', paid: 'bg-brand-soft text-ink', customers: 'bg-sky-100 text-sky-900' } as const;
+const FEE_HINT = {
+  free: 'Ücretsiz',
+  paid: 'Ücretli',
+  customers: 'Müşterilere açık: genelde bir şey almanız gerekir',
+} as const;
+
+/** Ücret rozeti; oy yoksa (tür tahmini) "tahmini" eki ve açıklama */
+export function PriceBadge({ stats, size = 'sm' }: { stats: Pick<PlaceStats, 'isPaid' | 'avgPrice' | 'fee' | 'feeEstimated'>; size?: 'sm' | 'md' }) {
+  const cls = size === 'md' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[11px]';
+  const fee = feeOf(stats);
+  const title = stats.feeEstimated ? `${FEE_HINT[fee]} (tahmini: mekan türüne göre, henüz oy yok)` : FEE_HINT[fee];
+  return (
+    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full font-bold ${FEE_TONE[fee]} ${cls}`}>
+      {feeLabel(stats)}
+      {stats.feeEstimated && <span className="font-semibold opacity-75">· tahmini</span>}
+    </span>
+  );
 }
 
 export function FeatureIcons({ place }: { place: Pick<Place, 'accessible' | 'babyChanging'> }) {

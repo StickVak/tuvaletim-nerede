@@ -41,7 +41,7 @@ test('düzenleme: ad, tür, il/ilçe (yazım düzeltilir), adres, konum, özelli
   assert.equal(r.body.lat, 38.4561);
   assert.equal(r.body.lng, 27.0967);
   assert.equal(r.body.publicAccess, true);
-  assert.deepEqual(r.body.vote, { cleanliness: 4, comfort: 3, isPaid: true, priceAmount: 10, comment: 'Temiz', toiletType: 'alafranga' });
+  assert.deepEqual(r.body.vote, { cleanliness: 4, comfort: 3, isPaid: true, fee: 'paid', priceAmount: 10, comment: 'Temiz', toiletType: 'alafranga' });
   // Yalnızca gönderilen alan değişir
   const r2 = await patch(id, { hours: null });
   assert.equal(r2.body.hours, null);

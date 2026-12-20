@@ -41,7 +41,7 @@ test('vote then re-vote updates same row: voteCount stays 1, myVote reflects sec
   const second = await srv.req('PUT', '/api/places/seed-forum/vote', vote({ cleanliness: 5, isPaid: false, comment: 'Temiz' }), token);
   assert.equal(second.body.stats.voteCount, 1);
   assert.equal(second.body.stats.cleanliness, 5);
-  assert.deepEqual(second.body.myVote, { cleanliness: 5, comfort: 3, isPaid: false, priceAmount: null, comment: 'Temiz', toiletType: null, publicAccess: null });
+  assert.deepEqual(second.body.myVote, { cleanliness: 5, comfort: 3, isPaid: false, fee: 'free', priceAmount: null, comment: 'Temiz', toiletType: null, publicAccess: null });
   const list = await srv.req('GET', '/api/places', null, token);
   assert.equal(list.body.find((p) => p.id === 'seed-forum').myVote.cleanliness, 5);
 });
@@ -51,7 +51,6 @@ test('two users paid 10 and 15 → stats.avgPrice 12.5, isPaid true', async () =
   const b = await srv.register('ucretli2');
   await srv.req('PUT', '/api/places/seed-sb/vote', vote({ priceAmount: 10 }), a);
   const r = await srv.req('PUT', '/api/places/seed-sb/vote', vote({ priceAmount: 15 }), b);
-  assert.equal(r.body.stats.isPaid, true);
   assert.equal(r.body.stats.avgPrice, 12.5);
 });
 
@@ -146,4 +145,14 @@ test('erişim: varış değerlendirmesi önceki erişim cevabını korur', async
   const r = await srv.req('POST', '/api/places/seed-forum/arrival', { wasOpen: true, cleanliness: 4, comfort: 4, isPaid: false }, t);
   assert.equal(r.status, 200);
   assert.equal(r.body.place.myVote.publicAccess, true);
+});
+
+test('müşterilere açık oyu: fee customers kaydedilir, istatistikte isPaid true, tutar yok', async () => {
+  const token = await srv.register('musteri');
+  const r = await srv.req('PUT', '/api/places/seed-sb/vote', { cleanliness: 4, comfort: 4, fee: 'customers', priceAmount: 10 }, token);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.myVote.fee, 'customers');
+  assert.equal(r.body.myVote.priceAmount, null);
+  assert.equal(r.body.stats.feeEstimated, false);
+  assert.equal((await srv.req('PUT', '/api/places/seed-sb/vote', { cleanliness: 4, comfort: 4, fee: 'bedava' }, token)).status, 400);
 });

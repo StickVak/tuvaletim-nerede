@@ -12,9 +12,17 @@ export interface PlaceStats {
   cleanliness: number;
   comfort: number;
   rating: number;
+  /** Ücretsiz değil (ücretli ya da yalnızca müşterilere) */
   isPaid: boolean;
+  /** Üçlü ücret durumu; eski önbellekte olmayabilir (feeOf ile okunur) */
+  fee?: Fee;
+  /** Oy yok: ücret mekan türünden tahmin edildi */
+  feeEstimated?: boolean;
   avgPrice: number | null;
 }
+
+/** Ücretsiz · Ücretli (₺) · Müşterilere açık (bir şey almak gerekir) */
+export type Fee = 'free' | 'paid' | 'customers';
 
 export type ToiletType = 'alafranga' | 'alaturka' | 'ikisi';
 
@@ -33,6 +41,7 @@ export interface Vote {
   cleanliness: number;
   comfort: number;
   isPaid: boolean;
+  fee?: Fee;
   priceAmount: number | null;
   comment: string | null;
   toiletType?: ToiletType | null;

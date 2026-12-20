@@ -4,9 +4,11 @@ import { computeStats } from '../stats.js';
 
 const v = (cleanliness, comfort, is_paid, price_amount = null) => ({ cleanliness, comfort, is_paid, price_amount });
 
-test('no votes: avm free, kafe paid, belediye paid, voteCount 0, avgPrice null', () => {
+test('no votes: avm free (estimated), kafe customers, belediye paid', () => {
   const avm = computeStats('avm', []);
-  assert.deepEqual(avm, { voteCount: 0, cleanliness: 0, comfort: 0, rating: 0, isPaid: false, avgPrice: null });
+  assert.deepEqual(avm, { voteCount: 0, cleanliness: 0, comfort: 0, rating: 0, isPaid: false, fee: 'free', feeEstimated: true, avgPrice: null });
+  assert.equal(computeStats('cami', []).fee, 'free');
+  assert.equal(computeStats('kafe', []).fee, 'customers');
   assert.equal(computeStats('kafe', []).isPaid, true);
   assert.equal(computeStats('belediye', []).isPaid, true);
 });
@@ -40,4 +42,14 @@ test('averages: votes (5,4),(3,2) → cleanliness 4, comfort 3, rating 3.5', () 
 test('zero price amounts are ignored in the average', () => {
   const s = computeStats('kafe', [v(3, 3, 1, 0), v(3, 3, 1, 8)]);
   assert.equal(s.avgPrice, 8);
+});
+
+test('üçlü ücret: müşterilere çoğunluğu, oy varken tahmini değil, fiyat yalnızca ücretlide', () => {
+  const s = computeStats('belediye', [v(3, 3, 2), v(3, 3, 2), v(3, 3, 1, 10)]);
+  assert.equal(s.fee, 'customers');
+  assert.equal(s.isPaid, true);
+  assert.equal(s.feeEstimated, false);
+  assert.equal(s.avgPrice, null);
+  // eşitlikte tür varsayılanı: kafe → müşterilere
+  assert.equal(computeStats('kafe', [v(3, 3, 2), v(3, 3, 0)]).fee, 'customers');
 });

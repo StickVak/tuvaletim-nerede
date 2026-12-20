@@ -5,6 +5,7 @@ import type { AdminVote } from './types';
 import StarRating from '../../src/components/StarRating';
 import { Toggle } from '../../src/components/FilterPanel';
 import { ConfirmDialog, EmptyState, PageHeader, relTime } from './ui';
+import { voteFeeLabel } from '../../src/lib/categories';
 
 type Act = (fn: () => Promise<unknown>, success: string) => Promise<boolean>;
 
@@ -52,7 +53,7 @@ export default function ReviewsPage({ votes, act }: { votes: AdminVote[]; act: A
                   <span className="flex items-center gap-1.5">Temizlik <StarRating value={v.cleanliness} size={12} /></span>
                   <span className="flex items-center gap-1.5">Konfor <StarRating value={v.comfort} size={12} /></span>
                   <span className={`rounded-full px-2 py-0.5 font-bold ${v.isPaid ? 'bg-brand/20 text-ink' : 'bg-green-500/15 text-green-600'}`}>
-                    {v.isPaid ? `Ücretli${v.priceAmount ? ` ${v.priceAmount} ₺` : ''}` : 'Ücretsiz'}
+                    {voteFeeLabel(v)}
                   </span>
                 </div>
                 {v.comment ? (

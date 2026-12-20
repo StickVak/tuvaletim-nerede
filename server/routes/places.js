@@ -7,11 +7,13 @@ import { computeStatus, REPORT_TYPES, STATUS_WINDOW_MS } from '../status.js';
 import { CATEGORIES } from '../validate.js';
 import { photoCredit } from '../osmPlaces.js';
 
+import { FEE_CODE, feeFromBody, feeName } from '../fee.js';
+
 export const TOILET_TYPES = ['alafranga', 'alaturka', 'ikisi'];
 
 const voteJson = (v) =>
   v
-    ? { cleanliness: v.cleanliness, comfort: v.comfort, isPaid: !!v.is_paid, priceAmount: v.price_amount, comment: v.comment, toiletType: v.toilet_type ?? null, publicAccess: v.public_access == null ? null : !!v.public_access }
+    ? { cleanliness: v.cleanliness, comfort: v.comfort, isPaid: feeName(v.is_paid) === 'paid', fee: feeName(v.is_paid), priceAmount: v.price_amount, comment: v.comment, toiletType: v.toilet_type ?? null, publicAccess: v.public_access == null ? null : !!v.public_access }
     : null;
 
 /** Oylarda belirtilen tuvalet tipinin çoğunluğu; oy yoksa OSM/başlangıç değeri */
@@ -300,7 +302,8 @@ export async function getPlace(db, id, userId, { includeClosed = false } = {}) {
 export function parseVote(body) {
   const star = (n) => Number.isInteger(n) && n >= 1 && n <= 5;
   if (!star(body?.cleanliness) || !star(body?.comfort)) return 'Temizlik ve konfor 1-5 arası olmalı.';
-  if (typeof body.isPaid !== 'boolean') return 'Ücretli / ücretsiz seçimi yapın.';
+  const fee = feeFromBody(body);
+  if (!fee) return 'Ücretli, ücretsiz ya da müşterilere açık seçimi yapın.';
   // Ücret: sayı ya da sayı metni ("12,5" dahil); başka tür (dizi, nesne, "abc") reddedilir
   const rawPrice = body.priceAmount;
   let priceAmount = null;
@@ -323,8 +326,9 @@ export function parseVote(body) {
   return {
     cleanliness: body.cleanliness,
     comfort: body.comfort,
-    isPaid: body.isPaid,
-    priceAmount: body.isPaid && priceAmount ? Math.round(priceAmount * 100) / 100 : null,
+    fee,
+    feeCode: FEE_CODE[fee], // veritabanındaki is_paid değeri
+    priceAmount: fee === 'paid' && priceAmount ? Math.round(priceAmount * 100) / 100 : null,
     comment,
     toiletType,
     publicAccess,
@@ -391,7 +395,7 @@ export function placeRoutes(db, writeLimit, photos, osmStatic = () => null, mapi
     const v = parseVote(req.body);
     if (typeof v === 'string') return res.status(400).json({ error: v });
     const now = new Date().toISOString();
-    await db.run(UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.isPaid, v.priceAmount, v.comment, v.toiletType, v.publicAccess, now, now]);
+    await db.run(UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.feeCode, v.priceAmount, v.comment, v.toiletType, v.publicAccess, now, now]);
     res.json(await getPlace(db, req.params.id, req.user.id));
   });
 
@@ -420,7 +424,7 @@ export function placeRoutes(db, writeLimit, photos, osmStatic = () => null, mapi
     if (v) {
       // Var olan oydaki yorum, tuvalet tipi ve erişim cevabı korunur
       const prev = await db.get('SELECT comment, toilet_type, public_access FROM votes WHERE place_id = ? AND user_id = ?', [req.params.id, req.user.id]);
-      stmts.push([UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.isPaid, v.priceAmount, prev?.comment ?? null, prev?.toilet_type ?? null,
+      stmts.push([UPSERT_VOTE, [req.params.id, req.user.id, v.cleanliness, v.comfort, v.feeCode, v.priceAmount, prev?.comment ?? null, prev?.toilet_type ?? null,
         prev?.public_access ?? null, now, now]]);
     }
     stmts.push(addReportStmt(req.params.id, req.user.id, wasOpen ? 'open' : 'closed'));

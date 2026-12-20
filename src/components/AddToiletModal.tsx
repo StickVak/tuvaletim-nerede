@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Accessibility, Baby, Camera, Crosshair, ImagePlus, LocateFixed, MapPin, Send, Trash2, X } from 'lucide-react';
-import type { LatLng, PlaceDraft, ToiletCategory, ToiletType } from '../types';
+import type { Fee, LatLng, PlaceDraft, ToiletCategory, ToiletType } from '../types';
 import { CATEGORIES, CATEGORY_ORDER } from '../lib/categories';
 import FeeVoteInput, { parsePrice } from './FeeVoteInput';
 import { readImageAsDataUrl } from '../lib/image';
@@ -29,7 +29,7 @@ export default function AddToiletModal({
 }: Props) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ToiletCategory>('kafe');
-  const [isPaid, setIsPaid] = useState<boolean | null>(null);
+  const [fee, setFee] = useState<Fee | null>(null);
   // İl → ilçe (listeden). İl, seçilen konuma en yakın il merkezine göre önceden seçilir; kullanıcı değiştirebilir.
   const [province, setProvince] = useState('');
   const [district, setDistrict] = useState('');
@@ -86,10 +86,10 @@ export default function AddToiletModal({
     if (!province || !district) errs.district = !province ? 'İl seçin.' : 'İlçe seçin.';
     if (!cleanliness) errs.cleanliness = 'Temizlik puanı verin.';
     if (!comfort) errs.comfort = 'Konfor puanı verin.';
-    if (isPaid === null) errs.fee = 'Ücretli mi ücretsiz mi, seçin.';
+    if (fee === null) errs.fee = 'Ücret durumunu seçin.';
     setErrors(errs);
     if (!photo) photoBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (Object.values(errs).some(Boolean) || !location || isPaid === null || !photo) return;
+    if (Object.values(errs).some(Boolean) || !location || fee === null || !photo) return;
 
     setSubmitting(true);
     try {
@@ -105,7 +105,7 @@ export default function AddToiletModal({
         hours: hours.trim() || undefined,
         accessible,
         babyChanging,
-        vote: { cleanliness, comfort, isPaid, priceAmount: isPaid ? parsePrice(price) : null, comment: null, toiletType },
+        vote: { cleanliness, comfort, fee, isPaid: fee === 'paid', priceAmount: fee === 'paid' ? parsePrice(price) : null, comment: null, toiletType },
       });
     } finally {
       setSubmitting(false);
@@ -313,7 +313,7 @@ export default function AddToiletModal({
 
           {/* Ücret: puanların hemen altında */}
           <div className={errors.fee ? 'rounded-2xl ring-2 ring-red-300' : ''}>
-            <FeeVoteInput isPaid={isPaid} price={price} onChange={(p, v) => { setIsPaid(p); setPrice(v); }} />
+            <FeeVoteInput fee={fee} price={price} onChange={(f, v) => { setFee(f); setPrice(v); }} />
           </div>
           {errors.fee && <p className="-mt-3 text-xs font-semibold text-red-600">{errors.fee}</p>}
 

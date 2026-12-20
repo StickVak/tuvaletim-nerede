@@ -5,6 +5,7 @@ import { formatScore } from '../../src/lib/geo';
 import StarRating from '../../src/components/StarRating';
 import { PageHeader, relTime } from './ui';
 import type { AdminTab } from './AdminPanel';
+import { voteFeeLabel } from '../../src/lib/categories';
 
 interface Props {
   stats: AdminStats | null;
@@ -97,7 +98,7 @@ export default function Dashboard({ stats, places, votes, pendingCount, flaggedC
                 <li key={v.id} className="flex items-start gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-bold">{v.placeName}</div>
-                    <div className="text-xs text-ink-muted">@{v.username} · {v.isPaid ? `Ücretli${v.priceAmount ? ` ${v.priceAmount} ₺` : ''}` : 'Ücretsiz'}</div>
+                    <div className="text-xs text-ink-muted">@{v.username} · {voteFeeLabel(v)}</div>
                     {v.comment && <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{v.comment}</p>}
                   </div>
                   <div className="shrink-0 text-right">

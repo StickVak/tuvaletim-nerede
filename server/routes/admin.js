@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { parseVote } from './places.js';
 import { PLACE_ID_RE, placeIdParam } from '../validate.js';
 import { asyncRouter } from '../async.js';
+import { feeName } from '../fee.js';
 import { parsePlaceFields } from '../validate.js';
 import { getPlace, listPlaces, sendCompact } from './places.js';
 import { PhotoError } from '../photos.js';
@@ -131,7 +132,7 @@ export function adminRoutes(db, { photos, avatars, osmStatic = () => null }) {
     hours: p.hours, accessible: !!p.accessible, babyChanging: !!p.baby_changing,
     publicAccess: p.public_access == null ? null : !!p.public_access,
     submittedAt: p.submitted_at, username: p.username ?? null,
-    vote: { cleanliness: p.cleanliness, comfort: p.comfort, isPaid: !!p.is_paid, priceAmount: p.price_amount, comment: p.comment, toiletType: p.toilet_type ?? null },
+    vote: { cleanliness: p.cleanliness, comfort: p.comfort, isPaid: feeName(p.is_paid) === 'paid', fee: feeName(p.is_paid), priceAmount: p.price_amount, comment: p.comment, toiletType: p.toilet_type ?? null },
   });
 
   r.get('/pending', async (_req, res) => {
@@ -146,7 +147,7 @@ export function adminRoutes(db, { photos, avatars, osmStatic = () => null }) {
   r.patch('/pending/:id', async (req, res) => {
     const cur = await db.get('SELECT * FROM pending_places WHERE id = ?', [req.params.id]);
     if (!cur) return res.status(404).json({ error: 'Başvuru bulunamadı.' });
-    const { isPaid, priceAmount, photo, ...body } = req.body ?? {};
+    const { isPaid, fee, priceAmount, photo, ...body } = req.body ?? {};
     if (photo !== undefined) return res.status(400).json({ error: 'Başvuru fotoğrafı buradan değiştirilemez.' });
     // İl ya da ilçeden yalnızca biri gönderildiyse diğeri mevcut değerden alınır (birlikte doğrulanır)
     if (body.province !== undefined || body.district !== undefined) {
@@ -160,7 +161,9 @@ export function adminRoutes(db, { photos, avatars, osmStatic = () => null }) {
     if (!province || !district) return res.status(400).json({ error: 'İl ve ilçe seçin.' });
     const vote = parseVote({
       cleanliness: cur.cleanliness, comfort: cur.comfort, comment: cur.comment,
-      isPaid: isPaid !== undefined ? isPaid : !!cur.is_paid,
+      // Ücret: yeni fee, eski isPaid ya da mevcut değer (müşterilere seçeneği korunur)
+      fee: fee !== undefined ? fee : isPaid !== undefined ? undefined : feeName(cur.is_paid),
+      isPaid,
       priceAmount: priceAmount !== undefined ? priceAmount : cur.price_amount,
       toiletType: f.toiletType !== undefined ? f.toiletType : cur.toilet_type,
     });
@@ -171,7 +174,7 @@ export function adminRoutes(db, { photos, avatars, osmStatic = () => null }) {
          accessible = ?, baby_changing = ?, public_access = ?, toilet_type = ?, is_paid = ?, price_amount = ? WHERE id = ?`,
       [pick('name', 'name'), pick('category', 'category'), province, district, pick('address', 'address'), pick('lat', 'lat'), pick('lng', 'lng'),
         pick('hours', 'hours'), pick('accessible', 'accessible'), pick('babyChanging', 'baby_changing'), pick('publicAccess', 'public_access'),
-        vote.toiletType, vote.isPaid, vote.priceAmount, cur.id],
+        vote.toiletType, vote.feeCode, vote.priceAmount, cur.id],
     );
     res.json(pendingJson(await db.get(`${PENDING_SQL} WHERE p.id = ?`, [cur.id])));
   });
@@ -381,7 +384,7 @@ export function adminRoutes(db, { photos, avatars, osmStatic = () => null }) {
 function voteJson(v) {
   return {
     id: v.id, placeId: v.place_id, placeName: v.place_name, username: v.username, displayName: v.display_name || v.username,
-    cleanliness: v.cleanliness, comfort: v.comfort, isPaid: !!v.is_paid, priceAmount: v.price_amount, comment: v.comment,
+    cleanliness: v.cleanliness, comfort: v.comfort, isPaid: feeName(v.is_paid) === 'paid', fee: feeName(v.is_paid), priceAmount: v.price_amount, comment: v.comment,
     createdAt: v.created_at, updatedAt: v.updated_at,
   };
 }

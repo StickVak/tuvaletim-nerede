@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Loader2, LogIn, MapPinCheck } from 'lucide-react';
-import type { Place, PlaceView } from '../types';
+import type { Fee, Place, PlaceView } from '../types';
 import { api } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import StarRating from './StarRating';
@@ -43,10 +43,10 @@ export default function ArrivalModal({ place, onSkip, onDone, onError }: Props) 
   const [hadPaper, setHadPaper] = useState<boolean | null>(null);
   const [cleanliness, setCleanliness] = useState(0);
   const [comfort, setComfort] = useState(0);
-  const [isPaid, setIsPaid] = useState<boolean | null>(null);
+  const [fee, setFee] = useState<Fee | null>(null);
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
-  const ready = wasOpen === false || (wasOpen === true && cleanliness > 0 && comfort > 0 && isPaid !== null);
+  const ready = wasOpen === false || (wasOpen === true && cleanliness > 0 && comfort > 0 && fee !== null);
 
   const submit = async () => {
     setBusy(true);
@@ -54,7 +54,7 @@ export default function ArrivalModal({ place, onSkip, onDone, onError }: Props) 
       const r = await api<{ place: Place; contributions: number }>(`/places/${place.id}/arrival`, {
         method: 'POST',
         body: wasOpen
-          ? { wasOpen, hadPaper, cleanliness, comfort, isPaid, priceAmount: isPaid ? parsePrice(price) : null }
+          ? { wasOpen, hadPaper, cleanliness, comfort, fee, isPaid: fee === 'paid', priceAmount: fee === 'paid' ? parsePrice(price) : null }
           : { wasOpen },
       });
       onDone(r.place, r.contributions);
@@ -97,7 +97,7 @@ export default function ArrivalModal({ place, onSkip, onDone, onError }: Props) 
                   <span className="text-sm font-bold">Konfor</span>
                   <StarRating value={comfort} onChange={setComfort} size={22} label="Konfor puanı" />
                 </div>
-                <FeeVoteInput isPaid={isPaid} price={price} onChange={(p, v) => { setIsPaid(p); setPrice(v); }} />
+                <FeeVoteInput fee={fee} price={price} onChange={(f, v) => { setFee(f); setPrice(v); }} />
               </>
             )}
             <button

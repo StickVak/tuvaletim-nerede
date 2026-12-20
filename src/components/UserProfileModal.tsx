@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, Loader2, MessageSquareText, PlusCircle, Star } from 'lucide-react';
 import type { PublicProfile } from '../types';
+import { voteFeeLabel } from '../lib/categories';
 import { api } from '../api';
 import { joinedLabel, relTime } from '../lib/time';
 import Avatar from './Avatar';
@@ -60,7 +61,7 @@ export default function UserProfileModal({ userId, onClose, onOpenPlace }: { use
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
                     <span className="flex items-center gap-1">Temizlik <StarRating value={r.cleanliness} size={10} /></span>
                     <span className="flex items-center gap-1">Konfor <StarRating value={r.comfort} size={10} /></span>
-                    <span>{r.isPaid ? `Ücretli${r.priceAmount ? ` · ${r.priceAmount.toLocaleString('tr-TR')} ₺` : ''}` : 'Ücretsiz'}</span>
+                    <span>{voteFeeLabel(r)}</span>
                     <span>{relTime(r.updatedAt)}</span>
                   </div>
                   {r.comment && <p className="mt-1.5 text-sm text-ink">{r.comment}</p>}

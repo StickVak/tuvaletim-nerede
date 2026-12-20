@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Accessibility, AlertTriangle, Baby, CheckCircle2, Clock, Heart, KeyRound, LogIn, MapPin, MessageSquareText, Navigation, PackageX, Send, Sofa, Sparkles, Toilet, Users, Wallet, Wrench, X } from 'lucide-react';
-import type { PhotoCredit, Place, PlaceView, ReportType, ToiletType, Vote } from '../types';
+import type { Fee, PhotoCredit, Place, PlaceView, ReportType, ToiletType, Vote } from '../types';
 import { relTime } from '../lib/time';
 import Avatar from './Avatar';
 import { api } from '../api';
 import { useAuth } from '../hooks/useAuth';
-import { CATEGORIES, placePhoto } from '../lib/categories';
+import { CATEGORIES, placePhoto, voteFeeLabel } from '../lib/categories';
 import { formatDistanceWalk, formatScore } from '../lib/geo';
 import StarRating from './StarRating';
 import { PriceBadge } from './Badges';
@@ -57,7 +57,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
   const mine = place.myVote;
   const [cleanliness, setCleanliness] = useState(mine?.cleanliness ?? 0);
   const [comfort, setComfort] = useState(mine?.comfort ?? 0);
-  const [isPaid, setIsPaid] = useState<boolean | null>(mine?.isPaid ?? null);
+  const [fee, setFee] = useState<Fee | null>(mine ? mine.fee ?? (mine.isPaid ? 'paid' : 'free') : null);
   const [price, setPrice] = useState(mine?.priceAmount != null ? String(mine.priceAmount) : '');
   const [comment, setComment] = useState(mine?.comment ?? '');
   const [toiletType, setToiletType] = useState<ToiletType | null>(mine?.toiletType ?? null);
@@ -74,12 +74,12 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
   const send = async () => {
     if (!auth.requireAuth()) return;
     if (!cleanliness || !comfort) return onToast('Lütfen temizlik ve konfor için yıldız seçin.', 'error');
-    if (isPaid === null) return onToast('Lütfen tuvaletin ücretli mi ücretsiz mi olduğunu seçin.', 'error');
+    if (fee === null) return onToast('Lütfen ücret durumunu seçin: ücretsiz, ücretli ya da müşterilere.', 'error');
     setSending(true);
     try {
       const updated = await api<Place>(`/places/${place.id}/vote`, {
         method: 'PUT',
-        body: { cleanliness, comfort, isPaid, priceAmount: isPaid ? parsePrice(price) : null, comment, toiletType, publicAccess },
+        body: { cleanliness, comfort, fee, isPaid: fee === 'paid', priceAmount: fee === 'paid' ? parsePrice(price) : null, comment, toiletType, publicAccess },
       });
       onVoted(updated);
       loadReviews();
@@ -254,7 +254,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
                     </div>
                   </div>
                   <div className="mt-2">
-                    <FeeVoteInput isPaid={isPaid} price={price} onChange={(p, v) => { setIsPaid(p); setPrice(v); }} />
+                    <FeeVoteInput fee={fee} price={price} onChange={(f, v) => { setFee(f); setPrice(v); }} />
                   </div>
                   <div className="mt-2" role="radiogroup" aria-label="Tuvalet tipi">
                     <span className="mb-1 block text-xs font-bold text-ink-soft">Tuvalet tipi (isteğe bağlı)</span>
@@ -338,7 +338,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
                         <span className="flex items-center gap-1">Temizlik <StarRating value={r.cleanliness} size={10} /></span>
                         <span className="flex items-center gap-1">Konfor <StarRating value={r.comfort} size={10} /></span>
-                        <span>{r.isPaid ? `Ücretli${r.priceAmount ? ` · ${r.priceAmount.toLocaleString('tr-TR')} ₺` : ''}` : 'Ücretsiz'}</span>
+                        <span>{voteFeeLabel(r)}</span>
                       </div>
                       <p className="mt-1.5 text-sm text-ink">{r.comment}</p>
                     </li>

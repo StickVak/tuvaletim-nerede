@@ -30,7 +30,7 @@ export function pendingRoutes(db, writeLimit, photos) {
            public_access, toilet_type, cleanliness, comfort, is_paid, price_amount, comment, submitted_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [id, req.user.id, place.name, place.category, place.province, place.district, place.address, place.lat, place.lng, photoRef, place.hours,
-          place.accessible, place.babyChanging, place.publicAccess, vote.toiletType, vote.cleanliness, vote.comfort, vote.isPaid,
+          place.accessible, place.babyChanging, place.publicAccess, vote.toiletType, vote.cleanliness, vote.comfort, vote.feeCode,
           vote.priceAmount, vote.comment, new Date().toISOString()],
       );
     } catch (e) {
