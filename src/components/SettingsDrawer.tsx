@@ -1,8 +1,9 @@
-import { FileText, HeartHandshake, Trash2, Info, Monitor, Moon, Palette, ShieldCheck, Star, Sun, X } from 'lucide-react';
+import { Accessibility, FileText, HeartHandshake, Trash2, Info, Monitor, Moon, Palette, ShieldCheck, Siren, Star, Sun, X } from 'lucide-react';
 import { DELETION_URL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import type { ThemeSetting } from '../hooks/useTheme';
 import Logo from './Logo';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Toggle } from './FilterPanel';
 
 interface Props {
   open: boolean;
@@ -11,6 +12,9 @@ interface Props {
   myVoteCount: number;
   theme: ThemeSetting;
   onThemeChange: (t: ThemeSetting) => void;
+  /** Acil engelli erişimli tuvaleti tercih etsin */
+  preferAccessible: boolean;
+  onPreferAccessible: (v: boolean) => void;
 }
 
 const THEMES: { value: ThemeSetting; label: string; icon: typeof Sun }[] = [
@@ -19,7 +23,7 @@ const THEMES: { value: ThemeSetting; label: string; icon: typeof Sun }[] = [
   { value: 'dark', label: 'Koyu', icon: Moon },
 ];
 
-export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount, theme, onThemeChange }: Props) {
+export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount, theme, onThemeChange, preferAccessible, onPreferAccessible }: Props) {
   const dialogRef = useDialogFocus<HTMLDivElement>({ active: open });
   if (!open) return null;
   return (
@@ -73,6 +77,21 @@ export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount,
                 </button>
               ))}
             </div>
+          </section>
+
+          <section>
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
+              <Siren size={13} /> Acil
+            </h3>
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-card px-3.5 py-3">
+              <Accessibility size={18} className="shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+              <span className="flex-1 text-sm">
+                <b className="block">Engelli erişimli olanı tercih et</b>
+                <span className="text-xs text-ink-muted">2 km içinde varsa Acil onu seçer.</span>
+              </span>
+              <Toggle on={preferAccessible} />
+              <input type="checkbox" className="sr-only" checked={preferAccessible} onChange={(e) => onPreferAccessible(e.target.checked)} />
+            </label>
           </section>
 
           <section>

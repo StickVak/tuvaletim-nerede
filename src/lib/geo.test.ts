@@ -61,3 +61,13 @@ test('acil gerekçesi: daha yakın ücretli atlandıysa söyler', async () => {
   assert.equal(emergencyReason([free], free).skipped, null);
   assert.match(emergencyReason([paid], paid).text, /ücretsiz tuvalet yok/);
 });
+
+test('acil: engelli erişimi tercihi açıksa yarıçap içindeki erişimli yer seçilir', () => {
+  const mk = (id: string, distance: number, isPaid: boolean, accessible: boolean) =>
+    ({ id, distance, accessible, status: { closed: false }, stats: { isPaid, voteCount: 0, rating: 0 } }) as unknown as PlaceView;
+  const near = mk('n', 100, false, false);
+  const acc = mk('a', 800, true, true);
+  assert.equal(pickEmergency([near, acc])?.id, 'n');
+  assert.equal(pickEmergency([near, acc], 2000, { preferAccessible: true })?.id, 'a');
+  assert.equal(pickEmergency([near, mk('far', 5000, false, true)], 2000, { preferAccessible: true })?.id, 'n');
+});

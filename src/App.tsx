@@ -343,7 +343,7 @@ export default function App() {
   const startEmergency = () => {
     haptic('heavy');
     if (!user) return promptLocation();
-    const target = pickEmergency(views);
+    const target = pickEmergency(views, 2000, { preferAccessible });
     if (!target) {
       toast('Kayıtlı tuvalet bulunamadı.', 'error');
       return;
@@ -402,6 +402,8 @@ export default function App() {
   };
 
   const [addIntro, setAddIntro] = useState(false);
+  // Ayar: Acil engelli erişimli tuvaleti tercih etsin
+  const [preferAccessible, setPreferAccessible] = usePersistentState('tn.acil.erisilebilir', false);
   const openAdd = () => {
     // Girişsiz: önce ne yapılacağını gösteren kısa önizleme, oradan girişe
     if (!auth.user) return setAddIntro(true);
@@ -659,9 +661,9 @@ export default function App() {
           desktop={desktop}
           onClose={closeRoute}
           onGo={() => setRoute((r) => (r ? { ...r, mode: 'navigate' } : r))}
-          reason={emergencyReason(views, routePlace)}
+          reason={emergencyReason(views, routePlace, 2000, { preferAccessible })}
           onShowSkipped={() => {
-            const skipped = emergencyReason(views, routePlace).skipped;
+            const skipped = emergencyReason(views, routePlace, 2000, { preferAccessible }).skipped;
             if (skipped) void startRoute(skipped, 'emergency');
           }}
           onDetails={() => {
@@ -767,6 +769,8 @@ export default function App() {
         myVoteCount={places?.filter((p) => p.myVote).length ?? 0}
         theme={theme}
         onThemeChange={setTheme}
+        preferAccessible={preferAccessible}
+        onPreferAccessible={setPreferAccessible}
       />
 
       {addOpen && (

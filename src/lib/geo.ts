@@ -47,9 +47,15 @@ export function toView(p: Place, user: LatLng | null): PlaceView {
  * ACİL: 2 km içindeki ÜCRETSİZ mekanlar arasından yakınlık (%70) + puan (%30) skoruyla seçer;
  * oylanmamış mekan puanda nötr sayılır. 2 km içinde ücretsiz yoksa en yakın mekanı döner.
  */
-export function pickEmergency(places: PlaceView[], radiusM = 2000): PlaceView | null {
+export function pickEmergency(places: PlaceView[], radiusM = 2000, { preferAccessible = false } = {}): PlaceView | null {
   // Son 3 saatte kapalı bildirilen mekanlar atlanır
   const known = places.filter((p) => p.distance !== null && !p.status.closed).sort((a, b) => a.distance! - b.distance!);
+  // Ayar: engelli erişimli tercih — yarıçap içinde varsa önce ücretsiz olanı, yoksa en yakınını seç
+  if (preferAccessible) {
+    const acc = known.filter((p) => p.accessible && p.distance! <= radiusM);
+    const pick = acc.find((p) => !p.stats.isPaid) ?? acc[0];
+    if (pick) return pick;
+  }
   const free = known.filter((p) => !p.stats.isPaid && p.distance! <= radiusM);
   if (free.length === 0) return known[0] ?? null;
   const maxD = Math.max(...free.map((p) => p.distance!), 1);
@@ -70,7 +76,8 @@ export interface EmergencyReason {
 }
 
 /** ACİL seçiminin gerekçesi (pickEmergency ile aynı kurallar: kapalı bildirilenler sayılmaz) */
-export function emergencyReason(places: PlaceView[], target: PlaceView, radiusM = 2000): EmergencyReason {
+export function emergencyReason(places: PlaceView[], target: PlaceView, radiusM = 2000, { preferAccessible = false } = {}): EmergencyReason {
+  if (preferAccessible && target.accessible) return { text: 'Engelli erişimli en yakın tuvalet (ayarlarınıza göre)', skipped: null };
   const known = places.filter((p) => p.distance !== null && !p.status.closed).sort((a, b) => a.distance! - b.distance!);
   const nearest = known[0];
   const td = target.distance ?? 0;
