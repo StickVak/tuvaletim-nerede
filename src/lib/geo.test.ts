@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickEmergency } from './geo.ts';
+import { formatDistanceWalk, formatWalk, pickEmergency } from './geo.ts';
 import type { PlaceView } from '../types';
 
 function place(id: string, distance: number | null, opts: { paid?: boolean; votes?: number; rating?: number } = {}): PlaceView {
@@ -39,4 +39,12 @@ test('ignores places with null distance', () => {
 
 test('returns null for empty list', () => {
   assert.equal(pickEmergency([]), null);
+});
+
+test('yürüme süresi yalnızca 2 km içinde gösterilir', () => {
+  assert.equal(formatWalk(400), '5 dk yürüme');
+  assert.equal(formatWalk(2000), '25 dk yürüme');
+  assert.equal(formatWalk(2001), null);
+  assert.equal(formatDistanceWalk(350), '350 m · 4 dk yürüme');
+  assert.equal(formatDistanceWalk(26400), '26,4 km');
 });

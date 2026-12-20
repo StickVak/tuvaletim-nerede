@@ -95,6 +95,11 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
           );
         })}
       </div>
+      {filters.chips.includes('open') && (
+        <p className="mt-2 px-1 text-xs font-medium text-ink-soft" role="note">
+          Çalışma saati yalnızca az sayıda yerde biliniyor; bu filtre saati bilinmeyen yerleri gizler.
+        </p>
+      )}
       {(filters.chips.length > 0 || filters.province || filters.category) && (
         <button type="button" onClick={() => onChange({ ...filters, chips: [], category: '', province: '', district: '' })} className="mt-2 text-xs font-bold text-ink-muted hover:text-ink">
           Filtreleri temizle ({filters.chips.length + (filters.category ? 1 : 0) + (filters.province ? 1 : 0) + (filters.district ? 1 : 0)})

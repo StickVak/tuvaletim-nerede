@@ -6,7 +6,7 @@ import Avatar from './Avatar';
 import { api } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import { CATEGORIES, placePhoto } from '../lib/categories';
-import { formatDistance, formatScore, formatWalk } from '../lib/geo';
+import { formatDistanceWalk, formatScore } from '../lib/geo';
 import StarRating from './StarRating';
 import { PriceBadge } from './Badges';
 import FeeVoteInput, { parsePrice } from './FeeVoteInput';
@@ -216,7 +216,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ink py-3.5 text-[15px] font-bold text-surface transition hover:opacity-90 active:scale-[.98]"
             >
               <Navigation size={18} className="text-brand" fill="currentColor" />
-              Yol Tarifi{place.distance !== null && ` · ${formatDistance(place.distance)} · ${formatWalk(place.distance)}`}
+              Yol Tarifi{place.distance !== null && ` · ${formatDistanceWalk(place.distance)}`}
             </button>
 
             <section className="mt-5" aria-label="Durum bildir">

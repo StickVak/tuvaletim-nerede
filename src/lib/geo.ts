@@ -21,11 +21,18 @@ export function walkMinutes(m: number): number {
   return Math.max(1, Math.round(m / 80));
 }
 
-export function formatWalk(m: number): string {
-  const min = walkMinutes(m);
-  if (min < 60) return `${min} dk yürüme`;
-  if (min < 600) return `${Math.floor(min / 60)} sa ${min % 60} dk`;
-  return 'yürüme mesafesinde değil';
+/** Yürüme süresi yalnızca yürünebilir mesafede (2 km'ye kadar) gösterilir; ötesinde null */
+export const WALK_LABEL_MAX_M = 2000;
+
+export function formatWalk(m: number): string | null {
+  if (m > WALK_LABEL_MAX_M) return null;
+  return `${walkMinutes(m)} dk yürüme`;
+}
+
+/** "350 m · 4 dk yürüme" ya da (2 km üstünde) yalnızca "26,4 km" */
+export function formatDistanceWalk(m: number): string {
+  const walk = formatWalk(m);
+  return walk ? `${formatDistance(m)} · ${walk}` : formatDistance(m);
 }
 
 export function formatScore(n: number): string {

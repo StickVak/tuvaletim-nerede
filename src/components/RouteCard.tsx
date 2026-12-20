@@ -1,7 +1,7 @@
 import { Flag, Footprints, Info, Loader2, Navigation } from 'lucide-react';
 import { Toggle } from './FilterPanel';
 import type { PlaceView, RouteState } from '../types';
-import { formatDistance } from '../lib/geo';
+import { formatDistance, WALK_LABEL_MAX_M } from '../lib/geo';
 
 interface Props {
   place: PlaceView;
@@ -41,9 +41,11 @@ export default function RouteCard({ place, route, desktop, onRouteCount, routeOn
             ) : (
               <>
                 <span className="text-xl font-extrabold" data-testid="route-distance">{formatDistance(route.distance)}</span>
-                <span className="flex items-center gap-1 text-sm font-semibold text-ink-soft" data-testid="route-duration">
-                  <Footprints size={15} /> {minutes} dk yürüme
-                </span>
+                {route.distance <= WALK_LABEL_MAX_M && (
+                  <span className="flex items-center gap-1 text-sm font-semibold text-ink-soft" data-testid="route-duration">
+                    <Footprints size={15} /> {minutes} dk yürüme
+                  </span>
+                )}
               </>
             )}
           </div>

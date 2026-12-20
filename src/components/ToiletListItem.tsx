@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { AlertTriangle, Heart, Navigation } from 'lucide-react';
 import type { PlaceView } from '../types';
 import { CATEGORIES, placePhoto } from '../lib/categories';
-import { formatDistance, formatWalk } from '../lib/geo';
+import { formatDistanceWalk } from '../lib/geo';
 import StarRating from './StarRating';
 import { FeatureIcons, PriceBadge, RatingText } from './Badges';
 
@@ -73,7 +73,7 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
           </div>
           {place.distance !== null && (
             <p className="mt-0.5 truncate text-xs font-medium text-ink-muted">
-              {formatDistance(place.distance)} · {formatWalk(place.distance)}
+              {formatDistanceWalk(place.distance)}
             </p>
           )}
         </div>

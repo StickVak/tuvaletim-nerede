@@ -1,6 +1,6 @@
 import { Footprints, Info, Navigation, Siren, X } from 'lucide-react';
 import type { PlaceView, RouteState } from '../types';
-import { formatDistance } from '../lib/geo';
+import { formatDistance, WALK_LABEL_MAX_M } from '../lib/geo';
 import { placePhoto } from '../lib/categories';
 import StarRating from './StarRating';
 import { PriceBadge, RatingText } from './Badges';
@@ -44,9 +44,11 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
           </div>
           <div className="mt-2 flex items-baseline gap-3">
             <span className="text-2xl font-extrabold text-ink">{formatDistance(distance)}</span>
-            <span className="flex items-center gap-1 text-sm font-semibold text-ink-muted">
-              <Footprints size={15} /> {minutes} dk
-            </span>
+            {distance <= WALK_LABEL_MAX_M && (
+              <span className="flex items-center gap-1 text-sm font-semibold text-ink-muted">
+                <Footprints size={15} /> {minutes} dk
+              </span>
+            )}
           </div>
         </div>
       </div>
