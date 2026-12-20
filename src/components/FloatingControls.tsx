@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LocateFixed, Minus, Plus, SlidersHorizontal, X } from 'lucide-react';
 import type { Filters } from '../types';
 import FilterPanel from './FilterPanel';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface Props {
   desktop: boolean;
@@ -19,6 +20,7 @@ const round = 'flex h-12 w-12 items-center justify-center rounded-full bg-surfac
 
 export default function FloatingControls({ desktop, filters, onFiltersChange, onLocate, onAdd, onZoom, bottom, hidden }: Props) {
   const [open, setOpen] = useState(false);
+  const filterRef = useDialogFocus<HTMLDivElement>({ active: open, trap: false, onEscape: () => setOpen(false) });
   const ref = useRef<HTMLDivElement>(null);
   const active = filters.chips.length > 0 || filters.sort !== 'distance' || Boolean(filters.category || filters.province);
 
@@ -62,7 +64,7 @@ export default function FloatingControls({ desktop, filters, onFiltersChange, on
             {active && !open && <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-white bg-brand-dark" />}
           </button>
           {open && (
-            <div className="absolute bottom-0 right-14 w-72 animate-fade-in rounded-3xl bg-surface p-3 shadow-float">
+            <div ref={filterRef} role="dialog" aria-label="Filtre ve sıralama" className="absolute bottom-0 right-14 w-72 animate-fade-in rounded-3xl bg-surface p-3 shadow-float outline-none">
               <FilterPanel filters={filters} onChange={onFiltersChange} />
             </div>
           )}

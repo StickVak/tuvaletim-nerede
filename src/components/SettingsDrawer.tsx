@@ -2,6 +2,7 @@ import { FileText, HeartHandshake, Trash2, Info, Monitor, Moon, Palette, ShieldC
 import { DELETION_URL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import type { ThemeSetting } from '../hooks/useTheme';
 import Logo from './Logo';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface Props {
   open: boolean;
@@ -19,9 +20,10 @@ const THEMES: { value: ThemeSetting; label: string; icon: typeof Sun }[] = [
 ];
 
 export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount, theme, onThemeChange }: Props) {
+  const dialogRef = useDialogFocus<HTMLDivElement>({ active: open });
   if (!open) return null;
   return (
-    <div className="absolute inset-0 z-50" role="dialog" aria-modal="true" aria-label="Ayarlar">
+    <div ref={dialogRef} className="absolute inset-0 z-50" role="dialog" aria-modal="true" aria-label="Ayarlar">
       <div className="absolute inset-0 animate-fade-in bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <aside className="absolute inset-y-0 left-0 flex w-[88%] max-w-[360px] animate-drawer-in flex-col bg-surface text-ink shadow-2xl">
         <header className="flex items-center justify-between px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -41,18 +43,18 @@ export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount,
           <section className="grid grid-cols-2 gap-2">
             <div className="rounded-2xl bg-brand-soft p-3">
               <div className="text-2xl font-extrabold">{placeCount}</div>
-              <div className="text-[11px] font-semibold text-ink-soft">Kayıtlı tuvalet</div>
+              <div className="text-xs font-semibold text-ink-soft">Kayıtlı tuvalet</div>
             </div>
             <div className="rounded-2xl bg-card p-3">
               <div className="flex items-center gap-1 text-2xl font-extrabold">
                 {myVoteCount} <Star size={16} className="text-brand-dark" fill="currentColor" />
               </div>
-              <div className="text-[11px] font-semibold text-ink-soft">Oy verdiğiniz mekan</div>
+              <div className="text-xs font-semibold text-ink-soft">Oy verdiğiniz mekan</div>
             </div>
           </section>
 
           <section>
-            <h3 className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
               <Palette size={13} /> Görünüm
             </h3>
             <div className="grid grid-cols-3 gap-1 rounded-2xl bg-card p-1" role="radiogroup" aria-label="Tema">
@@ -74,7 +76,7 @@ export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount,
           </section>
 
           <section>
-            <h3 className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
               <Info size={13} /> Nasıl çalışır?
             </h3>
             <ul className="space-y-2 text-sm text-ink-soft">
@@ -91,7 +93,7 @@ export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount,
           </section>
 
           <section>
-            <h3 className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
               <ShieldCheck size={13} /> Yasal
             </h3>
             <div className="overflow-hidden rounded-2xl bg-card">
@@ -113,7 +115,7 @@ export default function SettingsDrawer({ open, onClose, placeCount, myVoteCount,
             </div>
           </section>
 
-          <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-muted">
+          <p className="flex items-center justify-center gap-1.5 text-center text-xs text-ink-muted">
             <HeartHandshake size={13} /> v2.0 · Harita © OpenStreetMap katkıcıları
           </p>
         </div>

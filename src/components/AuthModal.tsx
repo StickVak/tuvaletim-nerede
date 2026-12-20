@@ -8,6 +8,7 @@ import { useNow } from '../hooks/useNow';
 import { PrivacyLink, TERMS_REQUIRED, TermsLink } from '../lib/legal';
 import { failureTitle, formatWait, resendLabel, retryHint, secondsLeft, sendButton, waitSecondsFromError } from '../lib/otp';
 import { isNativeApp, startGoogleLogin } from '../lib/nativeAuth';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 const input =
   'w-full rounded-2xl border-2 border-transparent bg-card px-4 py-3 text-[15px] font-medium text-ink outline-none transition placeholder:text-ink-muted focus:border-brand-dark';
@@ -29,6 +30,7 @@ function GoogleLogo() {
 
 
 export default function AuthModal({ onWelcome }: { onWelcome: (username: string) => void }) {
+  const dialogRef = useDialogFocus<HTMLDivElement>({});
   const { authMode, openAuth, closeAuth, login, sendCode, register } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -214,7 +216,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
   };
 
   return (
-    <div className="absolute inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={isRegister ? 'Kayıt ol' : 'Giriş yap'}>
+    <div ref={dialogRef} className="absolute inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={isRegister ? 'Kayıt ol' : 'Giriş yap'}>
       <div className="absolute inset-0 animate-fade-in bg-black/50" onClick={closeAuth} />
       <form onSubmit={submit} noValidate className="relative w-full max-w-sm animate-sheet-in rounded-t-[32px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:animate-slide-up sm:rounded-[32px]">
         <div className="flex items-center justify-between">
@@ -292,7 +294,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                 </button>
                 {/* Girişte Google yeni hesap da açabilir: devam etmek şartların kabulüdür (kayıtta ayrıca onay kutusu var) */}
                 {!isRegister && (
-                  <p className="mt-2 px-1 text-center text-[11px] leading-snug text-ink-muted">
+                  <p className="mt-2 px-1 text-center text-xs leading-snug text-ink-muted">
                     Google ile devam ederek <TermsLink className="font-semibold text-ink-soft underline" />'nı ve{' '}
                     <PrivacyLink className="font-semibold text-ink-soft underline" />'nı kabul etmiş olursunuz.
                   </p>

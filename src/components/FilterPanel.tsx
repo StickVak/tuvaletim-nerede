@@ -59,7 +59,7 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
               aria-pressed={on}
               title={`${CATEGORIES[c].label} — haritada bu renkte`}
               onClick={() => onChange({ ...filters, category: on ? '' : c })}
-              className={`flex items-center gap-1 text-[11px] font-semibold ${on ? 'text-ink underline underline-offset-2' : 'text-ink-muted hover:text-ink'}`}
+              className={`flex items-center gap-1 text-xs font-semibold ${on ? 'text-ink underline underline-offset-2' : 'text-ink-muted hover:text-ink'}`}
             >
               <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: CATEGORIES[c].pin }} />
               {CATEGORIES[c].label}

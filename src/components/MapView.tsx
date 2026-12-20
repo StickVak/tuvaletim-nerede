@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import type { LatLng, PlaceView } from '../types';
 import { toiletIcon, userIcon } from '../lib/mapIcons';
+import { CATEGORIES } from '../lib/categories';
 import { buildClusterIndex, clusterBadge, CLUSTER_MAX_ZOOM, CLUSTER_MIN_ZOOM, visibleItems } from '../lib/clusters';
 import BaseTiles from './BaseTiles';
 import { reducedMotion } from '../lib/motion';
@@ -97,6 +98,8 @@ function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { place
         icon: toiletIcon(p.category, p.stats.isPaid ? 'paid' : 'free', 'normal', p.status.closed, routeIds.has(p.id)),
         title: p.name,
       });
+      // Ekran okuyucu: işaretçinin adı ve türü (Leaflet divIcon'a yalnızca title verir)
+      m.on('add', () => m.getElement()?.setAttribute('aria-label', `${p.name}, ${CATEGORIES[p.category].label}`));
       m.on('click', (e: L.LeafletMouseEvent) =>
         handlers.current.picking ? handlers.current.onPick({ lat: e.latlng.lat, lng: e.latlng.lng }) : handlers.current.onSelect(p.id),
       );
@@ -109,6 +112,7 @@ function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { place
         title: `${count} mekan`,
         keyboard: true,
       });
+      m.on('add', () => m.getElement()?.setAttribute('aria-label', `${count} mekanlık küme, yakınlaştırmak için seçin`));
       // Tıklanınca kümenin ayrıldığı seviyeye yakınlaş
       m.on('click', () => map.flyTo([lat, lng], Math.min(index.getClusterExpansionZoom(id), CLUSTER_MAX_ZOOM + 1), { duration: 0.5 }));
       return m;

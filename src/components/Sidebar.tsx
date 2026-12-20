@@ -51,7 +51,7 @@ export default function Sidebar({
           type="button"
           onClick={onEmergency}
           aria-label="Acil: en uygun tuvaleti bul"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-500 py-3 text-base font-bold text-white transition-colors hover:bg-red-600"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 py-3 text-base font-bold text-white transition-colors hover:bg-red-700"
         >
           <Siren size={19} /> Acil
         </button>
@@ -72,7 +72,7 @@ export default function Sidebar({
         </p>
       </div>
 
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+      <div id="tuvalet-listesi" tabIndex={-1} aria-label="Tuvalet listesi" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5 outline-none">
         {places.length === 0 ? (
           empty
         ) : (

@@ -24,7 +24,7 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
         desktop ? 'left-[432px] top-4 w-[420px]' : 'inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))]'
       }`}
     >
-      <div className="flex items-center justify-between bg-red-500 px-4 py-2.5 text-white">
+      <div className="flex items-center justify-between bg-red-600 px-4 py-2.5 text-white">
         <span className="flex items-center gap-2 text-xs font-extrabold tracking-wider">
           <Siren size={16} /> ACİL · EN UYGUN TUVALET
         </span>
@@ -67,7 +67,7 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
       </div>
 
       {route.approximate && !route.loading && (
-        <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-[11px] text-ink-muted">
+        <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-xs text-ink-muted">
           <Info size={12} /> Rota servisine ulaşılamadı; kuş uçuşu mesafe gösteriliyor.
         </p>
       )}

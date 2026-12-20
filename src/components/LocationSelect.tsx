@@ -53,7 +53,7 @@ export default function LocationSelect({
           aria-describedby={error ? `${id}-err` : undefined}
           className={className}
         >
-          <option value="">{!province ? 'Önce il seçin' : all ? 'Tüm İlçeler' : 'İlçe seçin'}</option>
+          <option value="">{!province ? 'İlçe' : all ? 'Tüm İlçeler' : 'İlçe seçin'}</option>
           {districts.map((d) => (
             <option key={d} value={d}>
               {d}

@@ -7,6 +7,7 @@ import { readImageAsDataUrl } from '../lib/image';
 import StarRating from './StarRating';
 import LocationSelect from './LocationSelect';
 import { nearestProvince } from '../lib/turkey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface Props {
   visible: boolean;
@@ -27,6 +28,7 @@ export default function AddToiletModal({
   onSubmit,
   desktop,
 }: Props) {
+  const dialogRef = useDialogFocus<HTMLDivElement>({ active: visible });
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ToiletCategory>('kafe');
   const [fee, setFee] = useState<Fee | null>(null);
@@ -113,7 +115,7 @@ export default function AddToiletModal({
   };
 
   return (
-    <div className={`absolute inset-0 z-50 ${visible ? '' : 'hidden'}`} role="dialog" aria-modal="true" aria-label="Tuvalet ekle">
+    <div ref={dialogRef} className={`absolute inset-0 z-50 ${visible ? '' : 'hidden'}`} role="dialog" aria-modal="true" aria-label="Tuvalet ekle">
       <div className="absolute inset-0 animate-fade-in bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
@@ -141,7 +143,7 @@ export default function AddToiletModal({
               <span className="text-sm font-bold">
                 Dış mekan fotoğrafı <span className="text-red-600" aria-hidden>*</span>
               </span>
-              <span className="text-[11px] font-semibold text-ink-muted">Zorunlu</span>
+              <span className="text-xs font-semibold text-ink-muted">Zorunlu</span>
             </div>
             <p className="mb-2 text-xs text-ink-muted">Girişin ya da bina cephesinin net bir fotoğrafı. Yöneticiler mekanı bu fotoğrafla doğrular.</p>
             <input
@@ -158,7 +160,7 @@ export default function AddToiletModal({
             {photo ? (
               <div className="relative overflow-hidden rounded-3xl">
                 <img src={photo} alt="Dış mekan fotoğrafı önizlemesi" className="h-48 w-full object-cover" />
-                <span className="absolute left-3 top-3 rounded-full bg-green-600 px-2.5 py-1 text-[11px] font-bold text-white shadow">✓ Fotoğraf eklendi</span>
+                <span className="absolute left-3 top-3 rounded-full bg-green-600 px-2.5 py-1 text-xs font-bold text-white shadow">✓ Fotoğraf eklendi</span>
                 <div className="absolute bottom-3 right-3 flex gap-2">
                   <button
                     type="button"
@@ -192,7 +194,7 @@ export default function AddToiletModal({
                   <ImagePlus size={28} />
                 )}
                 <span className="text-sm font-bold">Giriş / bina cephesi fotoğrafı ekle</span>
-                <span className="text-[11px] text-ink-muted">Kamera veya galeri · JPEG, PNG, WebP</span>
+                <span className="text-xs text-ink-muted">Kamera veya galeri · JPEG, PNG, WebP</span>
               </button>
             )}
             {errors.photo && <p id="photo-error" role="alert" className="mt-1 text-xs font-semibold text-red-600">{errors.photo}</p>}

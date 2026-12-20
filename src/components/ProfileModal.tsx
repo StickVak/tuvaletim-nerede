@@ -169,7 +169,7 @@ export default function ProfileModal({ onClose, onOpenPlace, onOpenPublic, onToa
               <div key={s.l} className="rounded-2xl bg-card px-1 py-3">
                 <s.i size={15} className="mx-auto text-brand-dark" />
                 <div className="mt-1 text-lg font-extrabold">{s.n}</div>
-                <div className="text-[10px] font-semibold text-ink-muted">{s.l}</div>
+                <div className="text-xs font-semibold text-ink-muted">{s.l}</div>
               </div>
             ))}
           </div>
@@ -238,7 +238,7 @@ export default function ProfileModal({ onClose, onOpenPlace, onOpenPublic, onToa
                         </span>
                         {a.comment && <span className="mt-0.5 block truncate text-xs text-ink-muted">“{a.comment}”</span>}
                       </span>
-                      <span className="shrink-0 text-[11px] text-ink-muted">{relTime(a.at)}</span>
+                      <span className="shrink-0 text-xs text-ink-muted">{relTime(a.at)}</span>
                     </button>
                   </li>
                 ))}
@@ -261,9 +261,9 @@ export default function ProfileModal({ onClose, onOpenPlace, onOpenPublic, onToa
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-bold">
                         <span className="truncate">{d.label}</span>
-                        {d.current && <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold text-onbrand">Bu cihaz</span>}
+                        {d.current && <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-extrabold text-onbrand">Bu cihaz</span>}
                       </span>
-                      <span className="block text-[11px] text-ink-muted">
+                      <span className="block text-xs text-ink-muted">
                         Son kullanım {relTime(d.lastUsedAt)}
                         {d.remembered === false && ' · tarayıcı kapanınca biter'}
                       </span>

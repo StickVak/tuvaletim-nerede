@@ -31,7 +31,7 @@ export default function RouteCard({ place, route, desktop, onRouteCount, routeOn
           <Navigation size={20} fill="currentColor" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Yol tarifi</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">Yol tarifi</p>
           <h2 className="truncate text-base font-extrabold leading-tight">{place.name}</h2>
           <div className="mt-1 flex items-baseline gap-3">
             {route.loading ? (
@@ -71,7 +71,7 @@ export default function RouteCard({ place, route, desktop, onRouteCount, routeOn
         </button>
       </div>
       {route.approximate && !route.loading && (
-        <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-[11px] text-ink-muted">
+        <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-xs text-ink-muted">
           <Info size={12} /> Rota servisine ulaşılamadı; kuş uçuşu mesafe gösteriliyor.
         </p>
       )}

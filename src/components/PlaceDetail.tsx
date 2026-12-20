@@ -10,6 +10,7 @@ import { formatDistanceWalk, formatScore } from '../lib/geo';
 import StarRating from './StarRating';
 import { PriceBadge } from './Badges';
 import FeeVoteInput, { parsePrice } from './FeeVoteInput';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface Props {
   place: PlaceView;
@@ -51,6 +52,7 @@ function ScoreBar({ label, icon: Icon, value }: { label: string; icon: typeof Sp
 }
 
 export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute, onToggleFavorite, onReport, onOpenUser, onToast, onCelebrate }: Props) {
+  const dialogRef = useDialogFocus<HTMLDivElement>({ trap: !desktop });
   const auth = useAuth();
   const cat = CATEGORIES[place.category];
   const CatIcon = cat.icon;
@@ -93,7 +95,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
   };
 
   return (
-    <div className={`absolute z-[45] ${desktop ? 'bottom-4 left-[432px] top-4 w-[400px]' : 'inset-0'}`} role="dialog" aria-label={`${place.name} detayı`}>
+    <div ref={dialogRef} className={`absolute z-[45] ${desktop ? 'bottom-4 left-[432px] top-4 w-[400px]' : 'inset-0'}`} role="dialog" aria-modal={desktop ? undefined : true} aria-label={`${place.name} detayı`}>
       {!desktop && <div className="absolute inset-0 animate-fade-in bg-black/30" onClick={onClose} />}
       <div
         className={`flex flex-col overflow-hidden bg-surface shadow-sheet ${
@@ -126,7 +128,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               <span className="flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-[#1A1A1A]">
                 <CatIcon size={14} /> {cat.label}
               </span>
-              {place.source === 'user' && <span className="rounded-full bg-black/70 px-2.5 py-1.5 text-[10px] font-bold text-white">Topluluk ekledi</span>}
+              {place.source === 'user' && <span className="rounded-full bg-black/70 px-2.5 py-1.5 text-xs font-bold text-white">Topluluk ekledi</span>}
             </div>
           </div>
 
@@ -143,7 +145,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               </div>
               <div className="shrink-0 rounded-2xl bg-brand px-3 py-2 text-center text-onbrand">
                 <div className="text-xl font-extrabold leading-none">{stats.voteCount ? formatScore(stats.rating) : '–'}</div>
-                <div className="mt-1 text-[10px] font-bold opacity-70">{stats.voteCount} OY</div>
+                <div className="mt-1 text-xs font-bold opacity-70">{stats.voteCount} OY</div>
               </div>
             </div>
 
@@ -178,7 +180,6 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
               <div className="rounded-2xl bg-card p-3">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><Wallet size={14} /> Ücret</div>
                 <div className="mt-1.5"><PriceBadge stats={stats} size="md" /></div>
-                {!stats.voteCount && <div className="mt-1 text-[10px] text-ink-muted">Türe göre tahmini</div>}
               </div>
               <div className="rounded-2xl bg-card p-3">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><Clock size={14} /> Saatler</div>
@@ -299,7 +300,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
                     className="mt-2 w-full resize-none rounded-2xl border-2 border-transparent bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-brand-dark"
                   />
                   <div className="mt-1 flex items-center justify-between">
-                    <span className="text-[11px] text-ink-muted">{comment.length}/280</span>
+                    <span className="text-xs text-ink-muted">{comment.length}/280</span>
                     <button
                       type="button"
                       onClick={send}
@@ -332,10 +333,10 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
                           <button type="button" onClick={() => onOpenUser(r.userId)} className="block truncate text-left text-sm font-bold text-ink hover:underline">
                             {r.displayName}
                           </button>
-                          <span className="text-[11px] text-ink-muted">{relTime(r.updatedAt)}</span>
+                          <span className="text-xs text-ink-muted">{relTime(r.updatedAt)}</span>
                         </div>
                       </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
                         <span className="flex items-center gap-1">Temizlik <StarRating value={r.cleanliness} size={10} /></span>
                         <span className="flex items-center gap-1">Konfor <StarRating value={r.comfort} size={10} /></span>
                         <span>{voteFeeLabel(r)}</span>
@@ -357,7 +358,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
 function PhotoCreditLine({ credit }: { credit: PhotoCredit }) {
   const sourceName = credit.source === 'mapillary' ? 'Mapillary' : 'Wikimedia Commons';
   return (
-    <p className="absolute inset-x-0 top-0 truncate bg-gradient-to-b from-black/60 to-transparent pb-5 pl-3 pr-28 pt-1.5 text-[10px] font-medium text-white/90">
+    <p className="absolute inset-x-0 top-0 truncate bg-gradient-to-b from-black/60 to-transparent pb-5 pl-3 pr-28 pt-1.5 text-xs font-medium text-white/90">
       Fotoğraf:{' '}
       <a href={credit.page} target="_blank" rel="noopener noreferrer" className="underline">
         {credit.author || sourceName}

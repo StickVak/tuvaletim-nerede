@@ -461,6 +461,18 @@ export default function App() {
 
   return (
     <div ref={rootRef} className="relative h-[100dvh] w-full overflow-hidden bg-surface text-ink">
+      {/* Klavye: harita işaretçilerini atlayıp doğrudan listeye geç */}
+      <a
+        href="#tuvalet-listesi"
+        onClick={(e) => {
+          e.preventDefault();
+          if (!desktop) setSheetSnap('full');
+          requestAnimationFrame(() => document.getElementById('tuvalet-listesi')?.focus());
+        }}
+        className="sr-only z-[90] rounded-full bg-ink px-4 py-2 text-sm font-bold text-surface focus:not-sr-only focus:absolute focus:left-3 focus:top-3"
+      >
+        Listeye atla
+      </a>
       <MapView
         initialCenter={TURKEY_CENTER}
         initialZoom={TURKEY_ZOOM}
@@ -551,7 +563,7 @@ export default function App() {
                   {filterCount > 0 && ` · ${filterCount} filtre`}
                 </p>
               </div>
-              <span className="flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold text-ink-soft">
+              <span className="flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-bold text-ink-soft">
                 <MapPin size={12} className={user ? 'text-blue-600' : 'text-ink-muted'} /> {user ? 'Konumunuz' : 'Konum yok'}
               </span>
             </div>
@@ -561,13 +573,13 @@ export default function App() {
               type="button"
               onClick={startEmergency}
               aria-label="Acil: en uygun tuvaleti bul"
-              className="flex h-11 items-center gap-2 rounded-full bg-red-500 px-4 text-sm font-bold text-white transition-colors hover:bg-red-600"
+              className="flex h-11 items-center gap-2 rounded-full bg-red-600 px-4 text-sm font-bold text-white transition-colors hover:bg-red-700"
             >
               <Siren size={18} /> Acil
             </button>
           }
         >
-          <div className="px-4 pb-3 pt-1.5">
+          <div id="tuvalet-listesi" tabIndex={-1} aria-label="Tuvalet listesi" className="px-4 pb-3 pt-1.5 outline-none">
             <SearchBox value={query} onChange={setQuery} onFocus={() => setSheetSnap('full')} />
           </div>
           {listed.length === 0 ? (

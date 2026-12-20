@@ -52,7 +52,7 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <PriceBadge stats={place.stats} />
-            <span className="truncate text-[11px] font-semibold text-ink-muted">
+            <span className="truncate text-xs font-semibold text-ink-muted">
               {cat.label}
               {place.district || place.province ? ` · ${[place.district, place.province].filter(Boolean).join(', ')}` : ''}
             </span>
@@ -60,10 +60,10 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
           </div>
           <h3 className="mt-1 truncate text-[15px] font-bold leading-tight text-ink">{place.name}</h3>
           {onRouteBadge && (
-            <p className="mt-1 inline-flex items-center rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">Rota Üzerinde 📍</p>
+            <p className="mt-1 inline-flex items-center rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">Rota Üzerinde 📍</p>
           )}
           {place.status.closed && (
-            <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-bold text-white">
+            <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-orange-600 px-2 py-0.5 text-xs font-bold text-white">
               <AlertTriangle size={11} /> Geçici Olarak Kapalı Bildirildi
             </p>
           )}
@@ -83,7 +83,7 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
             e.stopPropagation();
             onRoute(place.id);
           }}
-          className="flex shrink-0 flex-col items-center gap-1 self-stretch rounded-2xl bg-ink px-3 py-2 text-[10px] font-bold text-surface transition hover:opacity-90 active:scale-95"
+          className="flex shrink-0 flex-col items-center gap-1 self-stretch rounded-2xl bg-ink px-3 py-2 text-xs font-bold text-surface transition hover:opacity-90 active:scale-95"
           aria-label={`${place.name} için yol tarifi`}
         >
           <span className="flex flex-1 items-center">

@@ -43,7 +43,7 @@ export default function UserProfileModal({ userId, onClose, onOpenPlace }: { use
               <div key={s.l} className="rounded-2xl bg-card p-3">
                 <s.i size={16} className="mx-auto text-brand-dark" />
                 <div className="mt-1 text-xl font-extrabold">{s.n}</div>
-                <div className="text-[11px] font-semibold text-ink-muted">{s.l}</div>
+                <div className="text-xs font-semibold text-ink-muted">{s.l}</div>
               </div>
             ))}
           </div>
@@ -58,7 +58,7 @@ export default function UserProfileModal({ userId, onClose, onOpenPlace }: { use
                   <button type="button" onClick={() => onOpenPlace(r.placeId)} className="text-left text-sm font-bold text-ink hover:underline">
                     {r.placeName}
                   </button>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
                     <span className="flex items-center gap-1">Temizlik <StarRating value={r.cleanliness} size={10} /></span>
                     <span className="flex items-center gap-1">Konfor <StarRating value={r.comfort} size={10} /></span>
                     <span>{voteFeeLabel(r)}</span>

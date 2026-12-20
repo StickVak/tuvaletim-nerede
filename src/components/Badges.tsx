@@ -11,7 +11,7 @@ const FEE_HINT = {
 
 /** Ücret rozeti; oy yoksa (tür tahmini) "tahmini" eki ve açıklama */
 export function PriceBadge({ stats, size = 'sm' }: { stats: Pick<PlaceStats, 'isPaid' | 'avgPrice' | 'fee' | 'feeEstimated'>; size?: 'sm' | 'md' }) {
-  const cls = size === 'md' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[11px]';
+  const cls = size === 'md' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-xs';
   const fee = feeOf(stats);
   const title = stats.feeEstimated ? `${FEE_HINT[fee]} (tahmini: mekan türüne göre, henüz oy yok)` : FEE_HINT[fee];
   return (

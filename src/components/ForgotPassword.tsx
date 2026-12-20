@@ -4,6 +4,7 @@ import { ApiError, api } from '../api';
 import CodeInput from './CodeInput';
 import { useNow } from '../hooks/useNow';
 import { formatWait, retryHint, secondsLeft, waitSecondsFromError } from '../lib/otp';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 const input =
   'w-full rounded-2xl border-2 border-transparent bg-card px-4 py-3 text-[15px] font-medium text-ink outline-none transition placeholder:text-ink-muted focus:border-brand-dark';
@@ -30,6 +31,7 @@ export default function ForgotPassword({
   onDone: (email: string) => void;
   onClose: () => void;
 }) {
+  const dialogRef = useDialogFocus<HTMLDivElement>({});
   const [step, setStep] = useState<'email' | 'code' | 'done'>('email');
   const [email, setEmail] = useState(EMAIL_RE.test(initialEmail.trim()) ? initialEmail.trim() : '');
   const [code, setCode] = useState('');
@@ -107,7 +109,7 @@ export default function ForgotPassword({
   const subtitle = step === 'email' ? 'E-postanıza bir sıfırlama kodu göndereceğiz' : step === 'code' ? 'Kodu ve yeni şifrenizi girin' : 'Yeni şifrenizle giriş yapın';
 
   return (
-    <div className="absolute inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Şifre sıfırlama">
+    <div ref={dialogRef} className="absolute inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Şifre sıfırlama">
       <div className="absolute inset-0 animate-fade-in bg-black/50" onClick={onClose} />
       <form onSubmit={submit} noValidate className="relative w-full max-w-sm animate-sheet-in rounded-t-[32px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:animate-slide-up sm:rounded-[32px]">
         <div className="flex items-center justify-between">

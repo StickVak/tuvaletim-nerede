@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import StarRating from './StarRating';
 import FeeVoteInput, { parsePrice } from './FeeVoteInput';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface Props {
   place: PlaceView;
@@ -38,6 +39,7 @@ function YesNo({ label, value, onChange }: { label: string; value: boolean | nul
 
 /** Yolculuk sonu: hızlı değerlendirme (açık mıydı, kağıt, temizlik/konfor, ücret) */
 export default function ArrivalModal({ place, onSkip, onDone, onError }: Props) {
+  const dialogRef = useDialogFocus<HTMLDivElement>({});
   const { user, openAuth } = useAuth();
   const [wasOpen, setWasOpen] = useState<boolean | null>(null);
   const [hadPaper, setHadPaper] = useState<boolean | null>(null);
@@ -65,7 +67,7 @@ export default function ArrivalModal({ place, onSkip, onDone, onError }: Props) 
   };
 
   return (
-    <div className="absolute inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Varış ve değerlendirme">
+    <div ref={dialogRef} className="absolute inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Varış ve değerlendirme">
       <div className="absolute inset-0 animate-fade-in bg-black/50" />
       <div className="relative max-h-[90%] w-full max-w-sm animate-slide-up overflow-y-auto rounded-[28px] bg-surface p-6 text-ink shadow-2xl">
         <div className="flex flex-col items-center text-center">
