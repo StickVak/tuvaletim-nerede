@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { reducedMotion } from '../lib/motion';
+import { t } from '../lib/i18n';
 
 export interface CelebrationData {
   id: number;
@@ -92,9 +93,9 @@ export default function Celebration({ data, onDone }: { data: CelebrationData; o
         {data.text && <p className="mt-1 text-sm text-ink-soft">{data.text}</p>}
         {data.contributions !== undefined && (
           <div className="mt-4 flex items-center gap-2">
-            <span className="tn-badge-pop rounded-full bg-brand px-3 py-1 text-sm font-extrabold text-onbrand">+1 katkı</span>
+            <span className="tn-badge-pop rounded-full bg-brand px-3 py-1 text-sm font-extrabold text-onbrand">{t('+1 katkı')}</span>
             <span className="text-sm font-semibold text-ink-soft">
-              Toplam: <b className="tabular-nums text-ink">{count}</b>
+              {t('Toplam:')}{' '}<b className="tabular-nums text-ink">{count}</b>
             </span>
           </div>
         )}

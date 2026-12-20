@@ -4,6 +4,7 @@ import type { ToiletCategory } from '../types';
 
 type FeeType = 'free' | 'paid';
 import { CATEGORIES } from './categories';
+import { t } from './i18n.ts';
 
 export type PinState = 'normal' | 'selected' | 'emergency' | 'new';
 const iconCache = new Map<string, L.DivIcon>();
@@ -19,11 +20,11 @@ export function toiletIcon(category: ToiletCategory, fee: FeeType, state: PinSta
     state === 'new'
       ? ''
       : closed
-        ? '<span class="tn-pin-free tn-pin-closed">Kapalı</span>'
+        ? `<span class="tn-pin-free tn-pin-closed">${t('Kapalı')}</span>`
         : onRoute
-          ? '<span class="tn-pin-free tn-pin-route">Yolda</span>'
+          ? `<span class="tn-pin-free tn-pin-route">${t('Yolda')}</span>`
         : fee === 'free'
-          ? '<span class="tn-pin-free">Ücretsiz</span>'
+          ? `<span class="tn-pin-free">${t('Ücretsiz')}</span>`
           : '';
   // Pin rengi mekan türüne göre (CSS değişkeni; seçili/acil/yeni durumları kendi rengini kullanır)
   const html = `<div class="tn-pin tn-cat-${category} ${state !== 'normal' ? `is-${state}` : ''} ${closed ? 'is-closed' : ''} ${onRoute ? 'is-on-route' : ''}" style="--pin:${pin};--pin-ink:${pinInk}">

@@ -9,6 +9,7 @@ import { PrivacyLink, TERMS_REQUIRED, TermsLink } from '../lib/legal';
 import { failureTitle, formatWait, resendLabel, retryHint, secondsLeft, sendButton, waitSecondsFromError } from '../lib/otp';
 import { isNativeApp, startGoogleLogin } from '../lib/nativeAuth';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { lang, t } from '../lib/i18n';
 
 const input =
   'w-full rounded-2xl border-2 border-transparent bg-card px-4 py-3 text-[15px] font-medium text-ink outline-none transition placeholder:text-ink-muted focus:border-brand-dark';
@@ -86,7 +87,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
           setUsername(mail);
           setPassword('');
           setError('');
-          setNotice({ tone: 'ok', text: 'Şifreniz güncellendi. Yeni şifrenizle giriş yapın.' });
+          setNotice({ tone: 'ok', text: t('Şifreniz güncellendi. Yeni şifrenizle giriş yapın.') });
           openAuth('login');
         }}
       />
@@ -130,18 +131,18 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
     const fromCodeStep = step === 'code';
     try {
       const r = await sendCode(email.trim(), username.trim());
-      const t = Date.now();
-      setResendAt(t + r.resendIn * 1000);
-      setExpiresAt(t + r.expiresIn * 1000);
+      const sentAt = Date.now();
+      setResendAt(sentAt + r.resendIn * 1000);
+      setExpiresAt(sentAt + r.expiresIn * 1000);
       setCooldownUntil(0);
       syncNow();
       setCode('');
       setStep('code');
       if (r.delivery === 'uncertain') {
         // Sağlayıcı geç yanıt verdi: kod yine de gelebilir; kısa süre sonra yenisi istenebilir
-        setNotice({ tone: 'warn', text: r.message ?? 'E-posta gönderimi gecikiyor; kod birkaç dakika içinde gelebilir.' });
+        setNotice({ tone: 'warn', text: r.message ?? t('E-posta gönderimi gecikiyor; kod birkaç dakika içinde gelebilir.') });
       } else if (fromCodeStep) {
-        setNotice({ tone: 'ok', text: 'Yeni kod gönderildi. En son gelen kodu kullanın.' });
+        setNotice({ tone: 'ok', text: t('Yeni kod gönderildi. En son gelen kodu kullanın.') });
       }
     } catch (err) {
       const apiErr = err instanceof ApiError ? err : null;
@@ -167,7 +168,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
   };
 
   const verify = async (c = code) => {
-    if (c.length !== 6) return setError('E-postanıza gelen 6 haneli kodu girin.');
+    if (c.length !== 6) return setError(t('E-postanıza gelen 6 haneli kodu girin.'));
     setBusy(true);
     setError('');
     try {
@@ -194,9 +195,9 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
     e.preventDefault();
     if (onCodeStep) return verify();
     if (isRegister) {
-      if (!USERNAME_RE.test(username.trim())) return setError('Kullanıcı adı 3-30 karakter olmalı; harf, rakam, _ . - kullanılabilir.');
-      if (!EMAIL_RE.test(email.trim())) return setError('Geçerli bir e-posta adresi girin.');
-      if (password.length < 6) return setError('Şifre en az 6 karakter olmalı.');
+      if (!USERNAME_RE.test(username.trim())) return setError(t('Kullanıcı adı 3-30 karakter olmalı; harf, rakam, _ . - kullanılabilir.'));
+      if (!EMAIL_RE.test(email.trim())) return setError(t('Geçerli bir e-posta adresi girin.'));
+      if (password.length < 6) return setError(t('Şifre en az 6 karakter olmalı.'));
       if (!terms) return needTerms();
       if (cooldown > 0 || sending) return; // bekleme sürerken Enter ile de gönderilmez
       return requestCode();
@@ -216,15 +217,15 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
   };
 
   return (
-    <div ref={dialogRef} className="absolute inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={isRegister ? 'Kayıt ol' : 'Giriş yap'}>
+    <div ref={dialogRef} className="absolute inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={isRegister ? t('Kayıt ol') : t('Giriş yap')}>
       <div className="absolute inset-0 animate-fade-in bg-black/50" onClick={closeAuth} />
       <form onSubmit={submit} noValidate className="relative w-full max-w-sm animate-sheet-in rounded-t-[32px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:animate-slide-up sm:rounded-[32px]">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-extrabold text-ink">{onCodeStep ? 'E-postanızı doğrulayın' : isRegister ? 'Kayıt Ol' : 'Giriş Yap'}</h2>
-            <p className="text-xs text-ink-muted">{onCodeStep ? 'Son adım: 6 haneli kod' : 'Tuvalet eklemek ve puanlamak için'}</p>
+            <h2 className="text-lg font-extrabold text-ink">{onCodeStep ? t('E-postanızı doğrulayın') : isRegister ? t('Kayıt Ol') : t('Giriş Yap')}</h2>
+            <p className="text-xs text-ink-muted">{onCodeStep ? t('Son adım: 6 haneli kod') : t('Tuvalet eklemek ve puanlamak için')}</p>
           </div>
-          <button type="button" onClick={closeAuth} aria-label="Kapat" className="rounded-full bg-card p-2 text-ink">
+          <button type="button" onClick={closeAuth} aria-label={t('Kapat')} className="rounded-full bg-card p-2 text-ink">
             <X size={18} />
           </button>
         </div>
@@ -234,7 +235,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
             <div className="flex items-start gap-3 rounded-2xl bg-brand-soft p-3.5 text-sm text-ink">
               <MailCheck size={20} className="mt-0.5 shrink-0" />
               <p>
-                <b className="break-all">{email.trim()}</b> adresine 6 haneli bir kod gönderdik. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin.
+                <b className="break-all">{email.trim()}</b> {t('adresine 6 haneli bir kod gönderdik. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin.')}
               </p>
             </div>
 
@@ -252,7 +253,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
 
             <div className="mt-3 flex items-center justify-between text-xs font-semibold">
               <span className={expiresIn > 0 ? 'text-ink-muted' : 'text-red-600'} aria-live="polite">
-                {expiresIn > 0 ? `Kod ${formatWait(expiresIn)} içinde geçersiz olur` : 'Kodun süresi doldu'}
+                {expiresIn > 0 ? t('Kod {v0} içinde geçersiz olur', { v0: formatWait(expiresIn) }) : t('Kodun süresi doldu')}
               </span>
               <button
                 type="button"
@@ -277,7 +278,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                   onClick={() => switchTo(m)}
                   className={`rounded-xl py-2.5 text-sm font-bold transition ${authMode === m ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted'}`}
                 >
-                  {m === 'login' ? 'Giriş Yap' : 'Kayıt Ol'}
+                  {m === 'login' ? t('Giriş Yap') : t('Kayıt Ol')}
                 </button>
               ))}
             </div>
@@ -290,24 +291,24 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                   disabled={googleBusy}
                   className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-surface py-3 text-[15px] font-bold text-ink ring-1 ring-line transition hover:bg-card disabled:opacity-60"
                 >
-                  {googleBusy ? <Loader2 size={18} className="animate-spin" /> : <GoogleLogo />} Google ile devam et
+                  {googleBusy ? <Loader2 size={18} className="animate-spin" /> : <GoogleLogo />} {t('Google ile devam et')}
                 </button>
                 {/* Girişte Google yeni hesap da açabilir: devam etmek şartların kabulüdür (kayıtta ayrıca onay kutusu var) */}
                 {!isRegister && (
                   <p className="mt-2 px-1 text-center text-xs leading-snug text-ink-muted">
-                    Google ile devam ederek <TermsLink className="font-semibold text-ink-soft underline" />'nı ve{' '}
-                    <PrivacyLink className="font-semibold text-ink-soft underline" />'nı kabul etmiş olursunuz.
+                    {t('Google ile devam ederek')}{' '}<TermsLink className="font-semibold text-ink-soft underline" />{t('\'nı ve')}{' '}
+                    <PrivacyLink className="font-semibold text-ink-soft underline" />{t('\'nı kabul etmiş olursunuz.')}
                   </p>
                 )}
                 <div className="mt-3 flex items-center gap-3 text-xs font-semibold text-ink-muted" aria-hidden>
-                  <span className="h-px flex-1 bg-line" /> veya <span className="h-px flex-1 bg-line" />
+                  <span className="h-px flex-1 bg-line" /> {t('veya')}{' '}<span className="h-px flex-1 bg-line" />
                 </div>
               </>
             )}
 
             <div className={`${googleOn ? 'mt-3' : 'mt-4'} space-y-3`}>
               <div>
-                <label htmlFor="auth-username" className="mb-1 block px-1 text-xs font-bold text-ink-soft">{isRegister ? 'Kullanıcı adı' : 'Kullanıcı adı veya e-posta'}</label>
+                <label htmlFor="auth-username" className="mb-1 block px-1 text-xs font-bold text-ink-soft">{isRegister ? t('Kullanıcı adı') : t('Kullanıcı adı veya e-posta')}</label>
                 <input
                   id="auth-username"
                   value={username}
@@ -327,7 +328,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
               </div>
               {isRegister && (
                 <div>
-                  <label htmlFor="auth-email" className="mb-1 block px-1 text-xs font-bold text-ink-soft">E-posta</label>
+                  <label htmlFor="auth-email" className="mb-1 block px-1 text-xs font-bold text-ink-soft">{t('E-posta')}</label>
                   <input
                     id="auth-email"
                     type="email"
@@ -337,7 +338,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                       setEmail(e.target.value);
                       if (fieldError?.field === 'email') setFieldError(null);
                     }}
-                    placeholder="ornek@eposta.com"
+                    placeholder={t('ornek@eposta.com')}
                     aria-invalid={fieldError?.field === 'email'}
                     aria-describedby={fieldError?.field === 'email' ? 'email-error' : undefined}
                     autoComplete="email"
@@ -346,12 +347,12 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                   {fieldError?.field === 'email' && (
                     <p id="email-error" role="alert" className="mt-1.5 flex flex-wrap items-center gap-x-1 px-1 text-xs font-semibold text-red-600">
                       {fieldError.text}
-                      <button type="button" onClick={() => switchTo('login')} className="font-bold text-ink underline">Giriş yap</button>
+                      <button type="button" onClick={() => switchTo('login')} className="font-bold text-ink underline">{t('Giriş yap')}</button>
                     </p>
                   )}
                 </div>
               )}
-              <label htmlFor="auth-password" className="mb-1 block px-1 text-xs font-bold text-ink-soft">{isRegister ? 'Şifre (en az 6 karakter)' : 'Şifre'}</label>
+              <label htmlFor="auth-password" className="mb-1 block px-1 text-xs font-bold text-ink-soft">{isRegister ? t('Şifre (en az 6 karakter)') : t('Şifre')}</label>
               <div className="relative !mt-0">
                 <input
                   id="auth-password"
@@ -361,7 +362,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   className={`${input} pr-12`}
                 />
-                <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">
+                <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? t('Şifreyi gizle') : t('Şifreyi göster')} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">
                   {show ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
@@ -376,15 +377,15 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                     }}
                     className="text-sm font-bold text-ink underline underline-offset-2 hover:text-brand-dark"
                   >
-                    Şifremi unuttum
+                    {t('Şifremi unuttum')}
                   </button>
                 </div>
               )}
               <label className="flex cursor-pointer items-start gap-2.5 px-1 text-sm text-ink">
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#FFC300]" />
                 <span>
-                  <b className="font-semibold">Bu cihazı hatırla</b>
-                  <span className="block text-xs text-ink-muted">Bu cihazda tekrar giriş yapmanız gerekmez. Ortak kullanılan cihazlarda işareti kaldırın.</span>
+                  <b className="font-semibold">{t('Bu cihazı hatırla')}</b>
+                  <span className="block text-xs text-ink-muted">{t('Bu cihazda tekrar giriş yapmanız gerekmez. Ortak kullanılan cihazlarda işareti kaldırın.')}</span>
                 </span>
               </label>
               {isRegister && (
@@ -405,7 +406,8 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                       className="mt-0.5 h-4 w-4 accent-[#FFC300]"
                     />
                     <span>
-                      <TermsLink />'nı ve <PrivacyLink />'nı okudum, kabul ediyorum.
+                      {lang === 'en' && 'I have read and accept the '}
+                      <TermsLink />{t('\'nı ve')}{' '}<PrivacyLink />{t('\'nı okudum, kabul ediyorum.')}
                     </span>
                   </label>
                   {fieldError?.field === 'terms' && (
@@ -413,7 +415,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
                   )}
                 </div>
               )}
-              {isRegister && <p className="px-1 text-xs text-ink-muted">E-postanıza gönderilecek 6 haneli kodla hesabınızı doğrulayacaksınız.</p>}
+              {isRegister && <p className="px-1 text-xs text-ink-muted">{t('E-postanıza gönderilecek 6 haneli kodla hesabınızı doğrulayacaksınız.')}</p>}
             </div>
           </>
         )}
@@ -434,7 +436,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
             <p>{error}</p>
             {!isRegister && loginFailed && (
               <button type="button" onClick={() => { setError(''); setNotice(null); setForgot(true); }} className="mt-1 text-xs font-bold text-ink underline">
-                Şifrenizi mi unuttunuz? Kodla sıfırlayın
+                {t('Şifrenizi mi unuttunuz? Kodla sıfırlayın')}
               </button>
             )}
             {/* Ne zaman tekrar denenebileceği: canlı geri sayım (form adımı ya da kod adımındaki tekrar gönder) */}
@@ -458,7 +460,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
         >
           {(busy || (sending && !onCodeStep)) && <Loader2 size={18} className="animate-spin" />}
           {!busy && !sending && !onCodeStep && isRegister && cooldown > 0 && <Clock3 size={18} />}
-          {onCodeStep ? 'Doğrula ve Hesap Oluştur' : isRegister ? sendBtn.label : 'Giriş Yap'}
+          {onCodeStep ? t('Doğrula ve Hesap Oluştur') : isRegister ? sendBtn.label : t('Giriş Yap')}
         </button>
 
         {onCodeStep && (
@@ -471,7 +473,7 @@ export default function AuthModal({ onWelcome }: { onWelcome: (username: string)
             }}
             className="mx-auto mt-3 flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink"
           >
-            <ArrowLeft size={15} /> E-postayı değiştir
+            <ArrowLeft size={15} /> {t('E-postayı değiştir')}
           </button>
         )}
       </form>

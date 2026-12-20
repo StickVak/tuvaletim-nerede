@@ -6,6 +6,7 @@ import SearchBox from './SearchBox';
 import AccountButton from './AccountButton';
 import FilterPanel from './FilterPanel';
 import ShowMore, { useListLimit } from './ShowMore';
+import { locale, t } from '../lib/i18n';
 
 interface Props {
   places: PlaceView[];
@@ -44,7 +45,7 @@ export default function Sidebar({
         <button
           type="button"
           onClick={onOpenSettings}
-          aria-label="Ayarlar"
+          aria-label={t('Ayarlar')}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-card text-ink transition hover:bg-line/60"
         >
           <SettingsIcon size={19} />
@@ -55,10 +56,10 @@ export default function Sidebar({
         <button
           type="button"
           onClick={onEmergency}
-          aria-label="Acil: en uygun tuvaleti bul"
+          aria-label={t('Acil: en uygun tuvaleti bul')}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 py-3 text-base font-bold text-white transition-colors hover:bg-red-700"
         >
-          <Siren size={19} /> Acil
+          <Siren size={19} /> {t('Acil')}
         </button>
 
         <div className="mt-4">
@@ -69,7 +70,7 @@ export default function Sidebar({
         <details className="group mt-3">
           <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl bg-card px-3 py-2 text-sm font-bold text-ink [&::-webkit-details-marker]:hidden">
             <span>
-              Filtre ve sıralama
+              {t('Filtre ve sıralama')}
               {activeFilters > 0 && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 text-xs text-onbrand">{activeFilters}</span>}
             </span>
             <ChevronDown size={16} className="transition group-open:rotate-180" aria-hidden="true" />
@@ -80,14 +81,14 @@ export default function Sidebar({
         </details>
 
         <p className="mt-4 flex items-center justify-between gap-2 pb-2 text-xs font-semibold text-ink-muted" role="status" aria-live="polite">
-          <span>{staleLabel ?? `${places.length.toLocaleString('tr-TR')} mekan listeleniyor`}</span>
+          <span>{staleLabel ?? `${places.length.toLocaleString(locale)} mekan listeleniyor`}</span>
           <span className="flex items-center gap-1 font-medium">
-            <MapPin size={12} className={hasLocation ? 'text-blue-600' : ''} /> {hasLocation ? 'Konumunuz belirlendi' : 'Konum bekleniyor'}
+            <MapPin size={12} className={hasLocation ? 'text-blue-600' : ''} /> {hasLocation ? t('Konumunuz belirlendi') : t('Konum bekleniyor')}
           </span>
         </p>
       </div>
 
-      <div id="tuvalet-listesi" tabIndex={-1} aria-label="Tuvalet listesi" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5 outline-none">
+      <div id="tuvalet-listesi" tabIndex={-1} aria-label={t('Tuvalet listesi')} className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5 outline-none">
         {notice}
         {places.length === 0 ? (
           empty

@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 /**
  * Harita karo sağlayıcıları. Görünüm: OpenStreetMap'in standart haritası (kullanıcıların alıştığı stil).
  * - OSM karo sunucusu Referer göndermeyen tarayıcı isteklerini "403 Access blocked" görseliyle reddeder; yönetim paneli
@@ -16,7 +17,7 @@ export interface TileProvider {
 /** Karo isteklerinde gönderilecek Referer politikası (OSM karo kullanım kuralı geçerli bir Referer ister) */
 export const TILE_REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
-const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları';
+const OSM_ATTRIBUTION = `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ${t('katkıcıları')}`;
 
 export const TILE_PROVIDERS: TileProvider[] = [
   {

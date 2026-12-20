@@ -5,6 +5,7 @@ import { CATEGORIES, placePhoto } from '../lib/categories';
 import { formatDistance, formatWalk } from '../lib/geo';
 import StarRating from './StarRating';
 import { FeatureIcons, PriceBadge, RatingText } from './Badges';
+import { t } from '../lib/i18n';
 
 interface Props {
   place: PlaceView;
@@ -49,7 +50,7 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
           </div>
           <button
             type="button"
-            aria-label={place.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+            aria-label={place.isFavorite ? t('Favorilerden çıkar') : 'Favorilere ekle'}
             aria-pressed={place.isFavorite}
             onClick={(e) => {
               e.stopPropagation();
@@ -75,12 +76,12 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
           </p>
           {onRouteBadge && (
             <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">
-              <Route size={12} aria-hidden="true" /> Yolunuzun üstünde
+              <Route size={12} aria-hidden="true" /> {t('Yolunuzun üstünde')}
             </p>
           )}
           {place.status.closed && (
             <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-orange-600 px-2 py-0.5 text-xs font-bold text-white">
-              <AlertTriangle size={11} /> Geçici Olarak Kapalı Bildirildi
+              <AlertTriangle size={11} /> {t('Geçici Olarak Kapalı Bildirildi')}
             </p>
           )}
           {(place.stats.voteCount > 0 || walk) && (
@@ -102,12 +103,12 @@ export default function ToiletListItem({ place, active, onRouteBadge, onSelect, 
             onRoute(place.id);
           }}
           className="flex shrink-0 flex-col items-center gap-1 self-stretch rounded-2xl bg-ink px-3 py-2 text-xs font-bold text-surface transition hover:opacity-90 active:scale-95"
-          aria-label={`${place.name} için yol tarifi`}
+          aria-label={t('{name} için yol tarifi', { name: place.name })}
         >
           <span className="flex flex-1 items-center">
             <Navigation size={18} className="text-brand dark:text-surface" fill="currentColor" />
           </span>
-          Yol Tarifi
+          {t('Yol Tarifi')}
         </button>
       </div>
     </li>

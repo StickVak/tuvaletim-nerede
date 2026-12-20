@@ -1,4 +1,5 @@
 import { Search, X } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 /** Arama kutusu: odaklanınca sarı çerçeve parlar, simge renklenir (onFocus: mobilde panel tam açılır) */
 export default function SearchBox({ value, onChange, onFocus }: { value: string; onChange: (v: string) => void; onFocus?: () => void }) {
@@ -12,12 +13,12 @@ export default function SearchBox({ value, onChange, onFocus }: { value: string;
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={onFocus}
-        placeholder="Mekan, ilçe veya şehir ara"
+        placeholder={t('Mekan, ilçe veya şehir ara')}
         className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-ink-muted"
-        aria-label="Mekan ara"
+        aria-label={t('Mekan ara')}
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} aria-label="Aramayı temizle" className="animate-fade-in rounded-full p-0.5 text-ink-muted hover:bg-line">
+        <button type="button" onClick={() => onChange('')} aria-label={t('Aramayı temizle')} className="animate-fade-in rounded-full p-0.5 text-ink-muted hover:bg-line">
           <X size={15} />
         </button>
       )}

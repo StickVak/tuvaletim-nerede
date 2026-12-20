@@ -1,4 +1,5 @@
 import type { PhotoCredit, Place, PlaceStats, PlaceStatus, ToiletCategory } from '../types';
+import { t } from './i18n.ts';
 
 /** GET /api/places?compact=1 yanıtı (server/routes/places.js listPlaces) */
 export interface CompactPlaces {
@@ -25,7 +26,7 @@ export async function withRows(r: CompactPlaces, fetchImpl: typeof fetch = fetch
   const url = r.rowsUrl;
   if (!rowFiles.has(url)) {
     const p = fetchImpl(url, { credentials: 'same-origin' }).then(async (res) => {
-      if (!res.ok) throw new Error('Mekan listesi yüklenemedi. Sayfayı yenileyin.');
+      if (!res.ok) throw new Error(t('Mekan listesi yüklenemedi. Sayfayı yenileyin.'));
       return (await res.json()) as CompactRow[];
     });
     rowFiles.set(url, p);
@@ -38,7 +39,7 @@ export const COMPACT_FIELDS = ['id', 'name', 'category', 'province', 'district',
 
 /** Kompakt yanıtı tam Place listesine açar; satırların diğer alanları OSM kaydının varsayılanlarıdır */
 export function expandPlaces(r: CompactPlaces): Place[] {
-  if (r.fields.join() !== COMPACT_FIELDS.join()) throw new Error('Mekan listesi biçimi tanınmadı. Sayfayı yenileyin.');
+  if (r.fields.join() !== COMPACT_FIELDS.join()) throw new Error(t('Mekan listesi biçimi tanınmadı. Sayfayı yenileyin.'));
   const out = r.places.slice();
   const skip = new Set([...r.places.map((p) => p.id), ...(r.hidden ?? [])]);
   for (const [id, name, category, province, district, lat, lng, photoCredit] of r.rows ?? []) {

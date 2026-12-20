@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import Logo from './Logo';
 import { PLAY_STORE_URL, launchVersion, needsUpdate, storeIntentUrl } from '../lib/appVersion';
+import { t } from '../lib/i18n';
 
 type GateState = 'ok' | 'checking' | 'update';
 const CHECK_TIMEOUT_MS = 5000;
@@ -47,7 +48,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
 
   if (state === 'checking') {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-surface" aria-busy="true" aria-label="Yükleniyor">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-surface" aria-busy="true" aria-label={t('Yükleniyor')}>
         <Logo size={72} />
       </div>
     );
@@ -67,19 +68,19 @@ function UpdateRequired() {
     >
       <Logo size={88} />
       <h1 id="update-title" className="mt-6 text-2xl font-extrabold tracking-tight">
-        Güncelleme gerekli
+        {t('Güncelleme gerekli')}
       </h1>
       <p className="mt-2 max-w-xs text-sm text-ink-soft">
-        Tuvaletim Nerede?'nin yeni bir sürümü var. Uygulamayı kullanmaya devam etmek için lütfen Google Play'den güncelleyin.
+        {t('Tuvaletim Nerede?\'nin yeni bir sürümü var. Uygulamayı kullanmaya devam etmek için lütfen Google Play\'den güncelleyin.')}
       </p>
       <a
         href={storeIntentUrl()}
         className="mt-8 flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-brand py-4 text-base font-extrabold text-onbrand shadow-sm active:scale-[0.98]"
       >
-        <Download size={20} /> Güncelle
+        <Download size={20} /> {t('Güncelle')}
       </a>
       <a href={PLAY_STORE_URL} className="mt-4 text-xs font-semibold text-ink-muted underline">
-        Play Store sayfasını aç
+        {t('Play Store sayfasını aç')}
       </a>
     </main>
   );

@@ -3,6 +3,7 @@ import { TileLayer } from 'react-leaflet';
 import type { TileEvent } from 'leaflet';
 import { MapPinOff, RotateCw } from 'lucide-react';
 import { BLANK_TILE, TILE_PROVIDERS, TILE_REFERRER_POLICY, providerFailed } from '../lib/tiles';
+import { t } from '../lib/i18n';
 
 /**
  * Taban harita katmanı: sağlayıcı çalışmazsa sıradakine otomatik geçer; hiçbiri yüklenemezse haritanın üstünde
@@ -63,11 +64,11 @@ export default function BaseTiles({ compact = false }: { compact?: boolean }) {
           >
             <MapPinOff size={compact ? 14 : 18} className="shrink-0 text-ink-muted" />
             <span>
-              <b>Harita görüntüsü yüklenemedi.</b>
-              {!compact && <span className="block text-xs text-ink-muted">İşaretçiler ve konum seçimi çalışmaya devam ediyor.</span>}
+              <b>{t('Harita görüntüsü yüklenemedi.')}</b>
+              {!compact && <span className="block text-xs text-ink-muted">{t('İşaretçiler ve konum seçimi çalışmaya devam ediyor.')}</span>}
             </span>
             <button type="button" onClick={retry} className="ml-1 flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-bold hover:bg-line/60">
-              <RotateCw size={12} /> Tekrar dene
+              <RotateCw size={12} /> {t('Tekrar dene')}
             </button>
           </div>
         </div>

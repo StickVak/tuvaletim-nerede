@@ -1,5 +1,6 @@
 import type { FilterChip, PlaceView, SortMode, ToiletCategory } from '../types';
 import { isCategory } from './categories.ts';
+import { t } from './i18n.ts';
 
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const toMin = (t: string) => {
@@ -100,21 +101,21 @@ export function sortPlaces(places: PlaceView[], sort: SortMode): PlaceView[] {
 }
 
 export const SORT_LABELS: Record<SortMode, string> = {
-  distance: 'En Yakın',
-  cleanliness: 'En Temiz',
-  cheapest: 'En Ucuz / Ücretsiz',
-  popular: 'En Çok Oylanan',
+  distance: t('En Yakın'),
+  cleanliness: t('En Temiz'),
+  cheapest: t('En Ucuz / Ücretsiz'),
+  popular: t('En Çok Oylanan'),
 };
 
 export const CHIP_LABELS: Record<FilterChip, string> = {
-  free: 'Ücretsiz',
-  accessible: 'Engelli Erişimi',
-  baby: 'Bebek Bakımı',
-  open: 'Şu An Açık',
-  public: 'Şifresiz / Herkese Açık',
-  alafranga: 'Alafranga',
-  alaturka: 'Alaturka',
-  favorites: 'Favorilerim',
+  free: t('Ücretsiz'),
+  accessible: t('Engelli Erişimi'),
+  baby: t('Bebek Bakımı'),
+  open: t('Şu An Açık'),
+  public: t('Şifresiz / Herkese Açık'),
+  alafranga: t('Alafranga'),
+  alaturka: t('Alaturka'),
+  favorites: t('Favorilerim'),
 };
 
 /** Mekan türü filtresi: boş ya da tanınmayan değer (eski kayıtlı filtre) = hepsi */

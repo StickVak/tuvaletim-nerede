@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 interface Props {
   value: number;
@@ -30,7 +31,7 @@ export default function StarRating({ value, onChange, size = 14, label }: Props)
             type="button"
             role="radio"
             aria-checked={value === i}
-            aria-label={`${i} yıldız`}
+            aria-label={t('{i} yıldız', { i })}
             onClick={() => onChange?.(i)}
             className="rounded-md p-1 transition-transform active:scale-90"
           >

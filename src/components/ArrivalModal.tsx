@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import StarRating from './StarRating';
 import FeeVoteInput, { parsePrice } from './FeeVoteInput';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { t } from '../lib/i18n';
 
 interface Props {
   place: PlaceView;
@@ -30,8 +31,8 @@ function YesNo({ label, value, onChange }: { label: string; value: boolean | nul
     <div className="flex items-center justify-between gap-3">
       <span className="text-sm font-bold text-ink">{label}</span>
       <div className="grid w-36 shrink-0 grid-cols-2 gap-1 rounded-2xl bg-card p-1" role="radiogroup" aria-label={label}>
-        {btn(true, 'Evet')}
-        {btn(false, 'Hayır')}
+        {btn(true, t('Evet'))}
+        {btn(false, t('Hayır'))}
       </div>
     </div>
   );
@@ -67,37 +68,37 @@ export default function ArrivalModal({ place, onSkip, onDone, onError }: Props) 
   };
 
   return (
-    <div ref={dialogRef} className="absolute inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Varış ve değerlendirme">
+    <div ref={dialogRef} className="absolute inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('Varış ve değerlendirme')}>
       <div className="absolute inset-0 animate-fade-in bg-black/50" />
       <div className="relative max-h-[90%] w-full max-w-sm animate-slide-up overflow-y-auto rounded-[28px] bg-surface p-6 text-ink shadow-2xl">
         <div className="flex flex-col items-center text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-onbrand">
             <MapPinCheck size={28} />
           </span>
-          <h2 className="mt-3 text-lg font-extrabold">Vardın! 🎉</h2>
+          <h2 className="mt-3 text-lg font-extrabold">{t('Vardın! 🎉')}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">{place.name}</p>
         </div>
 
         {!user ? (
           <div className="mt-6 space-y-2">
-            <p className="text-center text-sm text-ink-soft">Deneyimini paylaşmak için giriş yap.</p>
+            <p className="text-center text-sm text-ink-soft">{t('Deneyimini paylaşmak için giriş yap.')}</p>
             <button type="button" onClick={() => openAuth('login')} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand py-3 text-sm font-extrabold text-onbrand">
-              <LogIn size={16} /> Giriş yap ve değerlendir
+              <LogIn size={16} /> {t('Giriş yap ve değerlendir')}
             </button>
           </div>
         ) : (
           <div className="mt-6 space-y-3">
-            <YesNo label="Açık mıydı?" value={wasOpen} onChange={setWasOpen} />
+            <YesNo label={t('Açık mıydı?')} value={wasOpen} onChange={setWasOpen} />
             {wasOpen && (
               <>
-                <YesNo label="Kağıt var mıydı?" value={hadPaper} onChange={setHadPaper} />
+                <YesNo label={t('Kağıt var mıydı?')} value={hadPaper} onChange={setHadPaper} />
                 <div className="flex items-center justify-between rounded-2xl bg-card px-3 py-1.5">
-                  <span className="text-sm font-bold">Temizlik</span>
-                  <StarRating value={cleanliness} onChange={setCleanliness} size={22} label="Temizlik puanı" />
+                  <span className="text-sm font-bold">{t('Temizlik')}</span>
+                  <StarRating value={cleanliness} onChange={setCleanliness} size={22} label={t('Temizlik puanı')} />
                 </div>
                 <div className="flex items-center justify-between rounded-2xl bg-card px-3 py-1.5">
-                  <span className="text-sm font-bold">Konfor</span>
-                  <StarRating value={comfort} onChange={setComfort} size={22} label="Konfor puanı" />
+                  <span className="text-sm font-bold">{t('Konfor')}</span>
+                  <StarRating value={comfort} onChange={setComfort} size={22} label={t('Konfor puanı')} />
                 </div>
                 <FeeVoteInput fee={fee} price={price} onChange={(f, v) => { setFee(f); setPrice(v); }} />
               </>
@@ -108,12 +109,12 @@ export default function ArrivalModal({ place, onSkip, onDone, onError }: Props) 
               disabled={!ready || busy}
               className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand py-3.5 text-base font-extrabold text-onbrand transition hover:bg-brand-dark disabled:opacity-50"
             >
-              {busy && <Loader2 size={18} className="animate-spin" />} Gönder
+              {busy && <Loader2 size={18} className="animate-spin" />} {t('Gönder')}
             </button>
           </div>
         )}
         <button type="button" onClick={onSkip} className="mt-2 w-full rounded-2xl py-2.5 text-sm font-bold text-ink-muted hover:text-ink">
-          Atla
+          {t('Atla')}
         </button>
       </div>
     </div>

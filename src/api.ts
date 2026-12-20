@@ -1,4 +1,5 @@
 import type { User } from './types';
+import { t } from './lib/i18n';
 
 const TOKEN_KEY = 'tn.token';
 export const AUTH_EXPIRED_EVENT = 'tn-auth-expired';
@@ -16,7 +17,8 @@ export class ApiError extends Error {
     /** Hatanın ait olduğu form alanı (ör. 409'da 'email' / 'username') */
     public field: string | null = null,
   ) {
-    super(message);
+    // Sunucu ve istemci hata metinleri Türkçe gelir; İngilizce arayüzde sözlükten çevrilir
+    super(t(message));
   }
 }
 

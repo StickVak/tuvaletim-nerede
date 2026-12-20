@@ -3,6 +3,7 @@ import type { FilterChip, Filters, SortMode } from '../types';
 import { CHIP_LABELS, SORT_LABELS } from '../lib/filters';
 import LocationSelect from './LocationSelect';
 import { CATEGORIES, CATEGORY_ORDER } from '../lib/categories';
+import { t } from '../lib/i18n';
 
 export function Toggle({ on, tone = 'green' }: { on: boolean; tone?: 'green' | 'ink' }) {
   return (
@@ -40,11 +41,11 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
     <div>
       <label className="flex items-center gap-2 rounded-2xl bg-card px-3 py-2 text-sm font-semibold text-ink">
         <ArrowDownWideNarrow size={16} className="shrink-0 text-ink-muted" />
-        <span className="sr-only">Sıralama</span>
+        <span className="sr-only">{t('Sıralama')}</span>
         <select
           value={filters.sort}
           onChange={(e) => onChange({ ...filters, sort: e.target.value as SortMode })}
-          aria-label="Sıralama"
+          aria-label={t('Sıralama')}
           className="w-full cursor-pointer bg-transparent font-bold text-ink outline-none"
         >
           {(Object.keys(SORT_LABELS) as SortMode[]).map((s) => (
@@ -55,24 +56,24 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
         </select>
       </label>
       {/* İhtiyaç: en sık kullanılan filtreler önde */}
-      <div className={`mt-2 flex flex-wrap gap-1.5 ${compact ? '' : 'px-0.5'}`} role="group" aria-label="İhtiyaç">
+      <div className={`mt-2 flex flex-wrap gap-1.5 ${compact ? '' : 'px-0.5'}`} role="group" aria-label={t('İhtiyaç')}>
         {NEED_CHIPS.map((c) => (
           <Chip key={c} chip={c} on={filters.chips.includes(c)} onToggle={toggle} />
         ))}
       </div>
       <details className="group mt-2" open={moreActive || undefined}>
         <summary className="flex cursor-pointer list-none items-center gap-1 px-1 py-1 text-xs font-bold text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
-          <ChevronDown size={14} className="transition group-open:rotate-180" aria-hidden="true" /> Daha fazla: tür, bölge, tuvalet tipi
+          <ChevronDown size={14} className="transition group-open:rotate-180" aria-hidden="true" /> {t('Daha fazla: tür, bölge, tuvalet tipi')}
         </summary>
       <label className="mt-1 flex items-center gap-2 rounded-2xl bg-card px-3 py-2 text-sm font-semibold text-ink">
-        <span className="sr-only">Mekan türü</span>
+        <span className="sr-only">{t('Mekan türü')}</span>
         <select
           value={filters.category ?? ''}
           onChange={(e) => onChange({ ...filters, category: e.target.value })}
-          aria-label="Mekan türü"
+          aria-label={t('Mekan türü')}
           className="w-full cursor-pointer bg-transparent font-bold text-ink outline-none"
         >
-          <option value="" className="bg-surface text-ink">Tüm mekan türleri</option>
+          <option value="" className="bg-surface text-ink">{t('Tüm mekan türleri')}</option>
           {CATEGORY_ORDER.map((c) => (
             <option key={c} value={c} className="bg-surface text-ink">
               {CATEGORIES[c].label}
@@ -80,7 +81,7 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
           ))}
         </select>
       </label>
-      <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 px-1" role="group" aria-label="Pin renkleri">
+      <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 px-1" role="group" aria-label={t('Pin renkleri')}>
         {CATEGORY_ORDER.map((c) => {
           const on = filters.category === c;
           return (
@@ -107,7 +108,7 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
           className="w-full cursor-pointer rounded-2xl bg-card px-3 py-2 text-sm font-bold text-ink outline-none disabled:cursor-not-allowed disabled:text-ink-muted"
         />
       </div>
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Tuvalet tipi ve giriş">
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t('Tuvalet tipi ve giriş')}>
           {MORE_CHIPS.map((c) => (
             <Chip key={c} chip={c} on={filters.chips.includes(c)} onToggle={toggle} />
           ))}
@@ -123,21 +124,21 @@ export default function FilterPanel({ filters, onChange, compact }: { filters: F
         }`}
       >
         <Heart size={15} className="text-red-500" fill={filters.chips.includes('favorites') ? 'currentColor' : 'none'} aria-hidden="true" />
-        Yalnızca favorilerim
+        {t('Yalnızca favorilerim')}
       </button>
       {filters.chips.includes('accessible') && (
         <p className="mt-2 px-1 text-xs font-medium text-ink-soft" role="note">
-          Engelli erişimi bilgisi henüz az yerde var. Bildiğiniz bir yeri eklerken ya da puanlarken işaretleyin.
+          {t('Engelli erişimi bilgisi henüz az yerde var. Bildiğiniz bir yeri eklerken ya da puanlarken işaretleyin.')}
         </p>
       )}
       {filters.chips.includes('open') && (
         <p className="mt-2 px-1 text-xs font-medium text-ink-soft" role="note">
-          Çalışma saati yalnızca az sayıda yerde biliniyor; bu filtre saati bilinmeyen yerleri gizler.
+          {t('Çalışma saati yalnızca az sayıda yerde biliniyor; bu filtre saati bilinmeyen yerleri gizler.')}
         </p>
       )}
       {(filters.chips.length > 0 || filters.province || filters.category) && (
         <button type="button" onClick={() => onChange({ ...filters, chips: [], category: '', province: '', district: '' })} className="mt-2 text-xs font-bold text-ink-muted hover:text-ink">
-          Filtreleri temizle ({filters.chips.length + (filters.category ? 1 : 0) + (filters.province ? 1 : 0) + (filters.district ? 1 : 0)})
+          {t('Filtreleri temizle (')}{filters.chips.length + (filters.category ? 1 : 0) + (filters.province ? 1 : 0) + (filters.district ? 1 : 0)})
         </button>
       )}
     </div>

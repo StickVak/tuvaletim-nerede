@@ -1,6 +1,7 @@
 import { Coffee, Landmark, MapPin, MoonStar, ShoppingBag, Trees, UtensilsCrossed, type LucideIcon } from 'lucide-react';
 import type { Fee, Place, PlaceStats, ToiletCategory } from '../types';
 import list from '../data/categories.json' with { type: 'json' };
+import { locale, t } from './i18n.ts';
 
 /** Türlerin listesi, sırası ve etiketi tek kaynaktan (src/data/categories.json; sunucu da aynı dosyayı okur) */
 export const CATEGORY_ORDER = list.map((c) => c.id) as ToiletCategory[];
@@ -26,7 +27,7 @@ const STYLE: Record<ToiletCategory, CategoryStyle> = {
   diger: { icon: MapPin, from: '#ECEDEF', to: '#A9AEB6', pin: '#64748B', pinInk: '#475569' },
 };
 
-export const CATEGORIES = Object.fromEntries(list.map((c) => [c.id, { label: c.label, ...STYLE[c.id as ToiletCategory] }])) as Record<
+export const CATEGORIES = Object.fromEntries(list.map((c) => [c.id, { label: t(c.label), ...STYLE[c.id as ToiletCategory] }])) as Record<
   ToiletCategory,
   { label: string } & CategoryStyle
 >;
@@ -36,20 +37,20 @@ export const isCategory = (v: unknown): v is ToiletCategory => typeof v === 'str
 /** Üçlü ücret durumu; eski önbellekteki kayıtlarda isPaid'den */
 export const feeOf = (s: Pick<PlaceStats, 'isPaid' | 'fee'>): Fee => s.fee ?? (s.isPaid ? 'paid' : 'free');
 
-export const FEE_LABELS: Record<Fee, string> = { free: 'Ücretsiz', paid: 'Ücretli', customers: 'Müşterilere' };
+export const FEE_LABELS: Record<Fee, string> = { free: t('Ücretsiz'), paid: t('Ücretli'), customers: t('Müşterilere') };
 
 /** `Ücretsiz`, `Müşterilere`, `Ücretli` ya da `Ücretli • Ort. 12,5 ₺` (tahmini olduğu ayrıca gösterilir) */
 export function feeLabel(stats: Pick<PlaceStats, 'isPaid' | 'avgPrice' | 'fee'>): string {
   const fee = feeOf(stats);
   if (fee !== 'paid' || stats.avgPrice == null) return FEE_LABELS[fee];
-  return `Ücretli • Ort. ${stats.avgPrice.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ₺`;
+  return t('Ücretli • Ort. {v0} ₺', { v0: stats.avgPrice.toLocaleString(locale, { maximumFractionDigits: 1 }) });
 }
 
 /** Oy listesindeki tek oyun ücret metni */
 export function voteFeeLabel(v: { isPaid: boolean; fee?: Fee; priceAmount: number | null }): string {
   const fee = v.fee ?? (v.isPaid ? 'paid' : 'free');
-  if (fee === 'paid' && v.priceAmount) return `Ücretli · ${v.priceAmount.toLocaleString('tr-TR')} ₺`;
-  return fee === 'customers' ? 'Müşterilere açık' : FEE_LABELS[fee];
+  if (fee === 'paid' && v.priceAmount) return t('Ücretli · {v0} ₺', { v0: v.priceAmount.toLocaleString(locale) });
+  return fee === 'customers' ? t('Müşterilere açık') : FEE_LABELS[fee];
 }
 
 const cache = new Map<string, string>();

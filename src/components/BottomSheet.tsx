@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { haptic, rubberBand } from '../lib/motion';
 import Logo from './Logo';
+import { t } from '../lib/i18n';
 
 export type SheetSnap = 'hidden' | 'peek' | 'half' | 'full';
 
@@ -126,7 +127,7 @@ export default function BottomSheet({ snap, onSnapChange, containerHeight, heade
 
   return (
     <section
-      aria-label="Yakındaki tuvaletler paneli"
+      aria-label={t('Yakındaki tuvaletler paneli')}
       className={`absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[28px] bg-surface shadow-sheet ${dragHeight === null ? SPRING : ''}`}
       style={{ height }}
     >
@@ -166,7 +167,7 @@ export default function BottomSheet({ snap, onSnapChange, containerHeight, heade
             >
               <Logo size={24} />
             </span>
-            {refreshing && <span className="sr-only">Liste yenileniyor</span>}
+            {refreshing && <span className="sr-only">{t('Liste yenileniyor')}</span>}
           </div>
         )}
         {children}

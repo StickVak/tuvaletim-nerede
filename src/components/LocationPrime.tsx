@@ -1,5 +1,6 @@
 import { MapPin, ShieldCheck } from 'lucide-react';
 import { haptic } from '../lib/motion';
+import { t } from '../lib/i18n';
 
 interface Props {
   desktop: boolean;
@@ -30,13 +31,13 @@ export default function LocationPrime({ desktop, onAllow, onLater }: Props) {
         </span>
         <div>
           <p id="loc-prime-title" className="text-base font-extrabold leading-tight">
-            Yakınındaki tuvaletleri bulalım
+            {t('Yakınındaki tuvaletleri bulalım')}
           </p>
-          <p className="mt-1 text-sm text-ink-soft">En yakın ve en temiz tuvaleti göstermek için konumuna ihtiyacımız var.</p>
+          <p className="mt-1 text-sm text-ink-soft">{t('En yakın ve en temiz tuvaleti göstermek için konumuna ihtiyacımız var.')}</p>
         </div>
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-        <ShieldCheck size={14} className="shrink-0 text-green-600" /> Konumun yalnızca telefonunda kullanılır, sunucumuzda saklanmaz.
+        <ShieldCheck size={14} className="shrink-0 text-green-600" /> {t('Konumun yalnızca telefonunda kullanılır, sunucumuzda saklanmaz.')}
       </p>
       <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
         <button
@@ -47,10 +48,10 @@ export default function LocationPrime({ desktop, onAllow, onLater }: Props) {
           }}
           className="rounded-2xl bg-brand py-3 text-sm font-extrabold text-onbrand active:scale-[.98]"
         >
-          Konumumu kullan
+          {t('Konumumu kullan')}
         </button>
         <button type="button" onClick={onLater} className="rounded-2xl bg-card px-4 py-3 text-sm font-bold text-ink-soft">
-          Şimdi değil
+          {t('Şimdi değil')}
         </button>
       </div>
     </div>

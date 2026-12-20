@@ -4,6 +4,7 @@ import { ApiError, api } from '../api';
 import CodeInput from './CodeInput';
 import { useNow } from '../hooks/useNow';
 import { formatWait, retryHint, secondsLeft, waitSecondsFromError } from '../lib/otp';
+import { t } from '../lib/i18n';
 
 const input = 'w-full rounded-2xl border-2 border-transparent bg-card px-4 py-2.5 text-sm font-medium text-ink outline-none focus:border-brand-dark';
 
@@ -59,10 +60,10 @@ export default function PasswordSection({
     setError('');
     try {
       const r = await api<CodeResponse>('/profile/password/code', { method: 'POST' });
-      const t = Date.now();
+      const sentAt = Date.now();
       setSent(r);
-      setResendAt(t + r.resendIn * 1000);
-      setExpiresAt(t + r.expiresIn * 1000);
+      setResendAt(sentAt + r.resendIn * 1000);
+      setExpiresAt(sentAt + r.expiresIn * 1000);
       setWaitUntil(0);
       syncNow();
       setCode('');
@@ -79,7 +80,7 @@ export default function PasswordSection({
     try {
       const body = mode === 'code' ? { code, newPassword: newPw } : { currentPassword: currentPw, newPassword: newPw };
       await api('/profile/password', { method: 'POST', body });
-      onToast(hasPassword ? 'Şifreniz değiştirildi. Diğer cihazlardaki oturumlar kapatıldı.' : 'Şifreniz belirlendi. Artık e-posta ya da kullanıcı adınız ve şifrenizle de giriş yapabilirsiniz.', 'success');
+      onToast(hasPassword ? t('Şifreniz değiştirildi. Diğer cihazlardaki oturumlar kapatıldı.') : t('Şifreniz belirlendi. Artık e-posta ya da kullanıcı adınız ve şifrenizle de giriş yapabilirsiniz.'), 'success');
       setCurrentPw('');
       setNewPw('');
       setCode('');
@@ -104,36 +105,36 @@ export default function PasswordSection({
   return (
     <section className="mt-6 space-y-2" aria-labelledby="password-heading">
       <h3 id="password-heading" className="flex items-center gap-2 text-sm font-extrabold">
-        <KeyRound size={15} /> {hasPassword ? 'Şifre değiştir' : 'Şifre belirle'}
+        <KeyRound size={15} /> {hasPassword ? t('Şifre değiştir') : t('Şifre belirle')}
       </h3>
 
       {mode === 'current' ? (
         <>
-          <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} placeholder="Mevcut şifre" aria-label="Mevcut şifre" autoComplete="current-password" className={input} />
-          <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="Yeni şifre (en az 6 karakter)" aria-label="Yeni şifre" autoComplete="new-password" className={input} />
+          <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} placeholder={t('Mevcut şifre')} aria-label={t('Mevcut şifre')} autoComplete="current-password" className={input} />
+          <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder={t('Yeni şifre (en az 6 karakter)')} aria-label={t('Yeni şifre')} autoComplete="new-password" className={input} />
         </>
       ) : !sent ? (
         <p className="rounded-2xl bg-card p-3 text-sm text-ink-soft">
           {hasPassword
-            ? 'Mevcut şifrenizi hatırlamıyorsanız kayıtlı e-posta adresinize 6 haneli bir kod göndereceğiz; kodla yeni şifrenizi belirleyebilirsiniz.'
-            : 'Hesabınız Google ile oluşturuldu ve henüz bir şifresi yok. Kayıtlı e-posta adresinize göndereceğimiz kodla şifre belirlerseniz e-posta ya da kullanıcı adınız ve şifrenizle de giriş yapabilirsiniz.'}
+            ? t('Mevcut şifrenizi hatırlamıyorsanız kayıtlı e-posta adresinize 6 haneli bir kod göndereceğiz; kodla yeni şifrenizi belirleyebilirsiniz.')
+            : t('Hesabınız Google ile oluşturuldu ve henüz bir şifresi yok. Kayıtlı e-posta adresinize göndereceğimiz kodla şifre belirlerseniz e-posta ya da kullanıcı adınız ve şifrenizle de giriş yapabilirsiniz.')}
         </p>
       ) : (
         <>
           <div className="flex items-start gap-2 rounded-2xl bg-brand-soft p-3 text-sm text-ink" role="status">
             <MailCheck size={18} className="mt-0.5 shrink-0" />
-            <p>{sent.delivery === 'uncertain' ? sent.message : <>Kod <b>{sent.sentTo}</b> adresine gönderildi. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin.</>}</p>
+            <p>{sent.delivery === 'uncertain' ? sent.message : <>{t('Kod')}{' '}<b>{sent.sentTo}</b> {t('adresine gönderildi. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin.')}</>}</p>
           </div>
           <CodeInput value={code} disabled={busy === 'save'} onChange={(v) => { setCode(v); if (v) setError(''); }} />
           <div className="flex items-center justify-between px-1 text-xs font-semibold">
             <span className={expiresIn > 0 ? 'text-ink-muted' : 'text-red-600'} aria-live="polite">
-              {expiresIn > 0 ? `Kod ${formatWait(expiresIn)} içinde geçersiz olur` : 'Kodun süresi doldu'}
+              {expiresIn > 0 ? t('Kod {v0} içinde geçersiz olur', { v0: formatWait(expiresIn) }) : t('Kodun süresi doldu')}
             </span>
             <button type="button" onClick={() => void sendCode()} disabled={busy !== null || resendIn > 0} className="flex items-center gap-1 text-ink underline disabled:text-ink-muted disabled:no-underline">
-              <RotateCw size={13} /> {resendIn > 0 ? `Tekrar gönder (${resendIn} sn)` : 'Kodu tekrar gönder'}
+              <RotateCw size={13} /> {resendIn > 0 ? t('Tekrar gönder ({resendIn} sn)', { resendIn }) : t('Kodu tekrar gönder')}
             </button>
           </div>
-          <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="Yeni şifre (en az 6 karakter)" aria-label="Yeni şifre" autoComplete="new-password" className={input} />
+          <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder={t('Yeni şifre (en az 6 karakter)')} aria-label={t('Yeni şifre')} autoComplete="new-password" className={input} />
         </>
       )}
 
@@ -150,12 +151,12 @@ export default function PasswordSection({
 
       {mode === 'code' && !sent ? (
         <button type="button" onClick={() => void sendCode()} disabled={busy !== null || wait > 0} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-card py-3 text-sm font-bold text-ink ring-1 ring-line disabled:opacity-50">
-          {busy === 'send' ? <Loader2 size={16} className="animate-spin" /> : <MailCheck size={16} />} E-postama kod gönder
+          {busy === 'send' ? <Loader2 size={16} className="animate-spin" /> : <MailCheck size={16} />} {t('E-postama kod gönder')}
         </button>
       ) : (
         <button type="button" onClick={() => void save()} disabled={!canSave} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-card py-3 text-sm font-bold text-ink ring-1 ring-line disabled:opacity-50">
           {busy === 'save' && <Loader2 size={16} className="animate-spin" />}
-          {mode === 'code' ? (hasPassword ? 'Yeni şifreyi kaydet' : 'Şifreyi belirle') : 'Şifreyi değiştir'}
+          {mode === 'code' ? (hasPassword ? t('Yeni şifreyi kaydet') : t('Şifreyi belirle')) : t('Şifreyi değiştir')}
         </button>
       )}
 
@@ -165,7 +166,7 @@ export default function PasswordSection({
           onClick={() => switchMode(mode === 'current' ? 'code' : 'current')}
           className="mx-auto block text-sm font-semibold text-ink-soft underline underline-offset-2 hover:text-ink"
         >
-          {mode === 'current' ? 'Mevcut şifremi hatırlamıyorum' : 'Mevcut şifremle değiştir'}
+          {mode === 'current' ? t('Mevcut şifremi hatırlamıyorum') : t('Mevcut şifremle değiştir')}
         </button>
       )}
     </section>

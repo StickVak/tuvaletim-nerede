@@ -7,6 +7,7 @@ import { joinedLabel, relTime } from '../lib/time';
 import Avatar from './Avatar';
 import StarRating from './StarRating';
 import ModalShell from './ModalShell';
+import { t } from '../lib/i18n';
 
 /** Başka bir kullanıcının herkese açık profili (gizli bilgi yok) */
 export default function UserProfileModal({ userId, onClose, onOpenPlace }: { userId: number; onClose: () => void; onOpenPlace: (id: string) => void }) {
@@ -19,7 +20,7 @@ export default function UserProfileModal({ userId, onClose, onOpenPlace }: { use
   }, [userId]);
 
   return (
-    <ModalShell label="Kullanıcı profili" onClose={onClose} z="z-[58]">
+    <ModalShell label={t('Kullanıcı profili')} onClose={onClose} z="z-[58]">
       {!p ? (
         <div className="flex h-60 items-center justify-center text-ink-muted">{error || <Loader2 className="animate-spin" />}</div>
       ) : (
@@ -30,15 +31,15 @@ export default function UserProfileModal({ userId, onClose, onOpenPlace }: { use
             <p className="text-sm text-ink-muted">@{p.username}</p>
             {p.bio && <p className="mt-3 text-sm text-ink-soft">{p.bio}</p>}
             <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-muted">
-              <CalendarDays size={13} /> {joinedLabel(p.createdAt)} tarihinden beri üye
+              <CalendarDays size={13} /> {t('{date} tarihinden beri üye', { date: joinedLabel(p.createdAt) })}
             </p>
           </div>
 
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
             {[
-              { n: p.stats.votes, l: 'Oy', i: Star },
-              { n: p.stats.comments, l: 'Yorum', i: MessageSquareText },
-              { n: p.stats.placesAdded, l: 'Eklediği', i: PlusCircle },
+              { n: p.stats.votes, l: t('Oy'), i: Star },
+              { n: p.stats.comments, l: t('Yorum'), i: MessageSquareText },
+              { n: p.stats.placesAdded, l: t('Eklediği'), i: PlusCircle },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl bg-card p-3">
                 <s.i size={16} className="mx-auto text-brand-dark" />
@@ -48,9 +49,9 @@ export default function UserProfileModal({ userId, onClose, onOpenPlace }: { use
             ))}
           </div>
 
-          <h3 className="mt-6 text-sm font-extrabold">Değerlendirmeleri</h3>
+          <h3 className="mt-6 text-sm font-extrabold">{t('Değerlendirmeleri')}</h3>
           {p.reviews.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-muted">Henüz değerlendirme yok.</p>
+            <p className="mt-2 text-sm text-ink-muted">{t('Henüz değerlendirme yok.')}</p>
           ) : (
             <ul className="mt-2 space-y-2">
               {p.reviews.map((r) => (
@@ -59,8 +60,8 @@ export default function UserProfileModal({ userId, onClose, onOpenPlace }: { use
                     {r.placeName}
                   </button>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                    <span className="flex items-center gap-1">Temizlik <StarRating value={r.cleanliness} size={10} /></span>
-                    <span className="flex items-center gap-1">Konfor <StarRating value={r.comfort} size={10} /></span>
+                    <span className="flex items-center gap-1">{t('Temizlik')}{' '}<StarRating value={r.cleanliness} size={10} /></span>
+                    <span className="flex items-center gap-1">{t('Konfor')}{' '}<StarRating value={r.comfort} size={10} /></span>
                     <span>{voteFeeLabel(r)}</span>
                     <span>{relTime(r.updatedAt)}</span>
                   </div>

@@ -3,6 +3,7 @@ import { LocateFixed, Minus, Plus, SlidersHorizontal, X } from 'lucide-react';
 import type { Filters } from '../types';
 import FilterPanel from './FilterPanel';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { t } from '../lib/i18n';
 
 interface Props {
   desktop: boolean;
@@ -43,11 +44,11 @@ export default function FloatingControls({ desktop, filters, onFiltersChange, on
     >
       {desktop ? (
         <div className="flex flex-col overflow-hidden rounded-full bg-surface shadow-float">
-          <button type="button" aria-label="Yakınlaştır" onClick={() => onZoom(1)} className="flex h-12 w-12 items-center justify-center hover:bg-card">
+          <button type="button" aria-label={t('Yakınlaştır')} onClick={() => onZoom(1)} className="flex h-12 w-12 items-center justify-center hover:bg-card">
             <Plus size={20} />
           </button>
           <span className="mx-3 h-px bg-line" />
-          <button type="button" aria-label="Uzaklaştır" onClick={() => onZoom(-1)} className="flex h-12 w-12 items-center justify-center hover:bg-card">
+          <button type="button" aria-label={t('Uzaklaştır')} onClick={() => onZoom(-1)} className="flex h-12 w-12 items-center justify-center hover:bg-card">
             <Minus size={20} />
           </button>
         </div>
@@ -55,7 +56,7 @@ export default function FloatingControls({ desktop, filters, onFiltersChange, on
         <div className="relative">
           <button
             type="button"
-            aria-label="Filtre ve sıralama"
+            aria-label={t('Filtre ve sıralama')}
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
             className={`${round} ${open ? '!bg-ink !text-surface' : ''}`}
@@ -64,21 +65,21 @@ export default function FloatingControls({ desktop, filters, onFiltersChange, on
             {active && !open && <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-white bg-brand-dark" />}
           </button>
           {open && (
-            <div ref={filterRef} role="dialog" aria-label="Filtre ve sıralama" className="absolute bottom-0 right-14 w-72 animate-fade-in rounded-3xl bg-surface p-3 shadow-float outline-none">
+            <div ref={filterRef} role="dialog" aria-label={t('Filtre ve sıralama')} className="absolute bottom-0 right-14 w-72 animate-fade-in rounded-3xl bg-surface p-3 shadow-float outline-none">
               <FilterPanel filters={filters} onChange={onFiltersChange} />
             </div>
           )}
         </div>
       )}
 
-      <button type="button" aria-label="Konumuma odaklan" onClick={onLocate} className={`${round} !text-blue-600`}>
+      <button type="button" aria-label={t('Konumuma odaklan')} onClick={onLocate} className={`${round} !text-blue-600`}>
         <LocateFixed size={21} />
       </button>
 
       <button
         type="button"
-        aria-label="Tuvalet ekle"
-        title="Tuvalet ekle"
+        aria-label={t('Tuvalet ekle')}
+        title={t('Tuvalet ekle')}
         onClick={onAdd}
         className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-onbrand shadow-float ring-4 ring-white transition hover:bg-brand-dark active:scale-95"
       >

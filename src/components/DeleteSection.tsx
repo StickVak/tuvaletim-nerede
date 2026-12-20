@@ -5,6 +5,7 @@ import CodeInput from './CodeInput';
 import { DELETION_URL } from '../lib/legal';
 import { useNow } from '../hooks/useNow';
 import { formatWait, retryHint, secondsLeft, waitSecondsFromError } from '../lib/otp';
+import { t } from '../lib/i18n';
 
 const input = 'w-full rounded-2xl border-2 border-transparent bg-surface px-4 py-2.5 text-sm font-medium text-ink outline-none focus:border-red-500';
 
@@ -18,16 +19,16 @@ interface CodeResponse {
 
 const TEXT: Record<Scope, { title: string; lead: string; items: string[]; button: string }> = {
   data: {
-    title: 'Verilerimi sil',
-    lead: 'Hesabınız ve girişiniz kalır. Şunlar kalıcı olarak silinir:',
-    items: ['Puanlarınız ve yorumlarınız', 'Favorileriniz', 'Durum bildirimleriniz', 'Onay bekleyen önerileriniz ve fotoğrafları', 'Profil fotoğrafınız ve hakkımda yazınız'],
-    button: 'Verilerimi kalıcı olarak sil',
+    title: t('Verilerimi sil'),
+    lead: t('Hesabınız ve girişiniz kalır. Şunlar kalıcı olarak silinir:'),
+    items: [t('Puanlarınız ve yorumlarınız'), 'Favorileriniz', 'Durum bildirimleriniz', t('Onay bekleyen önerileriniz ve fotoğrafları'), t('Profil fotoğrafınız ve hakkımda yazınız')],
+    button: t('Verilerimi kalıcı olarak sil'),
   },
   account: {
-    title: 'Hesabımı sil',
-    lead: 'Hesabınız ve ona bağlı her şey kalıcı olarak silinir, tüm cihazlarda oturumunuz kapanır:',
-    items: ['Kullanıcı adınız, e-postanız ve şifreniz', 'Puanlarınız, yorumlarınız, favorileriniz ve bildirimleriniz', 'Onay bekleyen önerileriniz ve profil fotoğrafınız', 'Oturum açık cihaz kayıtlarınız'],
-    button: 'Hesabımı kalıcı olarak sil',
+    title: t('Hesabımı sil'),
+    lead: t('Hesabınız ve ona bağlı her şey kalıcı olarak silinir, tüm cihazlarda oturumunuz kapanır:'),
+    items: [t('Kullanıcı adınız, e-postanız ve şifreniz'), t('Puanlarınız, yorumlarınız, favorileriniz ve bildirimleriniz'), t('Onay bekleyen önerileriniz ve profil fotoğrafınız'), t('Oturum açık cihaz kayıtlarınız')],
+    button: t('Hesabımı kalıcı olarak sil'),
   },
 };
 
@@ -78,10 +79,10 @@ export default function DeleteSection({
     setError('');
     try {
       const r = await api<CodeResponse>('/profile/delete/code', { method: 'POST' });
-      const t = Date.now();
+      const sentAt = Date.now();
       setSent(r);
-      setResendAt(t + r.resendIn * 1000);
-      setExpiresAt(t + r.expiresIn * 1000);
+      setResendAt(sentAt + r.resendIn * 1000);
+      setExpiresAt(sentAt + r.expiresIn * 1000);
       setWaitUntil(0);
       syncNow();
       setCode('');
@@ -113,20 +114,20 @@ export default function DeleteSection({
   return (
     <section className="mt-6" aria-labelledby="delete-heading">
       <h3 id="delete-heading" className="flex items-center gap-2 text-sm font-extrabold">
-        <Trash2 size={15} /> Hesap ve veriler
+        <Trash2 size={15} /> {t('Hesap ve veriler')}
       </h3>
       <p className="mt-1 text-xs text-ink-muted">
-        Katkılarınızı ya da hesabınızı buradan kendiniz silebilirsiniz.{' '}
-        <a href={DELETION_URL} target="_blank" rel="noopener" className="underline underline-offset-2">Neler silinir?</a>
+        {t('Katkılarınızı ya da hesabınızı buradan kendiniz silebilirsiniz.')}{' '}
+        <a href={DELETION_URL} target="_blank" rel="noopener" className="underline underline-offset-2">{t('Neler silinir?')}</a>
       </p>
 
       {!scope ? (
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button type="button" onClick={() => open('data')} className="flex items-center justify-center gap-1.5 rounded-2xl bg-card py-3 text-sm font-bold text-ink">
-            <Eraser size={15} /> Verilerimi sil
+            <Eraser size={15} /> {t('Verilerimi sil')}
           </button>
           <button type="button" onClick={() => open('account')} className="flex items-center justify-center gap-1.5 rounded-2xl bg-card py-3 text-sm font-bold text-red-600">
-            <UserX size={15} /> Hesabımı sil
+            <UserX size={15} /> {t('Hesabımı sil')}
           </button>
         </div>
       ) : (
@@ -136,26 +137,26 @@ export default function DeleteSection({
           <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
             {TEXT[scope].items.map((t) => <li key={t}>{t}</li>)}
           </ul>
-          <p className="text-xs text-ink-muted">Eklediğiniz ve yayınlanmış mekanlar adınız kaldırılarak haritada kalır. Bu işlem geri alınamaz.</p>
+          <p className="text-xs text-ink-muted">{t('Eklediğiniz ve yayınlanmış mekanlar adınız kaldırılarak haritada kalır. Bu işlem geri alınamaz.')}</p>
 
           {!useCode ? (
-            <input type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }} placeholder="Onay için şifreniz" aria-label="Onay için şifreniz" autoComplete="current-password" className={input} />
+            <input type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }} placeholder={t('Onay için şifreniz')} aria-label={t('Onay için şifreniz')} autoComplete="current-password" className={input} />
           ) : !sent ? (
             <button type="button" onClick={() => void sendCode()} disabled={busy !== null || wait > 0} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-surface py-3 text-sm font-bold text-ink disabled:opacity-50">
-              {busy === 'send' ? <Loader2 size={16} className="animate-spin" /> : <MailCheck size={16} />} Onay kodunu e-postama gönder
+              {busy === 'send' ? <Loader2 size={16} className="animate-spin" /> : <MailCheck size={16} />} {t('Onay kodunu e-postama gönder')}
             </button>
           ) : (
             <>
               <p className="flex items-start gap-2 text-sm text-ink" role="status">
-                <MailCheck size={16} className="mt-0.5 shrink-0" /> <span>Kod <b>{sent.sentTo}</b> adresine gönderildi.</span>
+                <MailCheck size={16} className="mt-0.5 shrink-0" /> <span>{t('Kod')}{' '}<b>{sent.sentTo}</b> {t('adresine gönderildi.')}</span>
               </p>
               <CodeInput value={code} disabled={busy === 'delete'} onChange={(v) => { setCode(v); if (v) setError(''); }} />
               <div className="flex items-center justify-between px-1 text-xs font-semibold">
                 <span className={expiresIn > 0 ? 'text-ink-muted' : 'text-red-600'} aria-live="polite">
-                  {expiresIn > 0 ? `Kod ${formatWait(expiresIn)} içinde geçersiz olur` : 'Kodun süresi doldu'}
+                  {expiresIn > 0 ? t('Kod {v0} içinde geçersiz olur', { v0: formatWait(expiresIn) }) : t('Kodun süresi doldu')}
                 </span>
                 <button type="button" onClick={() => void sendCode()} disabled={busy !== null || resendIn > 0} className="flex items-center gap-1 text-ink underline disabled:text-ink-muted disabled:no-underline">
-                  <RotateCw size={13} /> {resendIn > 0 ? `Tekrar gönder (${resendIn} sn)` : 'Kodu tekrar gönder'}
+                  <RotateCw size={13} /> {resendIn > 0 ? t('Tekrar gönder ({resendIn} sn)', { resendIn }) : t('Kodu tekrar gönder')}
                 </button>
               </div>
             </>
@@ -173,7 +174,7 @@ export default function DeleteSection({
           )}
 
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => open(null)} disabled={busy === 'delete'} className="rounded-xl bg-surface py-2.5 text-sm font-bold text-ink">Vazgeç</button>
+            <button type="button" onClick={() => open(null)} disabled={busy === 'delete'} className="rounded-xl bg-surface py-2.5 text-sm font-bold text-ink">{t('Vazgeç')}</button>
             <button type="button" onClick={() => void confirm()} disabled={!ready} className="flex items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white disabled:opacity-50">
               {busy === 'delete' && <Loader2 size={14} className="animate-spin" />} {TEXT[scope].button}
             </button>

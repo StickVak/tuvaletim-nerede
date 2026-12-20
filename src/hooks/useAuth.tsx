@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { User } from '../types';
 import { AUTH_EXPIRED_EVENT, AUTH_REFRESHED_EVENT, api, getToken, refreshSession, setToken } from '../api';
 import type { SendCodeResponse } from '../lib/otp';
+import { t } from '../lib/i18n';
 
 export type AuthMode = 'login' | 'register';
 
@@ -116,6 +117,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth, AuthProvider içinde kullanılmalı');
+  if (!ctx) throw new Error(t('useAuth, AuthProvider içinde kullanılmalı'));
   return ctx;
 }

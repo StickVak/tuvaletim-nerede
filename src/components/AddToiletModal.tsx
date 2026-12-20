@@ -8,6 +8,7 @@ import StarRating from './StarRating';
 import LocationSelect from './LocationSelect';
 import { nearestProvince } from '../lib/turkey';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { t } from '../lib/i18n';
 
 interface Props {
   visible: boolean;
@@ -65,7 +66,7 @@ export default function AddToiletModal({
   const handleFile = async (file?: File) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrors((e) => ({ ...e, photo: 'Lütfen bir görsel dosyası seçin.' }));
+      setErrors((e) => ({ ...e, photo: t('Lütfen bir görsel dosyası seçin.') }));
       return;
     }
     setPhotoLoading(true);
@@ -73,7 +74,7 @@ export default function AddToiletModal({
       setPhoto(await readImageAsDataUrl(file));
       setErrors((e) => ({ ...e, photo: '' }));
     } catch {
-      setErrors((e) => ({ ...e, photo: 'Görsel okunamadı.' }));
+      setErrors((e) => ({ ...e, photo: t('Görsel okunamadı.') }));
     } finally {
       setPhotoLoading(false);
     }
@@ -82,13 +83,13 @@ export default function AddToiletModal({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    if (!photo) errs.photo = 'Dış mekan fotoğrafı zorunlu: girişin ya da bina cephesinin fotoğrafını ekleyin.';
-    if (name.trim().length < 3) errs.name = 'Mekan adı en az 3 karakter olmalı.';
-    if (!location) errs.location = 'Haritadan bir konum seçin.';
-    if (!province || !district) errs.district = !province ? 'İl seçin.' : 'İlçe seçin.';
-    if (!cleanliness) errs.cleanliness = 'Temizlik puanı verin.';
-    if (!comfort) errs.comfort = 'Konfor puanı verin.';
-    if (fee === null) errs.fee = 'Ücret durumunu seçin.';
+    if (!photo) errs.photo = t('Dış mekan fotoğrafı zorunlu: girişin ya da bina cephesinin fotoğrafını ekleyin.');
+    if (name.trim().length < 3) errs.name = t('Mekan adı en az 3 karakter olmalı.');
+    if (!location) errs.location = t('Haritadan bir konum seçin.');
+    if (!province || !district) errs.district = !province ? t('İl seçin.') : t('İlçe seçin.');
+    if (!cleanliness) errs.cleanliness = t('Temizlik puanı verin.');
+    if (!comfort) errs.comfort = t('Konfor puanı verin.');
+    if (fee === null) errs.fee = t('Ücret durumunu seçin.');
     setErrors(errs);
     if (!photo) photoBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (Object.values(errs).some(Boolean) || !location || fee === null || !photo) return;
@@ -115,7 +116,7 @@ export default function AddToiletModal({
   };
 
   return (
-    <div ref={dialogRef} className={`absolute inset-0 z-50 ${visible ? '' : 'hidden'}`} role="dialog" aria-modal="true" aria-label="Tuvalet ekle">
+    <div ref={dialogRef} className={`absolute inset-0 z-50 ${visible ? '' : 'hidden'}`} role="dialog" aria-modal="true" aria-label={t('Tuvalet ekle')}>
       <div className="absolute inset-0 animate-fade-in bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
@@ -128,10 +129,10 @@ export default function AddToiletModal({
       >
         <header className="flex items-center justify-between px-5 pb-3 pt-5">
           <div>
-            <h2 className="text-xl font-extrabold">Tuvalet Ekle</h2>
-            <p className="text-xs font-medium text-ink-muted">İncelendikten sonra haritada yayınlanır.</p>
+            <h2 className="text-xl font-extrabold">{t('Tuvalet Ekle')}</h2>
+            <p className="text-xs font-medium text-ink-muted">{t('İncelendikten sonra haritada yayınlanır.')}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Kapat" className="rounded-full bg-card p-2 hover:bg-line/60">
+          <button type="button" onClick={onClose} aria-label={t('Kapat')} className="rounded-full bg-card p-2 hover:bg-line/60">
             <X size={18} />
           </button>
         </header>
@@ -141,16 +142,16 @@ export default function AddToiletModal({
           <div ref={photoBoxRef}>
             <div className="mb-1.5 flex items-baseline justify-between gap-2">
               <span className="text-sm font-bold">
-                Dış mekan fotoğrafı <span className="text-red-600" aria-hidden>*</span>
+                {t('Dış mekan fotoğrafı')}{' '}<span className="text-red-600" aria-hidden>*</span>
               </span>
-              <span className="text-xs font-semibold text-ink-muted">Zorunlu</span>
+              <span className="text-xs font-semibold text-ink-muted">{t('Zorunlu')}</span>
             </div>
-            <p className="mb-2 text-xs text-ink-muted">Girişin ya da bina cephesinin net bir fotoğrafı. Yöneticiler mekanı bu fotoğrafla doğrular.</p>
+            <p className="mb-2 text-xs text-ink-muted">{t('Girişin ya da bina cephesinin net bir fotoğrafı. Yöneticiler mekanı bu fotoğrafla doğrular.')}</p>
             <input
               ref={fileRef}
               type="file"
               accept="image/*"
-              aria-label="Dış mekan fotoğrafı seç"
+              aria-label={t('Dış mekan fotoğrafı seç')}
               className="hidden"
               onChange={(e) => {
                 void handleFile(e.target.files?.[0]);
@@ -159,20 +160,20 @@ export default function AddToiletModal({
             />
             {photo ? (
               <div className="relative overflow-hidden rounded-3xl">
-                <img src={photo} alt="Dış mekan fotoğrafı önizlemesi" className="h-48 w-full object-cover" />
-                <span className="absolute left-3 top-3 rounded-full bg-green-600 px-2.5 py-1 text-xs font-bold text-white shadow">✓ Fotoğraf eklendi</span>
+                <img src={photo} alt={t('Dış mekan fotoğrafı önizlemesi')} className="h-48 w-full object-cover" />
+                <span className="absolute left-3 top-3 rounded-full bg-green-600 px-2.5 py-1 text-xs font-bold text-white shadow">{t('✓ Fotoğraf eklendi')}</span>
                 <div className="absolute bottom-3 right-3 flex gap-2">
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     className="flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-onbrand shadow"
                   >
-                    <Camera size={14} /> Değiştir
+                    <Camera size={14} /> {t('Değiştir')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPhoto(null)}
-                    aria-label="Fotoğrafı kaldır"
+                    aria-label={t('Fotoğrafı kaldır')}
                     className="rounded-full bg-white/95 p-1.5 text-red-600 shadow"
                   >
                     <Trash2 size={15} />
@@ -193,8 +194,8 @@ export default function AddToiletModal({
                 ) : (
                   <ImagePlus size={28} />
                 )}
-                <span className="text-sm font-bold">Giriş / bina cephesi fotoğrafı ekle</span>
-                <span className="text-xs text-ink-muted">Kamera veya galeri · JPEG, PNG, WebP</span>
+                <span className="text-sm font-bold">{t('Giriş / bina cephesi fotoğrafı ekle')}</span>
+                <span className="text-xs text-ink-muted">{t('Kamera veya galeri · JPEG, PNG, WebP')}</span>
               </button>
             )}
             {errors.photo && <p id="photo-error" role="alert" className="mt-1 text-xs font-semibold text-red-600">{errors.photo}</p>}
@@ -202,7 +203,7 @@ export default function AddToiletModal({
 
           {/* Konum */}
           <div>
-            <span className="mb-1.5 block text-sm font-bold">Konum</span>
+            <span className="mb-1.5 block text-sm font-bold">{t('Konum')}</span>
             <div
               className={`rounded-2xl border-2 p-3 ${
                 errors.location ? 'border-red-300 bg-red-500/10' : location ? 'border-transparent bg-card' : 'border-transparent bg-card'
@@ -215,7 +216,7 @@ export default function AddToiletModal({
                     {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
                   </span>
                 ) : (
-                  <span className="text-ink-muted">Henüz konum seçilmedi</span>
+                  <span className="text-ink-muted">{t('Henüz konum seçilmedi')}</span>
                 )}
               </div>
               <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -224,14 +225,14 @@ export default function AddToiletModal({
                   onClick={onRequestPick}
                   className="flex items-center justify-center gap-1.5 rounded-xl bg-ink py-2.5 text-xs font-bold text-surface"
                 >
-                  <Crosshair size={15} /> Haritadan Seç
+                  <Crosshair size={15} /> {t('Haritadan Seç')}
                 </button>
                 <button
                   type="button"
                   onClick={onUseMyLocation}
                   className="flex items-center justify-center gap-1.5 rounded-xl bg-surface py-2.5 text-xs font-bold text-ink ring-1 ring-line"
                 >
-                  <LocateFixed size={15} /> Konumum
+                  <LocateFixed size={15} /> {t('Konumum')}
                 </button>
               </div>
             </div>
@@ -240,11 +241,11 @@ export default function AddToiletModal({
 
           {/* Ad */}
           <label className="block">
-            <span className="mb-1.5 block text-sm font-bold">Mekan adı</span>
+            <span className="mb-1.5 block text-sm font-bold">{t('Mekan adı')}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="örn. Moda Sahil Kafe"
+              placeholder={t('örn. Moda Sahil Kafe')}
               maxLength={60}
               className={`w-full rounded-2xl border-2 bg-card px-4 py-3 text-[15px] font-medium outline-none transition placeholder:text-ink-muted focus:border-brand-dark focus:bg-surface ${
                 errors.name ? 'border-red-300' : 'border-transparent'
@@ -254,7 +255,7 @@ export default function AddToiletModal({
           </label>
 
           <div className="space-y-2">
-            <span className="block text-sm font-bold">İl / İlçe</span>
+            <span className="block text-sm font-bold">{t('İl / İlçe')}</span>
             <LocationSelect
               province={province}
               district={district}
@@ -269,7 +270,7 @@ export default function AddToiletModal({
             <input
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Adres (isteğe bağlı)"
+              placeholder={t('Adres (isteğe bağlı)')}
               maxLength={80}
               className="w-full rounded-2xl border-2 border-transparent bg-card px-4 py-3 text-sm font-medium outline-none focus:border-brand-dark focus:bg-surface"
             />
@@ -277,7 +278,7 @@ export default function AddToiletModal({
 
           {/* Kategori */}
           <div>
-            <span className="mb-1.5 block text-sm font-bold">Mekan türü</span>
+            <span className="mb-1.5 block text-sm font-bold">{t('Mekan türü')}</span>
             <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
               {CATEGORY_ORDER.map((c) => {
                 const Icon = CATEGORIES[c].icon;
@@ -301,12 +302,12 @@ export default function AddToiletModal({
           {/* Puanlar */}
           <div className="grid grid-cols-1 gap-2">
             <div className={`flex items-center justify-between rounded-2xl bg-card px-4 py-2 ${errors.cleanliness ? 'ring-2 ring-red-300' : ''}`}>
-              <span className="text-sm font-bold">Temizlik</span>
-              <StarRating value={cleanliness} onChange={setCleanliness} size={24} label="Temizlik puanı" />
+              <span className="text-sm font-bold">{t('Temizlik')}</span>
+              <StarRating value={cleanliness} onChange={setCleanliness} size={24} label={t('Temizlik puanı')} />
             </div>
             <div className={`flex items-center justify-between rounded-2xl bg-card px-4 py-2 ${errors.comfort ? 'ring-2 ring-red-300' : ''}`}>
-              <span className="text-sm font-bold">Konfor</span>
-              <StarRating value={comfort} onChange={setComfort} size={24} label="Konfor puanı" />
+              <span className="text-sm font-bold">{t('Konfor')}</span>
+              <StarRating value={comfort} onChange={setComfort} size={24} label={t('Konfor puanı')} />
             </div>
             {(errors.cleanliness || errors.comfort) && (
               <p className="text-xs font-semibold text-red-600">{errors.cleanliness || errors.comfort}</p>
@@ -319,10 +320,10 @@ export default function AddToiletModal({
           </div>
           {errors.fee && <p className="-mt-3 text-xs font-semibold text-red-600">{errors.fee}</p>}
 
-          <div role="radiogroup" aria-label="Tuvalet tipi">
-            <span className="mb-1.5 block text-sm font-bold">Tuvalet tipi <span className="font-medium text-ink-muted">(isteğe bağlı)</span></span>
+          <div role="radiogroup" aria-label={t('Tuvalet tipi')}>
+            <span className="mb-1.5 block text-sm font-bold">{t('Tuvalet tipi')}{' '}<span className="font-medium text-ink-muted">{t('(isteğe bağlı)')}</span></span>
             <div className="flex flex-wrap gap-2">
-              {([['alafranga', 'Alafranga'], ['alaturka', 'Alaturka'], ['ikisi', 'İkisi de']] as [ToiletType, string][]).map(([t, l]) => (
+              {([['alafranga', 'Alafranga'], ['alaturka', 'Alaturka'], ['ikisi', t('İkisi de')]] as [ToiletType, string][]).map(([t, l]) => (
                 <button
                   key={t}
                   type="button"
@@ -339,7 +340,7 @@ export default function AddToiletModal({
 
           {/* Ek bilgiler */}
           <div>
-            <span className="mb-1.5 block text-sm font-bold">Ek bilgiler</span>
+            <span className="mb-1.5 block text-sm font-bold">{t('Ek bilgiler')}</span>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -348,7 +349,7 @@ export default function AddToiletModal({
                   accessible ? 'bg-blue-600 text-white' : 'bg-card text-ink-soft'
                 }`}
               >
-                <Accessibility size={14} /> Engelli erişimi
+                <Accessibility size={14} /> {t('Engelli erişimi')}
               </button>
               <button
                 type="button"
@@ -357,13 +358,13 @@ export default function AddToiletModal({
                   babyChanging ? 'bg-pink-600 text-white' : 'bg-card text-ink-soft'
                 }`}
               >
-                <Baby size={14} /> Bebek bakım
+                <Baby size={14} /> {t('Bebek bakım')}
               </button>
             </div>
             <input
               value={hours}
               onChange={(e) => setHours(e.target.value)}
-              placeholder="Çalışma saatleri (örn. 09:00 – 22:00)"
+              placeholder={t('Çalışma saatleri (örn. 09:00 – 22:00)')}
               maxLength={40}
               className="mt-2 w-full rounded-2xl border-2 border-transparent bg-card px-4 py-3 text-sm font-medium outline-none focus:border-brand-dark focus:bg-surface"
             />
@@ -376,7 +377,7 @@ export default function AddToiletModal({
             disabled={photoLoading || submitting}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand py-4 text-base font-extrabold text-onbrand shadow-float transition hover:bg-brand-dark active:scale-[.98] disabled:opacity-60"
           >
-            <Send size={18} /> Onaya Gönder
+            <Send size={18} /> {t('Onaya Gönder')}
           </button>
         </footer>
       </form>

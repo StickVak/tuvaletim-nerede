@@ -1,4 +1,5 @@
 import type { LatLng, Place, PlaceView } from '../types';
+import { locale, t } from './i18n.ts';
 
 const R = 6371000;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -13,7 +14,7 @@ export function distanceMeters(a: LatLng, b: LatLng): number {
 export function formatDistance(m: number): string {
   if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
   if (m < 100000) return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
-  return `${Math.round(m / 1000).toLocaleString('tr-TR')} km`;
+  return `${Math.round(m / 1000).toLocaleString(locale)} km`;
 }
 
 /** Ortalama yürüme hızı ~4.8 km/sa */
@@ -26,7 +27,7 @@ export const WALK_LABEL_MAX_M = 2000;
 
 export function formatWalk(m: number): string | null {
   if (m > WALK_LABEL_MAX_M) return null;
-  return `${walkMinutes(m)} dk yürüme`;
+  return t('{v0} dk yürüme', { v0: walkMinutes(m) });
 }
 
 /** "350 m · 4 dk yürüme" ya da (2 km üstünde) yalnızca "26,4 km" */
@@ -77,20 +78,20 @@ export interface EmergencyReason {
 
 /** ACİL seçiminin gerekçesi (pickEmergency ile aynı kurallar: kapalı bildirilenler sayılmaz) */
 export function emergencyReason(places: PlaceView[], target: PlaceView, radiusM = 2000, { preferAccessible = false } = {}): EmergencyReason {
-  if (preferAccessible && target.accessible) return { text: 'Engelli erişimli en yakın tuvalet (ayarlarınıza göre)', skipped: null };
+  if (preferAccessible && target.accessible) return { text: t('Engelli erişimli en yakın tuvalet (ayarlarınıza göre)'), skipped: null };
   const known = places.filter((p) => p.distance !== null && !p.status.closed).sort((a, b) => a.distance! - b.distance!);
   const nearest = known[0];
   const td = target.distance ?? 0;
   if (target.stats.isPaid) {
     const freeNear = known.some((p) => !p.stats.isPaid && p.distance! <= radiusM);
-    const kind = target.stats.fee === 'customers' ? 'müşterilere açık' : 'ücretli';
-    return { text: freeNear ? `Daha yakın ama ${kind}` : `${formatDistance(radiusM)} içinde ücretsiz tuvalet yok · en yakın yer seçildi`, skipped: null };
+    const kind = target.stats.fee === 'customers' ? t('müşterilere açık') : t('ücretli');
+    return { text: freeNear ? t('Daha yakın ama {kind}', { kind }) : t('{v0} içinde ücretsiz tuvalet yok · en yakın yer seçildi', { v0: formatDistance(radiusM) }), skipped: null };
   }
   const nearestFree = known.find((p) => !p.stats.isPaid);
-  const base = nearestFree && nearestFree.id !== target.id ? 'Yakın ve iyi puanlı ücretsiz tuvalet' : 'En yakın ücretsiz tuvalet';
+  const base = nearestFree && nearestFree.id !== target.id ? t('Yakın ve iyi puanlı ücretsiz tuvalet') : t('En yakın ücretsiz tuvalet');
   if (nearest && nearest.id !== target.id && nearest.stats.isPaid && nearest.distance! < td) {
-    const kind = nearest.stats.fee === 'customers' ? 'müşterilere açık yer' : 'ücretli yer';
-    return { text: `${base} · ${formatDistance(nearest.distance!)} uzaktaki ${kind} atlandı`, skipped: nearest };
+    const kind = nearest.stats.fee === 'customers' ? t('müşterilere açık yer') : t('ücretli yer');
+    return { text: t('{base} · {v1} uzaktaki {kind} atlandı', { base, v1: formatDistance(nearest.distance!), kind }), skipped: nearest };
   }
   return { text: base, skipped: null };
 }

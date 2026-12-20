@@ -4,6 +4,7 @@ import { externalMapsUrl, formatDistance, WALK_LABEL_MAX_M, type EmergencyReason
 import { placePhoto } from '../lib/categories';
 import StarRating from './StarRating';
 import { PriceBadge, RatingText } from './Badges';
+import { t } from '../lib/i18n';
 
 interface Props {
   place: PlaceView;
@@ -33,9 +34,9 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
     >
       <div className="flex items-center justify-between bg-red-600 px-4 py-2.5 text-white">
         <span className="flex items-center gap-2 text-xs font-extrabold tracking-wider">
-          <Siren size={16} /> ACİL · EN UYGUN TUVALET
+          <Siren size={16} /> {t('ACİL · EN UYGUN TUVALET')}
         </span>
-        <button type="button" onClick={onClose} aria-label="Acil modunu kapat" className="rounded-full p-1 hover:bg-white/20">
+        <button type="button" onClick={onClose} aria-label={t('Acil modunu kapat')} className="rounded-full p-1 hover:bg-white/20">
           <X size={18} />
         </button>
       </div>
@@ -53,7 +54,7 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
             <span className="text-2xl font-extrabold text-ink">{formatDistance(distance)}</span>
             {distance <= WALK_LABEL_MAX_M && (
               <span className="flex items-center gap-1 text-sm font-semibold text-ink-muted">
-                <Footprints size={15} /> {minutes} dk
+                <Footprints size={15} /> {minutes} {t('dk')}
               </span>
             )}
           </div>
@@ -65,7 +66,7 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
           <p className="text-sm font-semibold text-ink-soft">{reason.text}</p>
           {reason.skipped && (
             <button type="button" onClick={onShowSkipped} className="mt-1 text-sm font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300">
-              Daha yakın olanı göster
+              {t('Daha yakın olanı göster')}
             </button>
           )}
         </div>
@@ -77,10 +78,10 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
           onClick={onGo}
           className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-brand py-3.5 text-base font-extrabold text-onbrand shadow-sm transition hover:bg-brand-dark active:scale-[.98]"
         >
-          <Navigation size={19} fill="currentColor" /> Hemen Git
+          <Navigation size={19} fill="currentColor" /> {t('Hemen Git')}
         </button>
         <button type="button" onClick={onDetails} className="rounded-2xl bg-card px-4 text-sm font-bold text-ink transition hover:bg-line/60">
-          Detay
+          {t('Detay')}
         </button>
       </div>
       <a
@@ -89,12 +90,12 @@ export default function EmergencyCard({ place, route, desktop, onClose, onDetail
         rel="noopener noreferrer"
         className="flex items-center justify-center gap-1.5 border-t border-line px-4 py-2.5 text-sm font-bold text-ink-soft hover:text-ink"
       >
-        <ExternalLink size={15} aria-hidden="true" /> Haritalar'da aç
+        <ExternalLink size={15} aria-hidden="true" /> {t('Haritalar\'da aç')}
       </a>
 
       {route.approximate && !route.loading && (
         <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-xs text-ink-muted">
-          <Info size={12} /> Rota servisine ulaşılamadı; kuş uçuşu mesafe gösteriliyor.
+          <Info size={12} /> {t('Rota servisine ulaşılamadı; kuş uçuşu mesafe gösteriliyor.')}
         </p>
       )}
     </div>

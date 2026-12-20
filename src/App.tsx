@@ -45,6 +45,7 @@ import AuthModal from './components/AuthModal';
 import AccountButton from './components/AccountButton';
 import ProfileModal from './components/ProfileModal';
 import UserProfileModal from './components/UserProfileModal';
+import { locale, t } from './lib/i18n';
 
 const DEFAULT_FILTERS: Filters = { sort: 'distance', chips: [], category: '', province: '', district: '' };
 /** Masaüstü: kenar panel (16 + 400 + 16) */
@@ -65,7 +66,7 @@ export default function App() {
   const [theme, setTheme] = useTheme();
   const { places, error: placesError, staleAt, replace: replacePlace, refresh: refreshPlaces } = usePlaces(auth.user?.id ?? null);
   // Çevrimdışı / sunucuya ulaşılamadı: son kaydedilen liste gösteriliyor
-  const staleLabel = staleAt ? `Çevrimdışı · son güncelleme ${new Date(staleAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : null;
+  const staleLabel = staleAt ? t('Çevrimdışı · son güncelleme {v0}', { v0: new Date(staleAt).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : null;
   const loading = places === undefined;
 
   // ---------- Kalıcı tercihler ----------
@@ -131,10 +132,10 @@ export default function App() {
   useEffect(() => {
     if (!online) {
       wasOffline.current = true;
-      toast('İnternet bağlantısı yok. Son kaydedilen liste ve harita gösteriliyor.', 'error');
+      toast(t('İnternet bağlantısı yok. Son kaydedilen liste ve harita gösteriliyor.'), 'error');
     } else if (wasOffline.current) {
       wasOffline.current = false;
-      toast('Bağlantı geri geldi.', 'success');
+      toast(t('Bağlantı geri geldi.'), 'success');
       void refreshPlaces();
     }
   }, [online, toast, refreshPlaces]);
@@ -152,7 +153,7 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
-    const onErr = () => toast('Tarayıcı depolama alanı dolu.', 'error');
+    const onErr = () => toast(t('Tarayıcı depolama alanı dolu.'), 'error');
     window.addEventListener(STORAGE_ERROR_EVENT, onErr);
     return () => window.removeEventListener(STORAGE_ERROR_EVENT, onErr);
   }, [toast]);
@@ -316,7 +317,7 @@ export default function App() {
   /** Konum yok ya da hâlâ bekleniyor: elle işaretleme modunu aç */
   const promptLocation = () => {
     setRemarking(true);
-    toast('Önce haritada konumunuzu işaretleyin.', 'error');
+    toast(t('Önce haritada konumunuzu işaretleyin.'), 'error');
   };
 
   /** Kullanıcının konumundan hedefe uygulama içi yaya rotası (OSRM; yanıt yoksa kuş uçuşu) */
@@ -345,7 +346,7 @@ export default function App() {
     if (!user) return promptLocation();
     const target = pickEmergency(views, 2000, { preferAccessible });
     if (!target) {
-      toast('Kayıtlı tuvalet bulunamadı.', 'error');
+      toast(t('Kayıtlı tuvalet bulunamadı.'), 'error');
       return;
     }
     void startRoute(target, 'emergency');
@@ -377,10 +378,10 @@ export default function App() {
       haptic('success');
       toast(
         type === 'closed' && updated.status.closed
-          ? 'Teşekkürler! Mekan geçici olarak kapalı işaretlendi.'
+          ? t('Teşekkürler! Mekan geçici olarak kapalı işaretlendi.')
           : type === 'open'
-            ? 'Teşekkürler! Mekanın açık olduğu bildirildi.'
-            : 'Bildiriminiz alındı, teşekkürler!',
+            ? t('Teşekkürler! Mekanın açık olduğu bildirildi.')
+            : t('Bildiriminiz alındı, teşekkürler!'),
         'success',
       );
     } catch (e) {
@@ -428,7 +429,7 @@ export default function App() {
     if (markingLocation) {
       setManualLocation(p);
       setRemarking(false);
-      toast('Konumunuz işaretlendi.', 'success');
+      toast(t('Konumunuz işaretlendi.'), 'success');
       return;
     }
     if (desktop && selectedId) setSelectedId(null);
@@ -439,7 +440,7 @@ export default function App() {
     try {
       await api('/pending', { method: 'POST', body: draft });
       closeAdd();
-      celebrate({ title: 'Önerin alındı!', text: 'Mekan incelendikten sonra haritada yayınlanacak.' });
+      celebrate({ title: t('Önerin alındı!'), text: t('Mekan incelendikten sonra haritada yayınlanacak.') });
     } catch (e) {
       toast((e as Error).message, 'error');
     }
@@ -466,13 +467,13 @@ export default function App() {
       <NoLocationHint province={filters.province ?? ''} onProvince={(province) => setFilters({ ...filters, province, district: '' })} onMark={() => setRemarking(true)} />
     ) : null;
   // Konum yokken "En Yakın" sıralaması aslında alfabetik
-  const sortLabel = !user && filters.sort === 'distance' ? 'Alfabetik' : SORT_LABELS[filters.sort];
+  const sortLabel = !user && filters.sort === 'distance' ? t('Alfabetik') : SORT_LABELS[filters.sort];
   const nearbyCount = user ? listed.filter((t) => t.distance !== null && t.distance <= 2000).length : 0;
   // "2 km içinde 31 tuvalet" (konum varken ve arama yokken); aksi halde toplam sonuç
   const countLabel =
     user && !searching && !filters.province
-      ? `2 km içinde ${nearbyCount.toLocaleString('tr-TR')} tuvalet`
-      : `${listed.length.toLocaleString('tr-TR')} sonuç`;
+      ? t('2 km içinde {v0} tuvalet', { v0: nearbyCount.toLocaleString(locale) })
+      : t('{v0} sonuç', { v0: listed.length.toLocaleString(locale) });
   const filterCount = filters.chips.length + (filters.category ? 1 : 0) + (filters.province ? 1 : 0) + (filters.district ? 1 : 0);
 
   return (
@@ -487,7 +488,7 @@ export default function App() {
         }}
         className="sr-only z-[90] rounded-full bg-ink px-4 py-2 text-sm font-bold text-surface focus:not-sr-only focus:absolute focus:left-3 focus:top-3"
       >
-        Listeye atla
+        {t('Listeye atla')}
       </a>
       <MapView
         initialCenter={TURKEY_CENTER}
@@ -539,7 +540,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            aria-label="Ayarlar"
+            aria-label={t('Ayarlar')}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-float transition active:scale-95"
           >
             <SettingsIcon size={21} />
@@ -575,7 +576,7 @@ export default function App() {
           header={
             <div className="flex items-end justify-between px-5 pb-3 pt-1">
               <div>
-                <h2 className="text-lg font-extrabold leading-tight">Yakındaki Tuvaletler</h2>
+                <h2 className="text-lg font-extrabold leading-tight">{t('Yakındaki Tuvaletler')}</h2>
                 <p className="mt-0.5 text-xs font-medium text-ink-muted" role="status" aria-live="polite">
                   {staleLabel ?? (
                     <>
@@ -586,7 +587,7 @@ export default function App() {
                 </p>
               </div>
               <span className="flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-bold text-ink-soft">
-                <MapPin size={12} className={user ? 'text-blue-600' : 'text-ink-muted'} /> {user ? 'Konumunuz' : 'Konum yok'}
+                <MapPin size={12} className={user ? 'text-blue-600' : 'text-ink-muted'} /> {user ? t('Konumunuz') : t('Konum yok')}
               </span>
             </div>
           }
@@ -594,14 +595,14 @@ export default function App() {
             <button
               type="button"
               onClick={startEmergency}
-              aria-label="Acil: en uygun tuvaleti bul"
+              aria-label={t('Acil: en uygun tuvaleti bul')}
               className="flex h-11 items-center gap-2 rounded-full bg-red-600 px-4 text-sm font-bold text-white transition-colors hover:bg-red-700"
             >
-              <Siren size={18} /> Acil
+              <Siren size={18} /> {t('Acil')}
             </button>
           }
         >
-          <div id="tuvalet-listesi" tabIndex={-1} aria-label="Tuvalet listesi" className="px-4 pb-3 pt-1.5 outline-none">
+          <div id="tuvalet-listesi" tabIndex={-1} aria-label={t('Tuvalet listesi')} className="px-4 pb-3 pt-1.5 outline-none">
             <SearchBox value={query} onChange={setQuery} onFocus={() => setSheetSnap('full')} />
           </div>
           {noLocationHint && <div className="px-4">{noLocationHint}</div>}
@@ -632,15 +633,15 @@ export default function App() {
               <Crosshair size={20} />
             </span>
             <div className="flex-1">
-              <p className="font-bold">Konumu seçin</p>
+              <p className="font-bold">{t('Konumu seçin')}</p>
               <p className="text-xs text-white/70">
-                {draftLocation ? 'İsterseniz başka bir noktaya dokunarak değiştirin.' : 'Tuvaletin bulunduğu noktaya haritada dokunun.'}
+                {draftLocation ? t('İsterseniz başka bir noktaya dokunarak değiştirin.') : t('Tuvaletin bulunduğu noktaya haritada dokunun.')}
               </p>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setPicking(false)} className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 py-2.5 text-sm font-bold">
-              <X size={15} /> Geri
+              <X size={15} /> {t('Geri')}
             </button>
             <button
               type="button"
@@ -648,7 +649,7 @@ export default function App() {
               onClick={() => setPicking(false)}
               className="flex items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 text-sm font-bold text-onbrand disabled:opacity-40"
             >
-              <Check size={15} /> Bu konumu kullan
+              <Check size={15} /> {t('Bu konumu kullan')}
             </button>
           </div>
         </div>
@@ -708,12 +709,12 @@ export default function App() {
           desktop={desktop}
           title={
             manualLocation
-              ? 'Konumunuzu yeniden işaretleyin'
+              ? t('Konumunuzu yeniden işaretleyin')
               : locationDeclined
-                ? 'Konumunuzu haritada işaretleyin.'
+                ? t('Konumunuzu haritada işaretleyin.')
                 : gpsUnavailable
-                  ? 'Konumunuza erişemedik.'
-                  : 'Konumunuz henüz alınamadı.'
+                  ? t('Konumunuza erişemedik.')
+                  : t('Konumunuz henüz alınamadı.')
           }
           onRetry={gps.retry}
           onCancel={remarking ? () => setRemarking(false) : undefined}
@@ -749,13 +750,13 @@ export default function App() {
             recordEvaluation();
             setArrivalId(null);
             closeRoute();
-            celebrate({ title: 'Katkın için teşekkürler!', text: 'Değerlendirmen diğer kullanıcılara yol gösterecek.', contributions });
+            celebrate({ title: t('Katkın için teşekkürler!'), text: t('Değerlendirmen diğer kullanıcılara yol gösterecek.'), contributions });
           }}
           onError={(msg) => toast(msg, 'error')}
         />
       )}
 
-      <AuthModal onWelcome={(name) => toast(`Hoş geldin, ${name}!`, 'success')} />
+      <AuthModal onWelcome={(name) => toast(t('Hoş geldin, {name}!', { name }), 'success')} />
 
       {profileOpen && auth.user && (
         <ProfileModal onClose={() => setProfileOpen(false)} onOpenPlace={openPlaceFromProfile} onOpenPublic={setViewUserId} onToast={toast} onDataDeleted={() => void refreshPlaces()} />
@@ -779,7 +780,7 @@ export default function App() {
           desktop={desktop}
           location={draftLocation}
           onRequestPick={() => setPicking(true)}
-          onUseMyLocation={() => (user ? setDraftLocation({ ...user }) : toast('Konumunuz henüz bilinmiyor; haritadan seçin.'))}
+          onUseMyLocation={() => (user ? setDraftLocation({ ...user }) : toast(t('Konumunuz henüz bilinmiyor; haritadan seçin.')))}
           onClose={closeAdd}
           onSubmit={submitDraft}
         />

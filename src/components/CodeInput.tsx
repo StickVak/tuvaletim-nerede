@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from '../lib/i18n';
 
 /** 6 haneli doğrulama kodu: otomatik ilerleme, geri silme, yapıştırma ve SMS/e-posta otomatik doldurma */
 export default function CodeInput({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
@@ -30,7 +31,7 @@ export default function CodeInput({ value, onChange, disabled }: { value: string
   };
 
   return (
-    <div className="flex justify-between gap-2" role="group" aria-label="Doğrulama kodu">
+    <div className="flex justify-between gap-2" role="group" aria-label={t('Doğrulama kodu')}>
       {digits.map((d, i) => (
         <input
           key={i}

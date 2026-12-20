@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 /** Kayıt doğrulama kodu (OTP) gönderimi: geri sayım ve bekleme hesapları (arayüzden bağımsız, test edilebilir) */
 
 export interface SendCodeResponse {
@@ -30,21 +31,21 @@ export function formatWait(s: number): string {
 
 /** Geri sayım metni: kullanıcının ne zaman tekrar deneyebileceği */
 export function retryHint(s: number): string {
-  if (s <= 0) return 'Şimdi tekrar deneyebilirsiniz.';
+  if (s <= 0) return t('Şimdi tekrar deneyebilirsiniz.');
   return s < 60 ? `${s} saniye sonra tekrar deneyebilirsiniz.` : `${formatWait(s)} sonra tekrar deneyebilirsiniz.`;
 }
 
 /** "Kod Gönder" butonunun durumu: istek sürüyor / bekleme var / hazır */
 export function sendButton({ busy, wait }: { busy: boolean; wait: number }): { label: string; disabled: boolean } {
-  if (busy) return { label: 'Kod gönderiliyor…', disabled: true };
+  if (busy) return { label: t('Kod gönderiliyor…'), disabled: true };
   if (wait > 0) return { label: `Tekrar dene (${formatWait(wait)})`, disabled: true };
-  return { label: 'Kod Gönder', disabled: false };
+  return { label: t('Kod Gönder'), disabled: false };
 }
 
 /** "Kodu tekrar gönder" bağlantısının metni */
 export function resendLabel({ busy, wait }: { busy: boolean; wait: number }): string {
-  if (busy) return 'Gönderiliyor…';
-  return wait > 0 ? `Kodu tekrar gönder (${formatWait(wait)})` : 'Kodu tekrar gönder';
+  if (busy) return t('Gönderiliyor…');
+  return wait > 0 ? t('Kodu tekrar gönder ({v0})', { v0: formatWait(wait) }) : t('Kodu tekrar gönder');
 }
 
 /**
@@ -52,9 +53,9 @@ export function resendLabel({ busy, wait }: { busy: boolean; wait: number }): st
  * "37 saniye" ifadesi geri sayımla çelişmesin diye kullanılmaz). Bilinmeyen durumda sunucu mesajı.
  */
 export function failureTitle(err: { status?: number; reason?: string | null; message?: string }): string {
-  if (err.reason === 'rate_limit') return 'E-posta servisi şu an yoğun.';
-  if (err.reason === 'network') return 'Doğrulama e-postası şu an gönderilemedi.';
-  if (err.reason === 'unavailable') return 'E-posta servisi geçici olarak kullanılamıyor.';
-  if (err.status === 429) return 'Bu adrese kısa süre önce kod gönderildi.';
-  return err.message ?? 'Kod gönderilemedi.';
+  if (err.reason === 'rate_limit') return t('E-posta servisi şu an yoğun.');
+  if (err.reason === 'network') return t('Doğrulama e-postası şu an gönderilemedi.');
+  if (err.reason === 'unavailable') return t('E-posta servisi geçici olarak kullanılamıyor.');
+  if (err.status === 429) return t('Bu adrese kısa süre önce kod gönderildi.');
+  return err.message ?? t('Kod gönderilemedi.');
 }

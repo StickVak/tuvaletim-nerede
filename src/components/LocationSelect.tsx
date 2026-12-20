@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { PROVINCES, districtsOf } from '../lib/turkey';
+import { t } from '../lib/i18n';
 
 /**
  * İl → İlçe seçimi. İl değişince ilçe sıfırlanır ve ilçe listesi o ilin ilçeleriyle güncellenir.
@@ -32,12 +33,12 @@ export default function LocationSelect({
         <select
           value={province}
           onChange={(e) => onChange({ province: e.target.value, district: '' })}
-          aria-label="İl"
+          aria-label={t('İl')}
           aria-invalid={Boolean(error) && !province}
           aria-describedby={error ? `${id}-err` : undefined}
           className={className}
         >
-          <option value="">{all ? 'Tüm İller' : 'İl seçin'}</option>
+          <option value="">{all ? t('Tüm İller') : t('İl seçin')}</option>
           {PROVINCES.map((p) => (
             <option key={p.plaka} value={p.il}>
               {p.il}
@@ -48,12 +49,12 @@ export default function LocationSelect({
           value={district}
           onChange={(e) => onChange({ province, district: e.target.value })}
           disabled={!province}
-          aria-label="İlçe"
+          aria-label={t('İlçe')}
           aria-invalid={Boolean(error) && Boolean(province) && !district}
           aria-describedby={error ? `${id}-err` : undefined}
           className={className}
         >
-          <option value="">{!province ? 'İlçe' : all ? 'Tüm İlçeler' : 'İlçe seçin'}</option>
+          <option value="">{!province ? t('İlçe') : all ? t('Tüm İlçeler') : t('İlçe seçin')}</option>
           {districts.map((d) => (
             <option key={d} value={d}>
               {d}

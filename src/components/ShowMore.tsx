@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { locale, t } from '../lib/i18n';
 
 /**
  * Uzun listelerde (on binlerce OSM camisi/AVM'si) yalnızca ilk `step` öğeyi çizer; "Daha fazla göster" ile artar.
@@ -14,7 +15,7 @@ export default function ShowMore({ hidden, onMore }: { hidden: number; onMore: (
   if (!hidden) return null;
   return (
     <button type="button" onClick={onMore} className="mt-2.5 w-full rounded-2xl bg-card py-3 text-sm font-bold text-ink-soft ring-1 ring-line hover:text-ink">
-      Daha fazla göster ({hidden.toLocaleString('tr-TR')} mekan daha)
+      {t('Daha fazla göster (')}{hidden.toLocaleString(locale)} {t('mekan daha)')}
     </button>
   );
 }

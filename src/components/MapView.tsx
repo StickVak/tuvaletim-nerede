@@ -7,6 +7,7 @@ import { CATEGORIES } from '../lib/categories';
 import { buildClusterIndex, clusterBadge, CLUSTER_MAX_ZOOM, CLUSTER_MIN_ZOOM, visibleItems } from '../lib/clusters';
 import BaseTiles from './BaseTiles';
 import { reducedMotion } from '../lib/motion';
+import { t } from '../lib/i18n';
 
 /** İşaretçinin iç öğesine tek seferlik animasyon sınıfı (Leaflet dış öğenin transform'unu kullanır) */
 function animateMarker(m: L.Marker, cls: string, delayMs = 0) {
@@ -112,7 +113,7 @@ function ClusterLayer({ places, onRouteIds, picking, onSelect, onPick }: { place
         title: `${count} mekan`,
         keyboard: true,
       });
-      m.on('add', () => m.getElement()?.setAttribute('aria-label', `${count} mekanlık küme, yakınlaştırmak için seçin`));
+      m.on('add', () => m.getElement()?.setAttribute('aria-label', t('{count} mekanlık küme, yakınlaştırmak için seçin', { count })));
       // Tıklanınca kümenin ayrıldığı seviyeye yakınlaş
       m.on('click', () => map.flyTo([lat, lng], Math.min(index.getClusterExpansionZoom(id), CLUSTER_MAX_ZOOM + 1), { duration: 0.5 }));
       return m;
