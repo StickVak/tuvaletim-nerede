@@ -1,0 +1,6 @@
+# Arama motorları: site herkese açık; API uçları taranmaz
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://tuvaletim.foxycoding.com/sitemap.xml
