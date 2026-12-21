@@ -11,7 +11,10 @@
     <!-- iOS ana ekran: tam ekran, durum çubuğu saydam (içerik env(safe-area-inset-*) ile hizalanır) -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Tuvaletim" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Google arama sonucu simgesi 48 px'in katı olmalı -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="privacy-policy" href="/gizlilik-politikasi" />
@@ -19,14 +22,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <title>Tuvaletim Nerede?</title>
+    <title>Tuvaletim Nerede? · Yakınındaki tuvaleti bul</title>
+    <link rel="canonical" href="https://tuvaletim.foxycoding.com/" />
+    <meta property="og:site_name" content="Tuvaletim Nerede?" />
+    <meta property="og:title" content="Tuvaletim Nerede?" />
+    <meta property="og:description" content="Yakınındaki en temiz ve ücretsiz tuvaleti saniyeler içinde bul." />
+    <meta property="og:url" content="https://tuvaletim.foxycoding.com/" />
+    <meta property="og:image" content="https://tuvaletim.foxycoding.com/icon-512.png" />
+    <meta property="og:locale" content="tr_TR" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Tuvaletim Nerede?","alternateName":"Tuvaletim","url":"https://tuvaletim.foxycoding.com/","inLanguage":"tr"},{"@type":"WebApplication","name":"Tuvaletim Nerede?","url":"https://tuvaletim.foxycoding.com/","applicationCategory":"TravelApplication","operatingSystem":"Web, Android","description":"Türkiye genelinde yakınındaki en temiz ve ücretsiz tuvaleti bul; ücret, engelli erişimi ve bebek bakımı bilgisiyle.","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"publisher":{"@type":"Organization","name":"Foxy Coding Tech","url":"https://foxycoding.com"}}]}</script>
     <script>
       // Boyamadan önce temayı uygula (beyaz yanıp sönmeyi önler) — src/hooks/useTheme.ts ile aynı kural
       try { var t = localStorage.getItem('tn.theme'); if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('dark'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1E1E1E'); } } catch (e) {}
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- React açılınca değişir; arama motorlarının ve JavaScript yüklenene kadar görünen Türkçe içerik -->
+      <main style="font-family: system-ui, sans-serif; padding: 24px; max-width: 640px">
+        <h1>Tuvaletim Nerede?</h1>
+        <p>Yakınındaki en temiz ve ücretsiz tuvaleti saniyeler içinde bul. Türkiye genelinde binlerce umumi tuvalet, AVM, cami, kafe ve restoran; ücret, engelli erişimi ve bebek bakımı bilgisiyle haritada.</p>
+        <p>Acil düğmesine bas, en yakın ücretsiz tuvalete yol tarifi al. Eksik tuvaleti sen ekle, puanla ve yorum bırak.</p>
+      </main>
+    </div>
     <noscript>
       <h1>Tuvaletim Nerede?</h1>
       <p>Yakınındaki en temiz ve ücretsiz tuvaleti saniyeler içinde bul. Uygulamayı kullanmak için JavaScript'i etkinleştirin.</p>

@@ -12,6 +12,7 @@ interface Props {
 export default function LocationBanner({ desktop, title, onRetry, onCancel }: Props) {
   return (
     <div
+      data-nosnippet=""
       role="status"
       className={`absolute z-30 animate-slide-down rounded-3xl bg-surface p-4 text-ink shadow-float ring-1 ring-line ${
         desktop ? 'left-[432px] top-4 w-[400px]' : 'inset-x-4 top-[calc(max(1rem,env(safe-area-inset-top))+60px)]'

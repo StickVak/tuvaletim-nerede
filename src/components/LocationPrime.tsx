@@ -16,6 +16,8 @@ export default function LocationPrime({ desktop, onAllow, onLater }: Props) {
   return (
     <div
       role="dialog"
+      // Konum izni metni arama sonucu özetine girmesin
+      data-nosnippet=""
       aria-labelledby="loc-prime-title"
       className={`absolute z-40 animate-slide-down rounded-[28px] bg-surface p-5 text-ink shadow-float ring-1 ring-line ${
         desktop ? 'left-[432px] top-4 w-[400px]' : 'inset-x-4 top-[calc(max(1rem,env(safe-area-inset-top))+60px)]'

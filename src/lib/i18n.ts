@@ -24,6 +24,8 @@ export function langSetting(): LangSetting {
 
 function resolveLang(): Lang {
   if (typeof window === 'undefined') return 'tr';
+  // Arama motoru botları (Googlebot en-US ile işler): site Türkçe dizinlensin
+  if (/bot|crawler|spider|Google-InspectionTool|Lighthouse|Chrome-Lighthouse/i.test(navigator.userAgent)) return 'tr';
   const s = langSetting();
   if (s !== 'auto') return s;
   const prefs = navigator.languages?.length ? navigator.languages : [navigator.language];
