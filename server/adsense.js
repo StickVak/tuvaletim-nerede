@@ -12,7 +12,7 @@
 export const ADSENSE_CLIENT = 'ca-pub-2901668175171580';
 
 /** Reklam birimi numaraları (10 hane). Boş = o alan gösterilmez. */
-export const ADSENSE_SLOTS = { thanks: '', list: '' };
+export const ADSENSE_SLOTS = { thanks: '3255473744', list: '4741468312' };
 
 export const ADS_ENABLED = /^ca-pub-\d{16}$/.test(ADSENSE_CLIENT);
 
