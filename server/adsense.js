@@ -1,22 +1,25 @@
 /**
- * Google AdSense. ŞU AN KAPALI (ADS_ENABLED = false): hiçbir sayfada reklam betiği yok, CSP reklam adreslerine izin vermez,
- * Gizlilik Politikası reklamdan söz etmez.
+ * Google AdSense — yalnızca WEB sitesinde (Android uygulamasında AdMob; AdSense WebView'de yasak).
  *
- * Yeniden açmak için: ADS_ENABLED = true yapın ve ADSENSE_SCRIPT ile FUNDING_CHOICES_SCRIPT'i index.html'in <head>
- * kısmına (birebir aynı metinle) geri ekleyin. Hukuki sayfalar ve CSP kendiliğinden uyar; server/test/adsense.test.js
- * index.html ile bu anahtarın uyuştuğunu denetler. Yönetim panelinde (admin/) reklam hiç yok.
+ * - Yayıncı kimliği foxycoding.com hesabınındır (alt alan adları için ayrıca ads.txt gerekmez; foxycoding.com/ads.txt).
+ * - Reklam birimleri AdSense → Reklamlar → Reklam birimine göre → Görüntülü reklam: "Tuvaletim teşekkür" ve
+ *   "Tuvaletim liste". 10 haneli numaraları aşağıya yazın; boşken o alan hiçbir şey çizmez.
+ * - index.html'de STATİK reklam betiği yok: betikler ilk reklam alanı görünürken ya da açılıştan ~2,5 sn sonra
+ *   (çerez onayı / reklam engelleyici mesajı) src/lib/webAds.ts tarafından yüklenir. Satır içi betik yok (CSP hash gerekmez).
+ * - Sitenin AdSense'e bağlı olduğunu gösteren meta etiket index.html'e vite eklentisiyle, hukuki sayfalara AD_HEAD_TAGS ile girer.
+ * Yönetim panelinde (admin/) reklam hiç yok.
  */
-export const ADS_ENABLED = false;
+export const ADSENSE_CLIENT = 'ca-pub-2901668175171580';
 
-export const ADSENSE_SCRIPT =
-  '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2901668175171580"\n' +
-  '     crossorigin="anonymous"></script>';
+/** Reklam birimi numaraları (10 hane). Boş = o alan gösterilmez. */
+export const ADSENSE_SLOTS = { thanks: '', list: '' };
 
-/**
- * Google çerez onayı (Funding Choices / "Gizlilik ve mesajlar"). Satır içi kısmın CSP hash'i index.html'den hesaplanır;
- * hukuki sayfalar aynı CSP'yi kullandığından metin index.html'dekiyle birebir aynı olmalı (test denetler).
- */
-export const FUNDING_CHOICES_SCRIPT = `<script async src="https://fundingchoicesmessages.google.com/i/pub-2901668175171580?ers=1"></script><script>(function() {function signalGooglefcPresent() {if (!window.frames['googlefcPresent']) {if (document.body) {const iframe = document.createElement('iframe'); iframe.style = 'width: 0; height: 0; border: none; z-index: -1000; left: -1000px; top: -1000px;'; iframe.style.display = 'none'; iframe.name = 'googlefcPresent'; document.body.appendChild(iframe);} else {setTimeout(signalGooglefcPresent, 0);}}}signalGooglefcPresent();})();</script>`;
+export const ADS_ENABLED = /^ca-pub-\d{16}$/.test(ADSENSE_CLIENT);
+
+export const ADSENSE_SCRIPT_URL = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
+export const FUNDING_CHOICES_URL = `https://fundingchoicesmessages.google.com/i/${ADSENSE_CLIENT.replace('ca-', '')}?ers=1`;
+
+export const ADSENSE_META = `<meta name="google-adsense-account" content="${ADSENSE_CLIENT}" />`;
 
 /** CSP: AdSense betiği ek betikler, reklam çerçeveleri (iframe), görseller ve ölçüm istekleri için bu adresleri kullanır */
 const ALL_ADSENSE_HOSTS = [
@@ -33,5 +36,5 @@ const ALL_ADSENSE_HOSTS = [
 /** CSP'ye eklenecek reklam adresleri (reklam kapalıyken boş) */
 export const ADSENSE_HOSTS = ADS_ENABLED ? ALL_ADSENSE_HOSTS : [];
 
-/** Hukuki sayfaların <head> kısmına eklenecek etiketler (reklam kapalıyken boş) */
-export const AD_HEAD_TAGS = ADS_ENABLED ? `${ADSENSE_SCRIPT}\n${FUNDING_CHOICES_SCRIPT}\n` : '';
+/** Hukuki sayfaların <head> kısmına eklenecek etiketler (yalnızca hesap meta etiketi; reklam betiği yok) */
+export const AD_HEAD_TAGS = ADS_ENABLED ? `${ADSENSE_META}\n` : '';

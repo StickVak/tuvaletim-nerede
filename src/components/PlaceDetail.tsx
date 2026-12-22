@@ -12,6 +12,8 @@ import { PriceBadge } from './Badges';
 import FeeVoteInput, { parsePrice } from './FeeVoteInput';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { t } from '../lib/i18n';
+import AdSlot from './AdSlot';
+import { AD_SLOTS } from '../lib/webAds';
 
 interface Props {
   place: PlaceView;
@@ -73,6 +75,7 @@ function ScoreBar({ label, icon: Icon, value }: { label: string; icon: typeof Sp
 export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute, onToggleFavorite, onReport, onOpenUser, onToast, onCelebrate }: Props) {
   const dialogRef = useDialogFocus<HTMLDivElement>({ trap: !desktop });
   const auth = useAuth();
+  const [thanked, setThanked] = useState(false);
   const goToVote = () => document.getElementById('puan-ver')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const cat = CATEGORIES[place.category];
   const CatIcon = cat.icon;
@@ -105,6 +108,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
       });
       onVoted(updated);
       loadReviews();
+      setThanked(true);
       if (!mine && onCelebrate) onCelebrate({ title: t('Puanın kaydedildi!'), text: t('Teşekkürler, diğer kullanıcılara yol gösterdin.') });
       else onToast(mine ? t('Oyunuz güncellendi.') : t('Puanınız kaydedildi. Teşekkürler!'), 'success');
     } catch (e) {
@@ -331,6 +335,14 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
                 </>
               )}
             </section>
+
+            {/* Değerlendirme sonrası sayfa içi teşekkür + web reklamı (açılır pencerede reklam yok: AdSense kuralı) */}
+            {thanked && (
+              <div className="mt-3 space-y-2" role="status">
+                <p className="rounded-2xl bg-green-100 px-4 py-3 text-sm font-bold text-green-800">{t('Teşekkürler! Değerlendirmen herkese yardımcı oluyor.')}</p>
+                <AdSlot slot={AD_SLOTS.thanks} />
+              </div>
+            )}
 
             <section className="mt-6">
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-ink">

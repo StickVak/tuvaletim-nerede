@@ -27,7 +27,7 @@ test('Gizlilik Politikası ve Hizmet Şartları: herkese açık düz HTML (JS ge
       assert.match(html, new RegExp(`<title>${title} · `));
       assert.match(html, /<html lang="tr">/);
       // Sayfa JavaScript olmadan okunur; betik yalnızca reklam açıksa (AdSense + çerez onayı: 3 etiket) bulunur
-      assert.equal((html.match(/<script/gi) ?? []).length, ADS_ENABLED ? 3 : 0, 'betik sayısı');
+      assert.equal((html.match(/<script/gi) ?? []).length, 0, 'hukuki sayfada betik yok (reklam betikleri yalnızca web uygulamasında yüklenir)');
       assert.ok(html.includes('mailto:destek@ornek.com'), 'iletişim adresi');
       for (const m of must) assert.ok(html.includes(m), `${path}: "${m}"`);
     }

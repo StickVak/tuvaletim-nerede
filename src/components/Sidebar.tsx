@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ChevronDown, MapPin, Settings as SettingsIcon, Siren } from 'lucide-react';
 import type { Filters, PlaceView } from '../types';
 import ToiletListItem from './ToiletListItem';
@@ -7,6 +7,8 @@ import AccountButton from './AccountButton';
 import FilterPanel from './FilterPanel';
 import ShowMore, { useListLimit } from './ShowMore';
 import { locale, t } from '../lib/i18n';
+import AdSlot from './AdSlot';
+import { AD_SLOTS, listAdAfter } from '../lib/webAds';
 
 interface Props {
   places: PlaceView[];
@@ -95,8 +97,11 @@ export default function Sidebar({
         ) : (
           <>
             <ul className="space-y-2.5">
-              {list.visible.map((p) => (
-                <ToiletListItem key={p.id} place={p} active={p.id === selectedId} onSelect={onSelect} onRoute={onRoute} onToggleFavorite={onToggleFavorite} onRouteBadge={onRouteIds.has(p.id)} />
+              {list.visible.map((p, i) => (
+                <Fragment key={p.id}>
+                  <ToiletListItem place={p} active={p.id === selectedId} onSelect={onSelect} onRoute={onRoute} onToggleFavorite={onToggleFavorite} onRouteBadge={onRouteIds.has(p.id)} />
+                  {listAdAfter(i + 1) && i < list.visible.length - 1 && <AdSlot as="li" slot={AD_SLOTS.list} />}
+                </Fragment>
               ))}
             </ul>
             <ShowMore hidden={list.hidden} onMore={list.more} />

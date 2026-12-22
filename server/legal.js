@@ -81,8 +81,8 @@ ilgili tüm sorularınız ile başvurularınız için: ${contact}.</p>
 kullanılır; sunucumuza gönderilmez ve saklanmaz. Yol tarifi istediğinizde başlangıç (konumunuz) ve varış noktasının
 koordinatları rota hesaplamak için aşağıda belirtilen açık kaynak rota servisine gönderilir. Mekan eklerken seçtiğiniz
 nokta, mekanın konumu olarak kaydedilir.</p>
-${ADS_ENABLED ? `<p>Uygulamada reklam gösterimi için <b>Google AdSense</b> kullanılır (bkz. 6. ve 7. bölüm). Bunun dışında analiz/izleme
-aracı kullanılmaz.</p>` : '<p>Web sitesinde reklam, analiz ya da izleme aracı kullanılmaz. <b>Android uygulamasında</b> reklam gösterimi için <b>Google AdMob</b> kullanılır (bkz. 6. ve 7. bölüm).</p>'}
+${ADS_ENABLED ? `<p>Reklam gösterimi için <b>web sitesinde Google AdSense</b>, <b>Android uygulamasında Google AdMob</b> kullanılır
+(bkz. 6. ve 7. bölüm). Bunun dışında analiz/izleme aracı kullanılmaz.</p>` : '<p>Web sitesinde reklam, analiz ya da izleme aracı kullanılmaz. <b>Android uygulamasında</b> reklam gösterimi için <b>Google AdMob</b> kullanılır (bkz. 6. ve 7. bölüm).</p>'}
 
 <h2>3. Verileri hangi amaçlarla ve hangi hukuki sebeplere dayanarak işliyoruz?</h2>
 <ul>
@@ -126,7 +126,8 @@ sağlayıcılara aktarılır:</p>
   <li><b>Google AdMob</b> — yalnızca Android uygulamasında, birkaç değerlendirmede bir gösterilen kapatılabilir tam ekran
   reklamlar. Google, reklamları sunmak, ölçmek ve kötüye kullanımı önlemek için cihazınızın reklam kimliğini, IP
   adresinizi ve cihaz bilgilerinizi işleyebilir.</li>
-${ADS_ENABLED ? `  <li><b>Google AdSense</b> — reklam gösterimi. Google ve iş ortakları, reklamları sunmak, ölçmek ve kötüye kullanımı
+${ADS_ENABLED ? `  <li><b>Google AdSense</b> — yalnızca web sitesinde, listede ve değerlendirme sonrasında gösterilen reklamlar; reklam
+  engelleyici ve çerez onayı mesajları (Google Gizlilik ve mesajlar). Google ve iş ortakları, reklamları sunmak, ölçmek ve kötüye kullanımı
   önlemek için IP adresinizi, tarayıcı/cihaz bilgilerinizi ve bu ile diğer sitelere yaptığınız ziyaretleri işleyebilir.</li>
 ` : ''}</ul>
 <p>Harita, rota, yazı tipi, fotoğraf${ADS_ENABLED ? ' ve reklam' : ''} sunucuları içeriği doğrudan tarayıcınıza gönderdiği için IP adresinizi görebilir. Bu

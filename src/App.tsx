@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import type L from 'leaflet';
 import { Check, Crosshair, MapPin, Settings as SettingsIcon, Siren, X } from 'lucide-react';
 import type { Filters, LatLng, Place, PlaceDraft, PlaceView, ReportType, RouteState, ToastMessage } from './types';
@@ -48,6 +48,8 @@ import AccountButton from './components/AccountButton';
 import ProfileModal from './components/ProfileModal';
 import UserProfileModal from './components/UserProfileModal';
 import { locale, t } from './lib/i18n';
+import AdSlot from './components/AdSlot';
+import { AD_SLOTS, listAdAfter, loadFundingChoices } from './lib/webAds';
 
 const DEFAULT_FILTERS: Filters = { sort: 'distance', chips: [], category: '', province: '', district: '' };
 /** Masaüstü: kenar panel (16 + 400 + 16) */
@@ -405,6 +407,11 @@ export default function App() {
   };
 
   const [addIntro, setAddIntro] = useState(false);
+  // Web sitesi: Google çerez onayı / reklam engelleyici mesajı açılıştan kısa süre sonra (Android uygulamasında yok)
+  useEffect(() => {
+    const id = window.setTimeout(loadFundingChoices, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
   const playSoon = () => toast(t('Android uygulaması çok yakında Google Play\'de. Şimdilik buradan kullanmaya devam et!'), 'info');
   // Ayar: Acil engelli erişimli tuvaleti tercih etsin
   const [preferAccessible, setPreferAccessible] = usePersistentState('tn.acil.erisilebilir', false);
@@ -620,8 +627,12 @@ export default function App() {
           ) : (
             <div className="px-4 pb-6">
               <ul className="space-y-2.5">
-                {sheetList.visible.map((t) => (
-                  <ToiletListItem key={t.id} place={t} active={t.id === selectedId} onSelect={selectPlace} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onRouteBadge={onRouteIds.has(t.id)} />
+                {sheetList.visible.map((p, i) => (
+                  <Fragment key={p.id}>
+                    <ToiletListItem place={p} active={p.id === selectedId} onSelect={selectPlace} onRoute={navigateTo} onToggleFavorite={toggleFavorite} onRouteBadge={onRouteIds.has(p.id)} />
+                    {/* Web reklamı: 3. mekandan sonra, sonra her 10 mekanda bir (son öğeden sonra değil) */}
+                    {listAdAfter(i + 1) && i < sheetList.visible.length - 1 && <AdSlot as="li" slot={AD_SLOTS.list} />}
+                  </Fragment>
                 ))}
               </ul>
               <ShowMore hidden={sheetList.hidden} onMore={sheetList.more} />

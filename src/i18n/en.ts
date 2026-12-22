@@ -550,6 +550,9 @@ const en: Record<string, string> = {
   "İNDİRİN": "GET IT ON",
   "ÇOK YAKINDA": "COMING SOON",
   "Android uygulaması çok yakında Google Play'de. Şimdilik buradan kullanmaya devam et!": "The Android app is coming soon to Google Play. Keep using it here for now!",
+  // Web reklamları
+  "Reklam": "Ad",
+  "Teşekkürler! Değerlendirmen herkese yardımcı oluyor.": "Thanks! Your review helps everyone.",
 };
 
 export default en;
