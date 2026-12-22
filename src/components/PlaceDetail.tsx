@@ -340,7 +340,7 @@ export default function PlaceDetail({ place, desktop, onClose, onVoted, onRoute,
             {thanked && (
               <div className="mt-3 space-y-2" role="status">
                 <p className="rounded-2xl bg-green-100 px-4 py-3 text-sm font-bold text-green-800">{t('Teşekkürler! Değerlendirmen herkese yardımcı oluyor.')}</p>
-                <AdSlot slot={AD_SLOTS.thanks} />
+                <AdSlot slot={AD_SLOTS.thanks} height={250} />
               </div>
             )}
 
